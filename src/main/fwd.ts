@@ -239,6 +239,8 @@ export function fwdAddSocks(client: Client, localPort: number): FwdRule {
           return /* incomplete or unsupported */
         }
         const port = buf.readUInt16BE(off)
+        /* 请求之后跟着的数据才转给目标（请求本身不转） */
+        buf = buf.subarray(off + 2)
         const go = (fwdFn: ForwardOut): void => {
           fwdFn('127.0.0.1', 0, host, port, (err, c2) => {
             if (err || !c2) {
@@ -310,12 +312,12 @@ export async function fwdSocksSelftest(): Promise<string> {
   } as unknown as Client
   fwdAddSocks(mockClient, localPort)
   /* raw socks5 handshake + CONNECT(domain) + payload roundtrip */
+  const payload = 'SOCKS5-E2E-OK' + String.fromCharCode(13, 10)
   const back = await new Promise<string>((resolve, reject) => {
     const sock = net.connect(localPort, '127.0.0.1')
     const timer = setTimeout(() => reject(new Error('socks selftest timeout')), 8000)
     let stage = 0
     let got = ''
-    const payload = 'SOCKS5-E2E-OK' + String.fromCharCode(13, 10)
     sock.on('data', (d: Buffer) => {
       if (stage === 0 && d.length >= 2 && d[0] === 5 && d[1] === 0) {
         stage = 1
