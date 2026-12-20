@@ -284,6 +284,8 @@ const api = {
   },
   sessGetSecret: (id: string): Promise<string | null> => ipcRenderer.invoke('sess:get-secret', id),
   sessGetFtpSecret: (id: string): Promise<string | null> => ipcRenderer.invoke('sess:get-ftp-secret', id),
+  sessProfileSecretKinds: (id: string): Promise<{ password: boolean; keyPassphrase: boolean; ftp: boolean }> =>
+    ipcRenderer.invoke('sess:secret-kinds', id),
   sessSaveFwdRules: (host: string, rules: Array<Record<string, unknown>>): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('sess:save-fwd-rules', host, rules),
   sessMarkUsed: (id: string): void => {

@@ -60,11 +60,16 @@ interface AgentSession {
 
 type AcpUpdate = { sessionUpdate?: string; content?: { type?: string; text?: string } }
 
+/* 一个等待用户应答的 Agent 权限请求 */
+type PermissionRequest = { reqId: number; options: PermissionOption[]; detail?: PermissionDetail }
+
 export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [handleId, setHandleId] = useState('')
   const [profileName, setProfileName] = useState('echo')
   const [acpErr, setAcpErr] = useState('')
-  const [permReq, setPermReq] = useState<{ reqId: number; options: PermissionOption[]; detail?: PermissionDetail } | null>(null)
+  /* 正在显示的权限请求；其余到达的请求在 permQueue 里排队，答完一个再显示下一个 */
+  const [permReq, setPermReq] = useState<PermissionRequest | null>(null)
+  const permQueue = useRef<PermissionRequest[]>([])
   const [mode, setMode] = useState('default')
   const [agentProfiles, setAgentProfiles] = useState<Array<{ id: string; name: string }>>([])
   const [sessions, setSessions] = useState<AgentSession[]>([
@@ -116,9 +121,15 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
     const offExit = window.terminal.onAcpExit(() => {
       setHandleId('')
       setAcpErr('ACP 连接已断开')
+      /* Agent 已退出，等待应答的权限请求不会再有结果 */
+      permQueue.current = []
+      setPermReq(null)
     })
     const offPerm = window.terminal.onAcpPermission?.((_h, reqId, _question, options, detail) => {
-      setPermReq({ reqId, options, detail })
+      const req: PermissionRequest = { reqId, options, detail }
+      permQueue.current.push(req)
+      /* 没有正在显示的请求时显示这一个，否则留在队列里 */
+      setPermReq((cur) => cur ?? req)
     })
     const offStop = window.terminal.onAcpStop?.((_h, _sid, reason) => {
       setSessions((ss) => ss.map((x) => ({ ...x, busy: false })))
@@ -140,6 +151,15 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
       messagesRef.current.scrollTop = messagesRef.current.scrollHeight
     }
   }, [currentSession?.messages.length, currentSession?.messages[currentSession.messages.length - 1]?.content.length])
+
+  /* 应答正在显示的权限请求（队列的第一个），然后显示下一个 */
+  const answerPermission = useCallback((optionId: string): void => {
+    const cur = permQueue.current[0]
+    if (!cur) return
+    window.terminal.acpPermissionResponse(handleRef.current, cur.reqId, optionId)
+    permQueue.current.shift()
+    setPermReq(permQueue.current[0] ?? null)
+  }, [])
 
   const sendMessage = useCallback((): void => {
     const text = input.trim()
@@ -250,10 +270,11 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
         ))}
       </div>
 
-      {/* Agent 权限请求：原生 <dialog>，显示在所有面板之上；应答只来自用户点的那个按钮 */}
+      {/* Agent 权限请求：原生 <dialog>，显示在所有面板之上；应答只来自用户点的那个按钮。
+          应答后显示队列里的下一个；按请求的编号重建对话框，「本次会话不再询问」不会带到下一个请求上 */}
       {permReq && (
-        <AcpPermissionDialog detail={permReq.detail} options={permReq.options}
-          onAnswer={(optionId) => { window.terminal.acpPermissionResponse(handleId, permReq.reqId, optionId); setPermReq(null) }} />
+        <AcpPermissionDialog key={permReq.reqId} detail={permReq.detail} options={permReq.options}
+          onAnswer={(optionId) => { answerPermission(optionId) }} />
       )}
 
       {/* 输入区 */}

@@ -15,7 +15,7 @@ export interface PermissionChoices {
   other: PermissionOption[]
 }
 
-/* 选项没写种类时按编号判断：内置的演示 Agent 发的是 allow-once、reject-once */
+/* 选项没写种类时按编号判断：内置的演示 Agent 发的是 allow-once、allow-always、reject-once、reject-always */
 function kindOf(o: PermissionOption): string {
   if (o.kind) return o.kind.toLowerCase()
   const id = o.id.toLowerCase()

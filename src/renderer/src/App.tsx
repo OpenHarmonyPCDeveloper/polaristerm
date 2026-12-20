@@ -23,6 +23,7 @@ import SplitView, { splitAt, replaceNode, collectLeaves, nextPaneKey, branchKeyO
 import CommandPalette, { type CmdEntry } from './CommandPalette'
 import { AskDialog, askConfirm, askInput, askNotice, type AskState } from './Ask'
 import { Dialog } from './Dialog'
+import { deleteProfileBody, type ProfileSecretKinds } from './profileDelete'
 import { RunnerWorkspace, type RunnerSummary } from './RunnerWorkspace'
 
 /* ===== 功能开关（2026-10-28 用户决定下线：Quake 下拉与命令面板，代码保留可随时恢复） ===== */
@@ -685,15 +686,26 @@ export default function App(): JSX.Element {
 
   /* 档案设置的跳板机。vault 里存有跳板机的密码时直接用它；跳板机没有保存密码时打开跳板机密码框，
      由用户决定：输入密码后连接、不经跳板机直接连接、或者取消这次连接（规范第七节第 14 条）。
-     cancelled 为 true 表示用户取消了这次连接。找不到跳板机的档案、或者读不到档案列表时按直连 */
+     cancelled 为 true 表示用户取消了这次连接。找不到跳板机的档案（多半已被删除）、或者读不到档案列表时，
+     不直接连，先问用户要不要不经跳板机直接连接 */
   const resolveJump = useCallback(async (jumpProfileId: string | null | undefined, targetName: string): Promise<{ jump?: SshJump; cancelled: boolean }> => {
     if (!jumpProfileId) return { cancelled: false }
     let profiles: SessProfile[] = []
+    let listFailed = false
     try {
       profiles = ((await window.terminal.sessList()) as { profiles: SessProfile[] }).profiles
-    } catch { /* 读不到档案列表按直连 */ }
+    } catch { listFailed = true }
     const jp = profiles.find((x) => x.id === jumpProfileId)
-    if (!jp) return { cancelled: false }
+    if (!jp) {
+      const why = listFailed ? '读不到档案列表，找不到要用的跳板机。' : '要用的跳板机档案已经不存在，可能已被删除。'
+      const direct = await askConfirm(setAsk, {
+        title: '不经跳板机直接连接？',
+        body: `${targetName}${why}目标主机只能经跳板机访问时，直接连接会失败。`,
+        danger: false,
+        okText: '直接连接',
+      })
+      return { cancelled: !direct }
+    }
     let jsec: string | null = null
     try { jsec = await window.terminal.sessGetSecret(jp.id) } catch { /* vault 里没有保存 */ }
     if (jsec) return { jump: { host: jp.host, port: jp.port, username: jp.username, password: jsec }, cancelled: false }
@@ -824,16 +836,20 @@ export default function App(): JSX.Element {
       .catch(() => setSmProfiles([]))
   }, [sessMgr])
 
-  /* 删除档案：标题写明删的是哪一个；密码随档案一起从 vault 删除 */
+  /* 删除档案：标题写明删的是哪一个；正文写明随档案删除的是哪几样凭证，以及有没有别的档案把它作为跳板机 */
   const deleteProfile = useCallback((id: string): void => {
     void (async () => {
       let name = '这个档案'
+      let kinds: ProfileSecretKinds = { password: false, keyPassphrase: false, ftp: false }
+      let usedAsJumpBy = 0
       try {
         const all = (await window.terminal.sessList()) as { profiles: SessProfile[] }
         const p = all.profiles.find((x) => x.id === id)
         if (p) name = `档案「${p.name}」`
+        usedAsJumpBy = all.profiles.filter((x) => x.jumpProfileId === id).length
       } catch { /* 取不到档案名称时用通称 */ }
-      if (!(await askConfirm(setAsk, { title: `删除${name}？`, body: '档案里保存的密码会一起删除，删除后无法恢复。' }))) return
+      try { kinds = await window.terminal.sessProfileSecretKinds(id) } catch { /* 读不到时正文不列凭证 */ }
+      if (!(await askConfirm(setAsk, { title: `删除${name}？`, body: deleteProfileBody(kinds, usedAsJumpBy) }))) return
       window.terminal.sessDeleteProfile(id)
       setSessRev((n) => n + 1)
     })()

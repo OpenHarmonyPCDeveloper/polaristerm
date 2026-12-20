@@ -17,7 +17,7 @@ import { vaultInit } from './vault'
 import { vaultList, vaultMode } from './vault'
 import {
   sessionsInit, sessionsList, sessSaveGroup, sessDeleteGroup,
-  sessSaveProfile, sessDeleteProfile, sessGetSecret, sessMarkUsed
+  sessSaveProfile, sessDeleteProfile, sessGetSecret, sessProfileSecretKinds, sessMarkUsed
 } from './sessions'
 import type { SessionProfile } from './sessions'
 import { agentsInit, agentsList, agentsSave, agentsDelete } from './agents'
@@ -1190,6 +1190,7 @@ ipcMain.handle('sess:save-profile', (_e, p, password?: string, passphrase?: stri
 )
 ipcMain.on('sess:delete-profile', (_e, id: string) => sessDeleteProfile(id))
 ipcMain.handle('sess:get-secret', (_e, id: string) => sessGetSecret(id))
+ipcMain.handle('sess:secret-kinds', (_e, id: string) => sessProfileSecretKinds(id))
 ipcMain.handle('sess:get-ftp-secret', (_e, id: string) => {
   const { sessGetFtpSecret } = require('./sessions') as typeof import('./sessions')
   return sessGetFtpSecret(id)

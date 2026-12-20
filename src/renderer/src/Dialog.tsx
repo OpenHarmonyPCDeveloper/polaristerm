@@ -34,6 +34,7 @@ export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false,
 }): JSX.Element {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const hintId = useId()
   const [hintOn, setHintOn] = useState(false)
   useEffect(() => {
     const el = ref.current
@@ -59,6 +60,8 @@ export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false,
       ref={ref}
       className={`dlg${width === 360 ? ' dlg--narrow' : width === 480 ? ' dlg--wide' : ''}`}
       aria-labelledby={titleId}
+      /* 说明出现时由对话框带出来，焦点移进来时读屏软件会读到它 */
+      aria-describedby={hint ? hintId : undefined}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onClick={clickBackdrop}
       onInput={() => setHintOn(false)}
@@ -71,7 +74,7 @@ export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false,
           <button type="button" className="dlg-close" aria-label={closeLabel} onClick={onClose}><X size={16} strokeWidth={1.5} /></button>
         </div>
         {children}
-        {hint && <p className={`dlg-hint${hintOn ? ' is-on' : ''}`}>{hint}</p>}
+        {hint && <p id={hintId} className={`dlg-hint${hintOn ? ' is-on' : ''}`}>{hint}</p>}
       </form>
     </dialog>
   )

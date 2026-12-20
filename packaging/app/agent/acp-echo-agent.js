@@ -146,9 +146,12 @@ async function handle(msg) {
       try {
         resp = await request('session/request_permission', {
           sessionId: sid,
+          /* 四个选项都给出，界面上的「本次会话不再询问」才会出现 */
           options: [
             { id: 'allow-once', name: '允许一次', kind: 'allow_once' },
-            { id: 'reject-once', name: '拒绝', kind: 'reject_once' }
+            { id: 'allow-always', name: '总是允许', kind: 'allow_always' },
+            { id: 'reject-once', name: '拒绝', kind: 'reject_once' },
+            { id: 'reject-always', name: '总是拒绝', kind: 'reject_always' }
           ]
         }, 15000)
       } catch (err) {

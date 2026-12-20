@@ -8,7 +8,7 @@ import {
   Folder, FileText, Pause, Play, XCircle, HardDrive, Server,
 } from 'lucide-react'
 import { AskDialog, askConfirm, askInput, askNotice, type AskState } from './Ask'
-import { Dialog } from './Dialog'
+import { Dialog, DialogError } from './Dialog'
 
 type Entry = { name: string; dir: boolean; size: number }
 
@@ -52,13 +52,14 @@ function SftpGuide({ onClose, onConnect }: {
   const [username, setUsername] = useState('root')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
+  /* 连接失败时的一句话说明；原始的错误信息收在「详情」里 */
+  const [err, setErr] = useState<{ summary: string; detail?: string } | null>(null)
   const go = (): void => {
     if (!host.trim() || !username.trim() || busy) return
-    setBusy(true); setErr('')
+    setBusy(true); setErr(null)
     void onConnect({ host: host.trim(), port: Number(port) || 22, username: username.trim(), password }).then((e) => {
       setBusy(false)
-      if (e) setErr(e)
+      if (e) setErr({ summary: '连接失败。请检查主机、端口、用户名和密码。', detail: e === '连接失败' ? undefined : e })
       else onClose()
     })
   }
@@ -81,7 +82,7 @@ function SftpGuide({ onClose, onConnect }: {
         <label className="dlg-field">用户名<input className="dlg-input" value={username} onChange={(e) => setUsername(e.target.value)} spellCheck={false} /></label>
         <label className="dlg-field">密码<input className="dlg-input" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') go() }} /></label>
-        {err && <div style={{ padding: '6px 10px', background: 'var(--status-danger-soft)', borderRadius: 6, marginBottom: 10, fontSize: 10.5, color: 'var(--status-danger)' }}>{err}</div>}
+        {err && <div style={{ marginBottom: 10 }}><DialogError summary={err.summary} detail={err.detail} /></div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button className="dlg-btn" onClick={onClose}>取消</button>
           <button className="dlg-btn primary" disabled={!host.trim() || !username.trim() || busy} onClick={go}>
@@ -108,16 +109,18 @@ function RemoteEditor({ path, initial, connected, onClose, onSave, onDirtyChange
   const [savedText, setSavedText] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(0)
-  const [err, setErr] = useState('')
+  /* 保存失败时的一句话说明；原始的错误信息收在「详情」里 */
+  const [err, setErr] = useState<{ summary: string; detail?: string } | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const dirty = val !== savedText
   useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
   const save = (): void => {
     if (!dirty || saving) return
-    setSaving(true); setErr('')
+    setSaving(true); setErr(null)
     void onSave(val).then((e) => {
       setSaving(false)
-      if (e) setErr(e)
+      /* 连接已断开时 onSave 返回的就是完整的说明；其余情况返回原始的错误信息 */
+      if (e) setErr(connected ? { summary: '保存失败。需要保留的内容请先复制出去。', detail: e === '保存失败' ? undefined : e } : { summary: e })
       else { setSavedText(val); setSaved(Date.now()) }
     })
   }
@@ -152,7 +155,7 @@ function RemoteEditor({ path, initial, connected, onClose, onSave, onDirtyChange
             padding: 10, outline: 'none', tabSize: 4,
           }}
         />
-        {err && <div style={{ marginTop: 8, fontSize: 10, color: 'var(--status-danger)' }}>{err}</div>}
+        {err && <div style={{ marginTop: 8 }}><DialogError summary={err.summary} detail={err.detail} /></div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
           <button className="dlg-btn" onClick={requestClose}>关闭</button>
           <button

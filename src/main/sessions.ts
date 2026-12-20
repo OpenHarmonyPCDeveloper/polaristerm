@@ -6,7 +6,7 @@ const fs = require('node:fs') as typeof import('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto') as typeof import('node:crypto')
 import { app } from 'electron'
-import { vaultPut, vaultGet, vaultDelete } from './vault'
+import { vaultPut, vaultGet, vaultDelete, vaultList } from './vault'
 import { ptyDebugLog } from './pty'
 
 export interface SessionGroup {
@@ -184,9 +184,34 @@ export function sessDeleteProfile(id: string): void {
   const cur = cache.profiles.find((x) => x.id === id)
   if (!cur) return
   cache.profiles = cache.profiles.filter((x) => x.id !== id)
-  if (cur.secretRef) vaultDelete(cur.secretRef)
+  /* 档案保存的密码、密钥口令和 FTP 密码随档案一起从 vault 删除；没有存的删不到东西 */
+  if (cur.secretRef) {
+    vaultDelete(cur.secretRef)
+    vaultDelete(cur.secretRef + ':pp')
+  }
+  if (cur.ftp?.secretRef) vaultDelete(cur.ftp.secretRef)
   save()
   log('delete id=' + id)
+}
+
+/** 档案在 vault 里存了哪几样凭证。只回答有没有，不带出内容 */
+export interface SessSecretKinds {
+  password: boolean
+  keyPassphrase: boolean
+  ftp: boolean
+}
+
+export function sessProfileSecretKinds(id: string): SessSecretKinds {
+  const cur = cache.profiles.find((x) => x.id === id)
+  const kinds: SessSecretKinds = { password: false, keyPassphrase: false, ftp: false }
+  if (!cur) return kinds
+  const refs = new Set(vaultList().map((x) => x.ref))
+  if (cur.secretRef) {
+    kinds.password = refs.has(cur.secretRef)
+    kinds.keyPassphrase = refs.has(cur.secretRef + ':pp')
+  }
+  if (cur.ftp?.secretRef) kinds.ftp = refs.has(cur.ftp.secretRef)
+  return kinds
 }
 
 export function sessGetSecret(id: string): string | null {

@@ -1,7 +1,7 @@
 // 提问类对话框（共用的外框 Dialog.tsx，以及照它改写的各个对话框）的测试：node --test tests/unit/dialog.test.mjs
 // 仓库里没有浏览器类的测试工具。这里把组件渲染成静态标记，核对结构、宽度、文字和焦点落点；
 // 显示效果与点击行为在真机上核对。不依赖界面的函数直接测试：连接失败的归类（connectError.ts）、
-// Agent 应答选项的归类（acpPermission.ts）。其余按源码核对写法（与 shell-source.test.mjs 相同）。
+// Agent 应答选项的归类（acpPermission.ts）、删除档案的确认文字（profileDelete.ts）。其余按源码核对写法（与 shell-source.test.mjs 相同）。
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { register } from 'node:module'
@@ -18,6 +18,7 @@ const { SshDialog, JumpDialog } = await import('../../src/renderer/src/SshConnec
 const { AcpPermissionDialog } = await import('../../src/renderer/src/AcpPermissionDialog.tsx')
 const { summarizeConnectError } = await import('../../src/renderer/src/connectError.ts')
 const perm = await import('../../src/renderer/src/acpPermission.ts')
+const del = await import('../../src/renderer/src/profileDelete.ts')
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
@@ -35,8 +36,19 @@ test('Dialog frame: a native <dialog> whose accessible name is its title, with a
   const html = render(SshDialog, { target: TARGET, onConnect: noop, onCancel: noop, connecting: false })
   const title = /<h2 class="dlg-title" id="([^"]+)">输入 SSH 密码<\/h2>/.exec(html)
   assert.ok(title, 'the title is a heading')
-  assert.ok(html.includes(`<dialog class="dlg" aria-labelledby="${title[1]}">`), 'the dialog takes its name from the title')
+  assert.ok(html.includes(`<dialog class="dlg" aria-labelledby="${title[1]}"`), 'the dialog takes its name from the title')
   assert.match(html, /<button type="button" class="dlg-close" aria-label="关闭">/, 'the close button has an accessible name')
+})
+
+test('Dialog frame: the hint keeps its place, so the buttons do not move when it appears', () => {
+  const html = render(SshDialog, { target: TARGET, onConnect: noop, onCancel: noop, connecting: false })
+  const hint = /<p id="([^"]+)" class="dlg-hint">/.exec(html)
+  assert.ok(hint, 'the hint is in the dialog from the start')
+  assert.ok(html.includes(` aria-describedby="${hint[1]}"`), 'the dialog refers to the hint, so it is read once it is visible')
+  const css = read('src/renderer/src/app.css')
+  assert.match(css, /\.dlg-hint \{ visibility: hidden;/)
+  assert.match(css, /\.dlg-hint\.is-on \{ visibility: visible; \}/)
+  assert.equal(/\.dlg-hint[^{]*\{[^}]*display: none/.test(css), false, 'a hidden hint is not removed from the layout')
 })
 
 test('Dialog frame: Esc, the close button and backdrop clicks go through the handlers in Dialog.tsx', () => {
@@ -75,10 +87,10 @@ test('Notice: the raw error sits collapsed under 「详情」', () => {
 /* ===== 确认 ===== */
 
 test('Destructive confirmation: title names the action and the object, the body states the consequence, focus starts on 「取消」', () => {
-  const html = render(AskDialog, { ask: ask({ kind: 'confirm', title: '删除档案「生产服务器」？', body: '档案里保存的密码会一起删除，删除后无法恢复。', danger: true, okText: '删除' }), onDone: noop })
+  const html = render(AskDialog, { ask: ask({ kind: 'confirm', title: '删除档案「生产服务器」？', body: '档案里保存的密码和密钥口令（2 项）会一起删除，删除后无法恢复。', danger: true, okText: '删除' }), onDone: noop })
   assert.ok(html.includes('<dialog class="dlg dlg--narrow"'), '360 px')
   assert.match(html, /<h2 class="dlg-title" id="[^"]+">删除档案「生产服务器」？<\/h2>/)
-  assert.match(html, /<p class="dlg-text dlg-text--secondary">档案里保存的密码会一起删除，删除后无法恢复。<\/p>/)
+  assert.match(html, /<p class="dlg-text dlg-text--secondary">档案里保存的密码和密钥口令（2 项）会一起删除，删除后无法恢复。<\/p>/)
   assert.deepEqual(autofocus(html), ['<button class="dlg-btn" type="button" data-autofocus="true">取消</button>'], 'focus starts on the safe action')
   assert.deepEqual(submitButtons(html), ['<button class="dlg-btn primary danger" type="submit">删除</button>'], 'one submit button, styled as destructive')
 })
@@ -278,13 +290,33 @@ test('Agent permission dialog: the main process hands the request content and th
   assert.match(src, /perm-request id=' \+ a\.id \+ ' req=' \+ reqId \+ ' options=' \+ options\.length \+ ' kind=' \+ detail\.kind \+ ' len=' \+ content\.length\)/, 'the log records the length of the request content, not the content itself')
 })
 
-/* ===== 按源码核对：跳板机、删除档案、编辑器 ===== */
+/* ===== 按源码核对：权限请求排队、演示 Agent、跳板机、删除档案、编辑器 ===== */
+
+test('Agent permission requests: a second request waits until the first one is answered', () => {
+  const src = read('src/renderer/src/Panels.tsx')
+  assert.match(src, /permQueue\.current\.push\(req\)/, 'a request that arrives while one is shown joins the queue')
+  assert.match(src, /setPermReq\(\(cur\) => cur \?\? req\)/, 'it is shown only when no request is being shown')
+  assert.match(src, /window\.terminal\.acpPermissionResponse\(handleRef\.current, cur\.reqId, optionId\)\s+permQueue\.current\.shift\(\)\s+setPermReq\(permQueue\.current\[0\] \?\? null\)/, 'answering removes the request that was shown and shows the next one')
+  assert.match(src, /<AcpPermissionDialog key=\{permReq\.reqId\}/, 'the next request gets a fresh dialog, so a ticked 「本次会话不再询问」 is not carried over')
+  assert.match(src, /setAcpErr\('ACP 连接已断开'\)\s+\/\* Agent 已退出，等待应答的权限请求不会再有结果 \*\/\s+permQueue\.current = \[\]\s+setPermReq\(null\)/, 'requests waiting for an agent that has exited are dropped')
+  assert.equal(src.includes('setPermReq({ reqId, options, detail })'), false, 'a new request no longer replaces the one being shown')
+})
+
+test('The bundled demo agent offers 「总是允许」 and 「总是拒绝」, so 「本次会话不再询问」 can be checked on a device', () => {
+  const src = read('packaging/app/agent/acp-echo-agent.js')
+  const block = src.slice(src.indexOf("request('session/request_permission'"), src.indexOf('}, 15000)'))
+  const options = [...block.matchAll(/\{ id: '([a-z-]+)', name: '([^']+)', kind: '([a-z_]+)' \}/g)]
+  assert.deepEqual(options.map((m) => [m[1], m[3]]), [
+    ['allow-once', 'allow_once'], ['allow-always', 'allow_always'], ['reject-once', 'reject_once'], ['reject-always', 'reject_always'],
+  ])
+  assert.equal(perm.canRememberChoice(perm.groupPermissionOptions(options.map((m) => ({ id: m[1], kind: m[3] })))), true)
+})
 
 test('Jump host without a saved password: the user chooses; cancelling stops the connection; a retry keeps the jump host', () => {
   const app = read('src/renderer/src/App.tsx')
   const at = app.indexOf('const resolveJump = useCallback(')
   assert.ok(at >= 0, 'App.tsx resolves the jump host in one place')
-  const body = app.slice(at, at + 1600)
+  const body = app.slice(at, at + 2200)
   assert.match(body, /if \(jsec\) return \{ jump: \{ host: jp\.host, port: jp\.port, username: jp\.username, password: jsec \}, cancelled: false \}/, 'a saved jump host password is used without asking')
   assert.match(body, /if \(answer === 'cancel'\) return \{ cancelled: true \}/)
   assert.match(body, /if \(answer === 'direct'\) return \{ cancelled: false \}/, '「直接连接」 goes on without the jump host')
@@ -293,10 +325,43 @@ test('Jump host without a saved password: the user chooses; cancelling stops the
   assert.match(app, /connectSsh\(sshTarget, password, keyName, undefined, sshJump\.current, sshTargetName/, 'retrying from the password dialog still goes through the jump host')
 })
 
-test('Deleting a profile: the confirmation names the profile', () => {
+test('Jump host profile that cannot be found: the user is asked before the connection goes ahead without the jump host', () => {
   const app = read('src/renderer/src/App.tsx')
-  assert.match(app, /askConfirm\(setAsk, \{ title: `删除\$\{name\}？`, body: '档案里保存的密码会一起删除，删除后无法恢复。' \}\)/)
+  const at = app.indexOf('const resolveJump = useCallback(')
+  const body = app.slice(at, at + 2200)
+  assert.match(body, /if \(!jp\) \{[\s\S]*?title: '不经跳板机直接连接？',[\s\S]*?okText: '直接连接',[\s\S]*?\}\)\s+return \{ cancelled: !direct \}/, 'connecting directly needs the user\u2019s confirmation')
+  assert.match(body, /listFailed = true/, 'a profile list that cannot be read is treated the same way')
+  assert.equal(body.includes('if (!jp) return { cancelled: false }'), false, 'the connection no longer goes ahead silently')
+})
+
+test('Deleting a profile: the confirmation names the profile and lists what is deleted with it', () => {
+  const app = read('src/renderer/src/App.tsx')
+  assert.match(app, /askConfirm\(setAsk, \{ title: `删除\$\{name\}？`, body: deleteProfileBody\(kinds, usedAsJumpBy\) \}\)/)
+  assert.match(app, /usedAsJumpBy = all\.profiles\.filter\(\(x\) => x\.jumpProfileId === id\)\.length/, 'other profiles that use it as a jump host are counted')
+  assert.match(app, /kinds = await window\.terminal\.sessProfileSecretKinds\(id\)/, 'which credentials are stored comes from the main process')
   assert.equal(app.includes('删除该会话档案（含 vault 凭证）？'), false, 'the old wording without the name is gone')
+  assert.equal(app.includes("body: '档案里保存的密码会一起删除，删除后无法恢复。'"), false, 'the wording that named only the password is gone')
+})
+
+test('deleteProfileBody: lists the stored credentials the way the design does, and names the profiles that use it as a jump host', () => {
+  const none = { password: false, keyPassphrase: false, ftp: false }
+  assert.equal(del.deleteProfileBody(none, 0), '档案删除后无法恢复。', 'nothing stored: nothing is claimed to be deleted')
+  assert.equal(del.deleteProfileBody({ ...none, password: true }, 0), '档案里保存的密码会一起删除，删除后无法恢复。')
+  assert.equal(del.deleteProfileBody({ ...none, password: true, keyPassphrase: true }, 0), '档案里保存的密码和密钥口令（2 项）会一起删除，删除后无法恢复。', 'the wording of the design, naming what is really stored')
+  assert.equal(del.deleteProfileBody({ ...none, password: true, keyPassphrase: true, ftp: true }, 0), '档案里保存的密码、密钥口令和 FTP 密码（3 项）会一起删除，删除后无法恢复。')
+  assert.equal(del.deleteProfileBody({ ...none, ftp: true }, 2), '档案里保存的 FTP 密码会一起删除，删除后无法恢复。另有 2 个档案把它作为跳板机，删除后这些档案不再经过跳板机连接。')
+  assert.equal(del.deleteProfileBody(none, 1), '档案删除后无法恢复。另有 1 个档案把它作为跳板机，删除后这些档案不再经过跳板机连接。')
+})
+
+test('Deleting a profile removes its password, key passphrase and FTP password from the vault', () => {
+  const src = read('src/main/sessions.ts')
+  const at = src.indexOf('export function sessDeleteProfile(')
+  const body = src.slice(at, at + 700)
+  assert.match(body, /vaultDelete\(cur\.secretRef\)\s+vaultDelete\(cur\.secretRef \+ ':pp'\)/, 'the password and the key passphrase go with the profile')
+  assert.match(body, /if \(cur\.ftp\?\.secretRef\) vaultDelete\(cur\.ftp\.secretRef\)/, 'so does the FTP password')
+  assert.match(src, /const refs = new Set\(vaultList\(\)\.map\(\(x\) => x\.ref\)\)/, 'which credentials exist is read from the list of references, not by decrypting them')
+  assert.match(read('src/main/index.ts'), /ipcMain\.handle\('sess:secret-kinds', \(_e, id: string\) => sessProfileSecretKinds\(id\)\)/)
+  assert.match(read('src/preload/index.ts'), /sessProfileSecretKinds: \(id: string\): Promise<\{ password: boolean; keyPassphrase: boolean; ftp: boolean \}>\s*=>\s*ipcRenderer\.invoke\('sess:secret-kinds', id\)/)
 })
 
 test('Remote editor: closing with unsaved changes asks first; a clean editor closes when the connection changes', () => {
@@ -308,4 +373,8 @@ test('Remote editor: closing with unsaved changes asks first; a clean editor clo
   assert.match(src, /<button className="dlg-btn primary danger" type="submit">放弃修改<\/button>/)
   assert.match(src, /useEffect\(\(\) => \{ if \(!editorDirtyRef\.current\) setEditor\(null\) \}, \[sshId\]\)/, 'only a clean editor is closed when the connection changes')
   assert.equal(src.includes("askI(r.error || '读取失败')"), false, 'a read failure is no longer shown as a prompt with an input box')
+  assert.match(src, /if \(e\) setErr\(connected \? \{ summary: '保存失败。需要保留的内容请先复制出去。', detail: e === '保存失败' \? undefined : e \} : \{ summary: e \}\)/, 'a failed save shows one sentence and keeps the raw error under 「详情」')
+  assert.match(src, /summary: '连接失败。请检查主机、端口、用户名和密码。', detail: e === '连接失败' \? undefined : e/, 'the file-transfer guide shows a failed connection the same way')
+  assert.equal((src.match(/<DialogError summary=\{err\.summary\} detail=\{err\.detail\} \/>/g) || []).length, 2, 'both places show the error through the shared block')
+  assert.equal(/\{err\}<\/div>/.test(src), false, 'no dialog shows the raw error as its only text')
 })

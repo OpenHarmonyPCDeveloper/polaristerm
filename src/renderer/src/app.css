@@ -1117,8 +1117,10 @@ body {
 .dlg-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 /* 放在左侧的另一个选择（如跳板机没有保存密码时的「直接连接」）和「本次会话不再询问」，与右边的按钮隔开 */
 .dlg-actions .dlg-check, .dlg-actions .dlg-leading { margin-right: auto; }
-.dlg-hint { display: none; margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
-.dlg-hint.is-on { display: block; }
+/* 点遮罩而没有关闭时的说明。位置一直留着，说明出现时按钮不移动；
+   收起时用 visibility 而不是 display，读屏软件读不到收起的说明 */
+.dlg-hint { visibility: hidden; margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
+.dlg-hint.is-on { visibility: visible; }
 .dlg-link {
   display: inline-flex; align-items: center; gap: 4px;
   justify-self: start; width: fit-content; padding: 0;
