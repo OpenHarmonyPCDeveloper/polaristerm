@@ -1,0 +1,25 @@
+{
+  "id": "git-plugin",
+  "name": "Git",
+  "version": "0.1.0",
+  "description": "Git 版本面板（isomorphic-git 宿主引擎，路径限定 userData/repos/）",
+  "builtin": true,
+  "permissions": ["git.engine", "ui.panel", "ui.tab", "ui.toast", "terminal.write"],
+  "contributes": {
+    "commands": [
+      { "id": "git:panel", "title": "打开 Git 面板", "run": "openPanel" },
+      { "id": "git:init-demo", "title": "初始化演示仓库（demo）", "run": "cmdInitDemo" },
+      { "id": "git:refresh", "title": "刷新状态", "run": "cmdRefresh" },
+      { "id": "git:stage", "title": "暂存文件", "run": "cmdStage" },
+      { "id": "git:commit", "title": "提交（说明取面板输入或默认）", "run": "cmdCommit" },
+      { "id": "git:checkout", "title": "切换分支", "run": "cmdCheckout" },
+      { "id": "git:diff", "title": "查看文件改动（对 HEAD）", "run": "cmdDiff" }
+    ],
+    "panels": [
+      { "id": "git.main", "title": "Git", "render": "renderPanel" }
+    ],
+    "tabs": [
+      { "id": "git.log", "title": "Git 提交历史", "render": "renderTab" }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "ohpcd-hue",
+  "version": "0.1.0",
+  "url": null,
+  "cache": "deps/hue/0.1.0",
+  "about": "The HUE runtime of the terminal: hue-init and libhueshim.so, built by the ohpcd-hue repository. tools/stage-hue.ps1 takes the two files from the first of these places that has both of them: the directory named by the environment variable OHPCD_HUE_DIR; ..\\ohpcd-hue\\dist next to this repository; the cache directory named by 'cache' (OHPCD_CACHE_DIR, or %LOCALAPPDATA%/ohpcd/cache/polaristerm); a download from 'url'. In the last two places the files have to have the SHA-256 recorded here. The hue-init in the application package is the signed file: a directory that holds a local build provides it as hue-init.signed. 'url' is the address of a directory that holds the two files under their names, or null when there is none. 'to' lists the places of a file in this repository, relative to its root.",
+  "files": [
+    {
+      "name": "hue-init",
+      "to": [
+        "hap/ohos_hap/web_engine/src/main/resources/resfile/resources/app/out/hue-init"
+      ],
+      "size": 27072,
+      "sha256": "2711078364913a553bc914b2b00ab1ac53e566f6cb49fbfa36063f103044850d"
+    },
+    {
+      "name": "libhueshim.so",
+      "to": [
+        "hap/ohos_hap/web_engine/src/main/resources/resfile/resources/app/out/libhueshim.so",
+        "hap/ohos_hap/web_engine/src/main/resources/resfile/resources/app/libs/arm64-v8a/libhueshim.so"
+      ],
+      "size": 31952,
+      "sha256": "ce8e0fb7a5b9d80bfbc6e8ed26023ed1314605de6665d4059abe491d7c4109b5"
+    }
+  ]
+}

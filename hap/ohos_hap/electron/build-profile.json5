@@ -1,0 +1,68 @@
+{
+  "apiType": "stageMode",
+  "buildOption": {
+    "arkOptions": {
+    },
+    // [OHPCD Runner] hap bin：libs/ 下不只有 .so（还有 ohpcd-runner 可执行文件），要在**顶层** buildOption
+    // 打开全量收集。只写在 buildOptionSet 里时默认构建会静默丢 bin——.so 照常进包、构建照样成功。
+    //
+    // [OHPCD Runner] strip 与内嵌可执行文件（2026-12-02 发布模式实测，别改回去）：
+    //   hvigor 打包时的 strip 会把内嵌可执行文件的 .permission 节和代码签名一起剥掉。
+    //   文档给的 `"strip": true, "exclude": ["ohpcd-runner"]` 在这版 hvigor 上实测不生效（exclude 是 glob，
+    //   只写目录名匹配不到里面的文件；写成 "ohpcd-runner/**" 也照样被 strip）。
+    //   能用的写法是反过来：`"strip": false` + exclude 列出**要** strip 的文件（只有 .so）——strip 为 false 时
+    //   exclude 列表的语义是「只对这些执行 strip」（hvigor 源码 native-strip.js：e.strip 为假时 t = matchedFiles）。
+    //   顶层与 release / debug 构建集各放一份（strip 任务读的是当前构建集里的 debugSymbol）。
+    "nativeLib": {
+      "collectAllLibs": true,
+      "debugSymbol": {
+        "strip": false,
+        "exclude": ["**/*.so*"]
+      }
+    }
+  },
+  "buildOptionSet": [
+    {
+      "name": "debug",
+      "nativeLib": {
+        "collectAllLibs": true,
+        "debugSymbol": {
+          "strip": false,
+          "exclude": ["**/*.so*"]
+        }
+      }
+    },
+    {
+      "name": "release",
+      "arkOptions": {
+        // [release 修复 2026-12-02] 关闭 ets 混淆。开启时 Electron 引擎在 web_engine 里的 ets 胶水代码被改名，
+        // 发布包启动即崩（hiview：TypeError "k40 is not callable"，栈在 web_engine|src/main/ets/…，
+        // EntryAbility.ts:6）。这是 Electron 壳的模板默认配置，从 10-10 之后第一次出 release 包才暴露。
+        // 这一层只是引擎胶水，真正的应用逻辑是 resfile 里的 JS 载荷，本来就不在这套混淆范围内——关掉没有损失。
+        "obfuscation": {
+          "ruleOptions": {
+            "enable": false,
+            "files": [
+              "./obfuscation-rules.txt"
+            ]
+          }
+        }
+      },
+      "nativeLib": {
+        "collectAllLibs": true,
+        "debugSymbol": {
+          "strip": false,
+          "exclude": ["**/*.so*"]
+        }
+      }
+    },
+  ],
+  "targets": [
+    {
+      "name": "default"
+    },
+    {
+      "name": "ohosTest",
+    }
+  ]
+}

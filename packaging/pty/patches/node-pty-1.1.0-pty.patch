@@ -1,0 +1,94 @@
+node-pty 1.1.0: src/unix/pty.cc, applied in the unpacked package (patch -p1, or packaging/pty/build_pty.ps1).
+
+The argv and env strings of a forked command are kept in a static pool instead of memory from strdup.
+On HarmonyOS the strdup of the application's musl and the free at the end of PtyFork can belong to two
+different allocators, and freeing memory across them ends the process with SIGSEGV (cppcrash log with a
+free_default frame). The pool is reset at the start of every PtyFork; the child already has its copy from
+the fork, so the reset does not touch the arguments of the execvp in the child.
+--- a/src/unix/pty.cc
++++ b/src/unix/pty.cc
+@@ -258,6 +258,34 @@
+   }
+ };
+ 
++// [OHOS fix] OHOS musl 分配器分裂: strdup 走 jemalloc 后端, 函数退出时的
++// free 却可能落到 mallocng 的 free_default, 交叉释放读错 size 元数据导致
++// SIGSEGV(见 cppcrash 日志 x0=[anon:native_heap:jemalloc] + free_default 帧)。
++// argv/env 字符串一律进静态 bump 池, 不再 free; 每次 PtyFork 开头整池重置,
++// 子进程已在 fork 时获得 COW 快照, 父进程重置不影响子进程 execvp。
++struct PtyPool {
++  static constexpr size_t kBytes = 256 * 1024;
++  static constexpr size_t kMaxStrings = 4096;
++  char buf[kBytes];
++  size_t off = 0;
++  char* slots[kMaxStrings];
++  size_t nslots = 0;
++
++  void reset() { off = 0; nslots = 0; }
++  char* strdup(const char* s) {
++    size_t n = strlen(s) + 1;
++    if (off + n > kBytes || nslots + 1 >= kMaxStrings) return nullptr;
++    char* p = buf + off;
++    memcpy(p, s, n);
++    off += n;
++    slots[nslots++] = p;
++    return p;
++  }
++};
++static PtyPool g_pty_pool;
++static char* g_pty_env_arr[2048];
++static char* g_pty_argv_arr[2048];
++
+ Napi::Value PtyFork(const Napi::CallbackInfo& info) {
+   Napi::Env napiEnv(info.Env());
+   Napi::HandleScope scope(napiEnv);
+@@ -286,12 +314,19 @@
+   // env
+   Napi::Array env_ = info[2].As<Napi::Array>();
+   int envc = env_.Length();
+-  std::unique_ptr<char *, DelBuf> env_unique_ptr(new char *[envc + 1], DelBuf(envc + 1));
+-  char **env = env_unique_ptr.get();
++  // [OHOS] 静态池分配(见 g_pty_pool 注释), 替代 strdup+DelBuf
++  if (envc >= 2047) {
++    throw Napi::Error::New(napiEnv, "too many env entries");
++  }
++  g_pty_pool.reset();
++  char** env = g_pty_env_arr;
+   env[envc] = NULL;
+   for (int i = 0; i < envc; i++) {
+     std::string pair = env_.Get(i).As<Napi::String>();
+-    env[i] = strdup(pair.c_str());
++    env[i] = g_pty_pool.strdup(pair.c_str());
++    if (env[i] == nullptr) {
++      throw Napi::Error::New(napiEnv, "pty env pool exhausted");
++    }
+   }
+ 
+   // cwd
+@@ -378,13 +413,22 @@
+ #else
+   int argc = argv_.Length();
+   int argl = argc + 2;
+-  std::unique_ptr<char *, DelBuf> argv_unique_ptr(new char *[argl], DelBuf(argl));
+-  char** argv = argv_unique_ptr.get();
+-  argv[0] = strdup(file.c_str());
++  // [OHOS] 静态池分配(见 g_pty_pool 注释), 替代 strdup+DelBuf
++  if (argl >= 2047) {
++    throw Napi::Error::New(napiEnv, "too many argv entries");
++  }
++  char** argv = g_pty_argv_arr;
++  argv[0] = g_pty_pool.strdup(file.c_str());
++  if (argv[0] == nullptr) {
++    throw Napi::Error::New(napiEnv, "pty argv pool exhausted");
++  }
+   argv[argl - 1] = NULL;
+   for (int i = 0; i < argc; i++) {
+     std::string arg = argv_.Get(i).As<Napi::String>();
+-    argv[i + 1] = strdup(arg.c_str());
++    argv[i + 1] = g_pty_pool.strdup(arg.c_str());
++    if (argv[i + 1] == nullptr) {
++      throw Napi::Error::New(napiEnv, "pty argv pool exhausted");
++    }
+   }
+ 
+   sigset_t newmask, oldmask;

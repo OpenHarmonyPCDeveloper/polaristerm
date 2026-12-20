@@ -1,0 +1,63 @@
+# ---- build output and logs
+/out/
+/release/
+/build.log
+/build-release.log
+*.hap
+
+# ---- dependencies installed at the repository root (development toolchain)
+/node_modules/
+
+# ---- everything inside the packaged application directory is put there by the build
+#      (scripts/get-inputs.ps1); nothing in it is tracked
+/hap/ohos_hap/web_engine/src/main/resources/resfile/resources/app/*
+
+# ---- Electron engine runtime files, fetched by scripts/fetch-engine.ps1
+/hap/ohos_hap/web_engine/src/main/resources/resfile/*
+!/hap/ohos_hap/web_engine/src/main/resources/resfile/resources/
+
+# ---- native inputs placed, and modules built, inside the HarmonyOS project
+/hap/ohos_hap/electron/libs/
+/hap/ohos_hap/electron/.runner.sha
+/hap/ohos_hap/electron/.ohasset.sha
+/hap/ohos_hap/electron/.hueinit.md5
+/hap/ohos_hap/**/build/
+/hap/ohos_hap/**/.hvigor/
+/hap/ohos_hap/**/oh_modules/
+/hap/ohos_hap/**/.cxx/
+/hap/ohos_hap/**/.preview/
+/hap/ohos_hap/**/.test/
+/hap/ohos_hap/**/.idea/
+/hap/ohos_hap/.idea/
+/hap/ohos_hap/hvigor.log
+/hap/ohos_hap/oh-package-lock.json5
+local.properties
+
+# ---- test output
+/tests/e2e/last-report.txt
+/tests/e2e/_*.json
+/tests/e2e/hap-extract/
+#      key pair generated for the SSH cases of the end-to-end suite
+/tests/e2e/ra-e2e-key
+/tests/e2e/ra-e2e-key.pub
+
+# ---- keys, certificates and signing material never belong in the repository
+*.key
+*.pem
+*.p12
+*.pfx
+*.p7b
+*.cer
+*.crt
+*.csr
+*.local.json
+
+# ---- native add-on binaries under packaging\runtime\local are not part of the repository
+#      (a developer puts rdp-node.node there, see packaging\runtime\README.md)
+/packaging/runtime/local/**/*.node
+
+# ---- log written by tools\build-asset-store.ps1
+/build-asset-store.log
+
+# ---- byte-code cache written when a Python script runs
+__pycache__/

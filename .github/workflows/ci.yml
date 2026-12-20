@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      # 每个 action 固定到完整的提交号，行尾注释是对应的版本；升级时提交号与注释一起换
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      # 类型检查的错误在搬迁之前就有（共 171 处），正在按方案清零。清零做完之前，这一步照常运行，但不决定是否通过。
+      # 清零做完之后（npm run typecheck 没有错误），去掉下一行的 continue-on-error，恢复为必须通过。
+      - run: npm run typecheck
+        continue-on-error: true
+      - run: npm test
+      # 这里只扫描入库的文件：安装包（HAP）和它里面的内容由 scripts\build.ps1 在构建时核对
+      - run: python scripts\scan_before_commit.py --all

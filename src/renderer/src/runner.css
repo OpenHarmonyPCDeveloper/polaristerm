@@ -1,0 +1,623 @@
+/* Runner 工作台：占满一个终端页签的视图（RunnerWorkspace）与它的「设置」视图（RunnerSettingsPanel，与输出、事件、日志并排的第四个视图）。
+   设计稿：dev/design-runner-workspace/mock.html 与 settings-view.html。这里只写设计稿自己的类名（rw-、sv-、dr- 前缀），
+   颜色全部取应用的主题变量，跟着配色方案走；设计稿用到而应用的变量里没有的三个值在 .rw 上补上。 */
+
+.rw {
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --shadow-raised: 0 6px 24px rgb(0 0 0 / .28), 0 1px 2px rgb(0 0 0 / .3);
+  --term-fg: var(--text-primary);
+  --term-dim: var(--text-muted);
+  --term-mark: var(--border-subtle);
+
+  flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  background: var(--bg-base); color: var(--text-primary);
+  font: 400 13px/1.45 var(--font-ui);
+}
+:is(.rw, .dr-sub) button, :is(.rw, .dr-sub) input { font-family: inherit; }
+:is(.rw, .dr-sub) button:focus-visible, :is(.rw, .dr-sub) input:focus-visible, :is(.rw, .dr-sub) [tabindex]:focus-visible, :is(.rw, .dr-sub) a:focus-visible {
+  outline: 2px solid var(--status-info); outline-offset: 1px;
+}
+:is(.rw, .dr-sub) .mono { font-family: var(--font-mono); }
+:is(.rw, .dr-sub) .num { font-variant-numeric: tabular-nums; }
+.rw [hidden]:not([hidden='until-found']) { display: none !important; }
+
+/* ---------- 顶部：状态、身份与操作 ---------- */
+.rw-head {
+  flex: none; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 14px 8px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.rw-id { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+.rw-logo {
+  width: 32px; height: 32px; display: grid; place-items: center; flex: none;
+  border-radius: var(--radius-lg); background: var(--surface-terminal); border: 1px solid var(--border-default); color: var(--status-success);
+}
+.rw-logo[data-off='true'] { color: var(--text-tertiary); }
+.rw-titles { min-width: 0; }
+.rw-title { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.state-pill {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap;
+  background: var(--bg-muted); color: var(--text-tertiary);
+}
+.state-pill[data-tone='info'] { background: var(--status-info-soft); color: var(--status-info); }
+.state-pill[data-tone='success'] { background: var(--status-success-soft); color: var(--status-success); }
+.state-pill[data-tone='danger'] { background: var(--status-danger-soft); color: var(--status-danger); }
+.state-pill[data-tone='warning'] { background: var(--status-warning-soft); color: var(--status-warning-text); }
+.state-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; }
+.rw-sub {
+  margin: 2px 0 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 640px;
+}
+.rw-sub b { color: var(--text-secondary); font-weight: 400; }
+.rw-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.rw-actions .sep { width: 1px; height: 18px; margin: 0 4px; background: var(--border-default); }
+
+/* 按钮（工作台、设置视图与里面的小对话框共用） */
+:is(.rw, .dr-sub) .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 11px;
+  border-radius: var(--radius-md); border: 1px solid var(--border-default); background: var(--surface-raised); color: var(--text-secondary);
+  font-size: 12.5px; line-height: 1; white-space: nowrap;
+  transition: background .15s, color .15s, border-color .15s, transform .08s;
+}
+:is(.rw, .dr-sub) .btn:hover { background: var(--bg-muted); color: var(--text-primary); border-color: var(--text-muted); }
+:is(.rw, .dr-sub) .btn:active { transform: translateY(1px); }
+:is(.rw, .dr-sub) .btn:disabled { opacity: .45; transform: none; }
+:is(.rw, .dr-sub) .btn.primary { background: var(--primary-default); border-color: var(--primary-default); color: var(--primary-foreground); font-weight: 600; }
+:is(.rw, .dr-sub) .btn.primary:hover { background: var(--primary-default); border-color: var(--primary-default); color: var(--primary-foreground); opacity: .9; }
+:is(.rw, .dr-sub) .btn.danger { color: var(--status-danger); border-color: color-mix(in srgb, var(--status-danger) 45%, transparent); }
+:is(.rw, .dr-sub) .btn.danger:hover { background: var(--status-danger-soft); border-color: var(--status-danger); color: var(--status-danger); }
+:is(.rw, .dr-sub) .btn.icon { width: 28px; padding: 0; }
+:is(.rw, .dr-sub) .btn.icon svg { width: 16px; height: 16px; }
+:is(.rw, .dr-sub) .btn.sm { height: 24px; padding: 0 9px; font-size: 12px; }
+:is(.rw, .dr-sub) .btn.link { border-color: transparent; background: transparent; color: var(--status-info); padding: 0 6px; }
+:is(.rw, .dr-sub) .btn.link:hover { background: var(--status-info-soft); border-color: transparent; color: var(--status-info); }
+:is(.rw, .dr-sub) .btn.ghost { border-color: transparent; background: transparent; }
+:is(.rw, .dr-sub) .btn.ghost:hover { border-color: var(--border-default); }
+:is(.rw, .dr-sub) .btn svg { width: 14px; height: 14px; flex: none; }
+
+/* 「更多」菜单：不是弹出层（应用要跑的 ArkWeb 上弹出层还不稳定），是贴在按钮下面的一个普通菜单 */
+.rw-menu-wrap { position: relative; display: inline-flex; }
+.rw-menu {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 5; min-width: 208px; padding: 4px;
+  border: 1px solid var(--border-default); border-radius: var(--radius-lg); background: var(--surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+.rw-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-secondary); font-size: 12.5px; text-align: left;
+}
+.rw-menu button:hover, .rw-menu button:focus-visible { background: var(--bg-muted); color: var(--text-primary); outline: none; }
+.rw-menu button[aria-disabled='true'] { color: var(--text-muted); cursor: default; }
+.rw-menu .sep { height: 1px; margin: 4px 0; background: var(--border-subtle); }
+
+/* ---------- 作业条：当前作业是哪一条、进行到哪一步 ---------- */
+.rw-jobbar {
+  flex: none; position: relative; display: flex; align-items: center; gap: 14px; height: 40px; padding: 0 16px;
+  background: var(--bg-subtle); border-bottom: 1px solid var(--border-subtle); font-size: 12.5px;
+}
+.job-path { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.job-path .wf { color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-path .sep { color: var(--text-muted); }
+.job-path .job { color: var(--text-primary); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-run { font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.job-step { color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-step b { color: var(--text-secondary); font-weight: 500; }
+.job-step[data-result='success'] b { color: var(--status-success); }
+.job-step[data-result='failure'] b { color: var(--status-danger); }
+.job-step[data-result='cancelled'] b { color: var(--text-tertiary); }
+.rw-jobbar .spacer { flex: 1; }
+.job-elapsed { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+.rw-jobbar .track { position: absolute; inset: auto 0 -1px; height: 2px; background: transparent; }
+.rw-jobbar .track i { display: block; height: 100%; width: 0; background: var(--status-info); transition: width .4s var(--ease-out); }
+.rw-jobbar[data-result='success'] .track i { background: var(--status-success); }
+.rw-jobbar[data-result='failure'] .track i { background: var(--status-danger); }
+.rw-jobbar[data-result='cancelled'] .track i { background: var(--text-muted); }
+
+/* 失败提示条 */
+.rw-notice {
+  flex: none; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 16px;
+  background: var(--status-danger-soft); border-bottom: 1px solid color-mix(in srgb, var(--status-danger) 35%, transparent);
+  font-size: 12.5px; color: var(--text-secondary);
+}
+.rw-notice .lead { display: inline-flex; align-items: center; gap: 8px; color: var(--status-danger); font-weight: 500; min-width: 0; }
+.rw-notice .lead .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rw-notice .spacer { flex: 1; }
+/* 提醒级别的提示条（Runner 无响应）：黄色 */
+.rw-notice[data-tone='warning'] {
+  background: var(--status-warning-soft); border-bottom-color: color-mix(in srgb, var(--status-warning) 35%, transparent);
+}
+.rw-notice[data-tone='warning'] .lead { color: var(--status-warning-text); }
+
+.rw-body { flex: 1; display: flex; min-height: 0; }
+.rw-main { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* ---------- 输出区的工具栏：视图切换 + 工具 ---------- */
+.rw-toolbar {
+  flex: none; display: flex; align-items: center; gap: 4px; height: 38px; padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.vtabs { display: flex; align-self: stretch; }
+.vtab {
+  position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 0; background: transparent;
+  color: var(--text-tertiary); font-size: 12.5px;
+}
+.vtab:hover { color: var(--text-primary); }
+.vtab[aria-selected='true'] { color: var(--text-primary); }
+/* 选中的视图用下划线这个形状表示，不只靠颜色 */
+.vtab[aria-selected='true']::after { content: ""; position: absolute; inset: auto 8px 0; border-block-end: 2px solid var(--text-primary); }
+.vtab .count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+/* 「设置」页签上的圆点：有未保存的改动时才是提醒色（给读屏软件的文字说明见下面的 .visually-hidden） */
+.vtab .dirty { width: 6px; height: 6px; flex: none; border-radius: 50%; background: transparent; transition: background .15s; }
+.vtab[data-dirty='true'] .dirty { background: var(--status-warning); }
+/* 还没有配置任务来源时，另外三个视图里没有内容可看：页签不可选 */
+.vtab:disabled { color: var(--text-muted); opacity: .55; cursor: default; }
+.vtab:disabled:hover { color: var(--text-muted); }
+/* 只给读屏软件看的文字（例如「设置」页签上的「有未保存的改动」） */
+.rw .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.rw-toolbar .spacer { flex: 1; }
+.tools { display: inline-flex; align-items: center; gap: 4px; }
+.tool {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-tertiary); font-size: 12px;
+}
+.tool svg { width: 14px; height: 14px; }
+.tool:hover { background: var(--bg-muted); color: var(--text-primary); }
+.tool[aria-pressed='true'] { background: var(--status-info-soft); color: var(--status-info); }
+.tool:disabled { opacity: .4; }
+.tool.icon { width: 26px; padding: 0; justify-content: center; }
+.searchbox {
+  display: none; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: var(--radius-sm);
+  background: var(--bg-muted); color: var(--text-tertiary);
+}
+.searchbox[data-open='true'] { display: inline-flex; }
+.searchbox svg { width: 14px; height: 14px; }
+.searchbox input {
+  width: 150px; min-height: 0; height: auto; padding: 0; border: 0; background: transparent; color: var(--text-primary);
+  font-size: 12px; font-family: var(--font-ui); box-shadow: none;
+}
+.searchbox .n { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+/* ---------- 输出区 ---------- */
+/* 三个视图面板与空状态叠放在同一个网格单元里（hidden="until-found" 的面板仍占布局空间，不能靠 gap 或纵向排列） */
+.rw-stage { flex: 1; display: grid; min-height: 0; background: var(--surface-terminal); }
+.rw-stage > * { grid-area: 1 / 1; min-height: 0; }
+/* 没有选中的视图面板只是不画出来（hidden="until-found"，页面里的查找还能找到它里面的文字），盒子还在、与选中的面板重叠。
+   叠在上面的盒子会把鼠标的滚轮与点击接走：不让这样的面板接收鼠标事件 */
+.rw-stage > [hidden='until-found'] { pointer-events: none; }
+.rw-console {
+  position: relative; min-height: 0; overflow: auto; padding: 10px 0 40px;
+  background: transparent; color: var(--term-fg);
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.62;
+}
+.log { padding: 0 20px; min-width: 0; }
+.ln { min-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ln .m { display: block; }
+.ln.dim .m { color: var(--term-dim); }
+.ln.cmd .m { color: var(--term-fg); }
+.ln.cmd .m::before { content: "$ "; color: var(--text-muted); }
+.ln.err .m { color: var(--status-danger); }
+.ln.warn .m { color: var(--status-warning-text); }
+.ln.ok .m { color: var(--status-success); }
+.ln.sys .m { color: var(--status-info); }
+.ln.mark { margin-top: 6px; }
+.ln.mark .m { color: var(--text-tertiary); display: flex; align-items: center; gap: 10px; }
+.ln.mark .m::before, .ln.mark .m::after { content: ""; flex: 1; height: 1px; background: var(--term-mark); }
+.ln.mark .g { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ln.mark .name { color: var(--text-primary); }
+.ln.mark .dur { color: var(--text-muted); font-size: 11.5px; }
+.glyph { display: inline-grid; place-items: center; width: 14px; height: 14px; font-size: 11px; line-height: 1; flex: none; }
+.glyph.ok { color: var(--status-success); }
+.glyph.run { color: var(--status-info); }
+.glyph.fail { color: var(--status-danger); }
+.glyph.skip { color: var(--text-muted); }
+.rw .placeholder { color: var(--text-muted); font-family: var(--font-ui); font-size: 12.5px; }
+
+/* 「回到最新」：不在最底部时才出现（由观察哨兵元素的脚本切换 .scrolled） */
+.to-bottom {
+  display: inline-flex; align-items: center; gap: 6px; width: max-content; height: 26px; padding: 0 10px;
+  visibility: hidden; opacity: 0; translate: 0 12px;
+  transition: visibility .25s, opacity .25s ease, translate .25s ease;
+  border: 1px solid var(--border-default); border-radius: 999px; background: var(--surface-raised); color: var(--text-primary);
+  font: 500 12px/1 var(--font-ui); box-shadow: var(--shadow-raised);
+}
+.to-bottom svg { width: 14px; height: 14px; }
+.to-bottom:hover { background: var(--bg-muted); }
+.to-bottom .n { color: var(--status-info); font-family: var(--font-mono); }
+.rw-console.scrolled .to-bottom { visibility: visible; opacity: 1; translate: 0 0; }
+.sentinel { height: 1px; width: 1px; }
+/* 「回到最新」所在的一整行：贴在滚动区的底部，按钮在行内水平居中；行本身不接收鼠标，按钮接收 */
+.to-bottom-row { position: sticky; bottom: 14px; display: flex; justify-content: center; height: 0; pointer-events: none; }
+.to-bottom-row .to-bottom { pointer-events: auto; }
+
+/* 作业的实时记录（Runner 0.0.2 起）：步骤的分隔行、结论行、查找时标出来的关键字 */
+.ln.mark { scroll-margin-top: 10px; }
+.ln.mark.end .name { color: var(--text-muted); }
+.ln.mark.end .dur { color: var(--status-success); }
+.ln.mark.end.bad .dur { color: var(--status-danger); }
+.ln .m mark { color: var(--text-primary); background: var(--status-warning-soft); border-radius: 2px; }
+.searchbox input:focus-visible { outline: 2px solid var(--status-info); outline-offset: 2px; border-radius: 3px; }
+/* 最近运行：点一行，输出区换成那一次运行的输出；显示着的那一行标出来 */
+.runs .pick { all: unset; cursor: pointer; color: var(--text-primary); font-size: 12px; }
+.runs .pick:hover { text-decoration: underline; text-underline-offset: 2px; }
+.runs .pick:focus-visible { outline: 2px solid var(--status-info); outline-offset: 2px; border-radius: 3px; }
+.runs .pick .sep { color: var(--text-muted); }
+.runs tr[data-current='true'] td { background: var(--bg-muted); }
+.chips .chip[data-current='true'] { box-shadow: inset 0 0 0 1px var(--status-info); }
+.steps li.pending .step { color: var(--text-muted); }
+.steps li.skipped .step .nm { color: var(--text-tertiary); }
+
+/* 事件视图 */
+.ev { padding: 4px 20px; }
+.evr {
+  display: grid; grid-template-columns: 70px 16px minmax(120px, 176px) minmax(0, 1fr); gap: 12px; align-items: baseline;
+  min-height: 26px; padding: 3px 0; border-bottom: 1px solid var(--border-subtle); font-size: 12px;
+}
+.evr .t { color: var(--text-muted); }
+.evr .g { display: inline-grid; place-items: center; }
+.evr .g i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--border-default); }
+.evr.fresh .g i { background: var(--status-info); }
+.evr .k { color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evr .d { color: var(--term-fg); font-family: var(--font-ui); font-size: 12.5px; overflow-wrap: anywhere; }
+.evr .d .why { color: var(--text-muted); }
+.evr[data-tone='danger'] .d strong { color: var(--status-danger); }
+.evr[data-tone='success'] .d strong { color: var(--status-success); }
+.evr[data-tone='warning'] .d strong { color: var(--status-warning-text); }
+.evr.fresh .t { color: var(--status-info); }
+
+/* 空状态 */
+.empty { display: grid; place-items: center; padding: 24px; background: transparent; }
+.empty .in { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 520px; text-align: center; }
+.empty .big {
+  width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 8px; border-radius: 12px;
+  background: var(--bg-muted); color: var(--text-tertiary);
+}
+.empty .big svg { width: 22px; height: 22px; }
+.empty .big.danger { background: var(--status-danger-soft); color: var(--status-danger); }
+.empty h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.empty p { margin: 0; color: var(--text-tertiary); font-size: 12.5px; }
+.empty p.why { color: var(--status-danger); overflow-wrap: anywhere; }
+.empty p.note { color: var(--text-secondary); font-size: 12px; }
+.empty .row { display: flex; gap: 8px; margin-top: 14px; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 236px)); gap: 12px; margin-top: 18px; text-align: left; }
+.choice {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--border-default); border-radius: var(--radius-xl);
+  background: var(--surface-raised); color: var(--text-secondary); text-align: left;
+  transition: border-color .15s, background .15s, transform .15s var(--ease-out);
+}
+.choice:hover { border-color: var(--text-tertiary); background: var(--bg-muted); transform: translateY(-1px); }
+.choice strong { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-primary); }
+.choice strong svg { width: 16px; height: 16px; }
+.choice span { font-size: 12px; line-height: 1.5; color: var(--text-tertiary); }
+
+/* ---------- 右侧栏：当前作业、步骤、工位 ---------- */
+.rw-side { flex: none; width: 304px; overflow: auto; background: var(--bg-subtle); border-left: 1px solid var(--border-subtle); }
+.rw-side section { padding: 12px 16px; border-bottom: 1px solid var(--border-subtle); }
+.side-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.side-h .n { margin-left: auto; font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--text-muted); }
+.side-h .tool { margin-left: auto; height: 20px; padding: 0 6px; font-size: 11.5px; }
+.kv { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 5px 10px; margin: 0; font-size: 12px; }
+.kv dt { color: var(--text-muted); }
+.kv dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.kv dd.mono { font-size: 11.5px; }
+/* 工位一栏里的「清理未完成」（内嵌的 Runner 0.0.3 起才会出现）：一句话用提醒色，下面是没能删掉的原因与目录；这期间工位不接新任务 */
+.kv .cleanup { display: grid; gap: 2px; min-width: 0; }
+.cleanup-text { color: var(--status-warning-text); }
+.cleanup-why { font-size: 11.5px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
+.cleanup-path { font-family: var(--font-mono); font-size: 11.5px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; user-select: text; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.steps .step {
+  flex: 1; display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 8px; border: 0; border-radius: var(--radius-sm);
+  background: transparent; color: var(--text-secondary); font-size: 12px; text-align: left; min-width: 0;
+}
+.steps .step:hover { background: var(--bg-muted); color: var(--text-primary); }
+.steps .step:disabled { cursor: default; }
+.steps .step .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.steps .step .du { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); }
+.steps li.done .step .nm { color: var(--text-tertiary); }
+.steps li.running .step { background: var(--status-info-soft); color: var(--text-primary); }
+.steps li.running .step .du { color: var(--status-info); }
+.steps li.failed .step { background: var(--status-danger-soft); }
+.steps li.failed .step .nm { color: var(--status-danger); }
+
+/* 运行中的步骤：不确定进度的转圈（<progress>） */
+progress.spin { display: inline-block; width: 12px; height: 12px; appearance: none; -webkit-appearance: none; border: 0; border-radius: 50%; }
+progress.spin::-webkit-progress-bar { background: transparent; }
+progress.spin::-webkit-progress-value { display: none; }
+progress.spin {
+  background: conic-gradient(from 0deg, currentColor 25%, transparent 25% 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
+}
+@media (prefers-reduced-motion: no-preference) { progress.spin { animation: rw-spin .9s linear infinite; } }
+@media (prefers-reduced-motion: reduce) { progress.spin { animation: rw-spin 6s linear infinite; } }
+
+/* ---------- 最近运行 ---------- */
+.recent { flex: none; border-top: 1px solid var(--border-subtle); background: var(--bg-subtle); }
+.recent-head { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 8px 0 16px; }
+.recent-toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 6px 0 0; border: 0; background: transparent;
+  color: var(--text-secondary); font-size: 12.5px; font-weight: 500;
+}
+.recent-toggle svg { width: 14px; height: 14px; transition: rotate .2s var(--ease-out); color: var(--text-muted); }
+.recent-toggle[aria-expanded='true'] svg { rotate: 180deg; }
+.recent-toggle .n { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.chips { display: flex; gap: 6px; overflow: hidden; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid var(--border-default); background: transparent; color: var(--text-tertiary); font-size: 11.5px; white-space: nowrap;
+}
+.chip:hover { background: var(--bg-muted); color: var(--text-primary); }
+.chip .run { font-family: var(--font-mono); font-size: 11px; }
+.chip .du { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+.chip.ok .glyph { color: var(--status-success); }
+.chip.fail .glyph { color: var(--status-danger); }
+.chip.cancel .glyph { color: var(--text-muted); }
+.recent-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s var(--ease-out); }
+.recent-body > div { overflow: hidden; min-height: 0; }
+.recent[data-open='true'] .recent-body { grid-template-rows: 1fr; }
+.runs { width: 100%; border-collapse: collapse; font-size: 12px; padding: 0 8px 8px; }
+.runs th { padding: 6px 10px; text-align: left; font-weight: 500; color: var(--text-muted); font-size: 11.5px; border-bottom: 1px solid var(--border-subtle); }
+.runs td { padding: 6px 10px; color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); white-space: nowrap; }
+.runs tr:last-child td { border-bottom: 0; }
+.runs .mono { font-size: 11.5px; }
+.runs tr:hover td { background: var(--bg-muted); }
+
+/* ---------- 底部信息条 ---------- */
+/* 一行放不下时在项与项之间换行（每一项自己不折行），右边不截断 */
+.rw-foot {
+  flex: none; display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; row-gap: 3px; min-height: 26px; padding: 3px 16px;
+  border-top: 1px solid var(--border-subtle); background: var(--bg-subtle); font-size: 11px; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden;
+}
+.rw-foot .k { color: var(--text-tertiary); }
+/* 操作的回执占满剩下的宽度，太长时省略 */
+.rw-foot .flash { flex: 1 1 240px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* 两个操作靠右；这一行放不下时两个一起换到下一行 */
+.rw-foot .foot-actions { display: inline-flex; align-items: center; gap: 14px; flex: none; margin-inline-start: auto; }
+.rw-foot button { border: 0; background: transparent; padding: 0; color: var(--text-tertiary); font-size: 11px; }
+.rw-foot button:hover { color: var(--text-primary); text-decoration: underline; }
+
+/* ---------- 设置视图：与输出、事件、日志并排的第四个视图（面板在 .rw-stage 里，与其余视图占同一个网格单元） ---------- */
+/* 面板本身（.rw-settings）不带内边距与背景，这两样在里面的 .sv 上 */
+.rw-settings { overflow: hidden; }
+.sv { display: flex; flex-direction: column; height: 100%; background: var(--bg-base); }
+.sv-scroll {
+  flex: 1; min-height: 0; overflow: auto; padding: 4px 24px 16px 20px;
+  scrollbar-width: thin; scrollbar-color: var(--border-default) transparent;
+}
+.sv-form { max-width: 720px; margin: 0; }
+/* 第一次配置：顶部的一句说明 */
+.sv-intro {
+  display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; padding: 10px 12px;
+  border-radius: var(--radius-lg); background: var(--status-info-soft);
+  font-size: 12.5px; line-height: 1.55; color: var(--text-secondary);
+}
+.sv-intro svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--status-info); }
+.sv-sec { padding: 18px 0 20px; border-bottom: 1px solid var(--border-subtle); }
+.sv-form > .sv-sec:last-child { padding-bottom: 6px; border-bottom: 0; }
+.sv-h { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.sv-desc { margin: 0; font-size: 12px; line-height: 1.55; color: var(--text-tertiary); }
+.sv-desc .mono { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+/* 表单的一行：左边是名称（132px），右边是控件，说明文字在控件下面 */
+.sv-field { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 0 16px; align-items: start; margin-top: 14px; }
+.sv-lbl { padding-top: 7px; font-size: 12.5px; line-height: 1.45; color: var(--text-secondary); }
+.sv-lbl-note { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-muted); }
+.sv-ctl { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sv-hint { font-size: 11.5px; line-height: 1.55; color: var(--text-muted); }
+.sv-hint .mono { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+.sv-hint.warn { color: var(--status-warning-text); }
+.sv-hint.bad { color: var(--status-danger); }
+/* 开关与它的说明文字在同一行，各靠一边 */
+.sv-switch {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; max-width: 560px;
+  font-size: 12.5px; color: var(--text-secondary);
+}
+.sv-ctl .statusline { min-height: 28px; flex-wrap: wrap; row-gap: 6px; }
+/* 位置：两行，各带一个复制路径的按钮。路径原样显示，太长时折行 */
+.sv-path { display: flex; align-items: flex-start; gap: 8px; min-height: 30px; max-width: 560px; }
+.sv-path code {
+  flex: 1; min-width: 0; padding-top: 6px;
+  font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--text-secondary);
+  overflow-wrap: anywhere; user-select: text;
+}
+/* 设置视图里的复制按钮带边框：这里一行只有一个按钮，要看得出按得着的范围；右栏里的不带（见上面的 .copy-btn） */
+.sv-path .copy-btn {
+  width: 26px; height: 26px;
+  border: 1px solid var(--border-default); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--text-tertiary);
+}
+.sv-path .copy-btn:hover { background: var(--bg-muted); border-color: var(--text-muted); color: var(--text-primary); }
+
+/* 保存栏：一句话（有没有未保存的改动、保存的结果）与两个按钮；内容与上面的表单同宽，保存按钮与表单的右缘对齐 */
+.sv-foot { flex: none; border-top: 1px solid var(--border-default); background: var(--bg-subtle); }
+.sv-foot-in { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 12px 0 20px; max-width: 752px; }
+.sv-msg { flex: 1; min-width: 0; font-size: 12px; line-height: 1.45; color: var(--text-tertiary); }
+.sv-msg.dirty { color: var(--text-secondary); }
+.sv-msg.dirty::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
+  background: var(--status-warning); vertical-align: 1px;
+}
+.sv-msg.err { color: var(--status-danger); }
+.sv-msg.ok { color: var(--status-success); }
+/* 没有可做的动作时按钮变淡、不响应；不用 disabled：按钮还可聚焦，读屏软件读得到它和保存栏里说明原因的那句 */
+:is(.rw, .dr-sub) .btn[aria-disabled='true'] { opacity: .45; cursor: default; transform: none; }
+:is(.rw, .dr-sub) .btn[aria-disabled='true']:hover { background: var(--surface-raised); color: var(--text-secondary); border-color: var(--border-default); opacity: .45; }
+:is(.rw, .dr-sub) .btn.primary[aria-disabled='true']:hover { background: var(--primary-default); border-color: var(--primary-default); color: var(--primary-foreground); opacity: .45; }
+
+/* ===== Runner 的两个位置（右栏里的两行；设置视图里的两行见上面的 .sv-path）：每行「名称 · 在哪里 [复制]」，下面是路径；路径原样显示，太长时折行 ===== */
+.locs { display: grid; gap: 10px; margin: 0; }
+.loc-k { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; }
+.loc-label { flex: none; font-weight: 500; color: var(--text-primary); }
+.loc-note { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: var(--text-tertiary); overflow-wrap: anywhere; }
+.loc-v { display: block; margin-top: 3px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--text-secondary); overflow-wrap: anywhere; user-select: text; }
+/* 复制按钮：按得到的大小不小于 24×24；复制成功时换成对勾，按钮本身一直可以按 */
+.copy { position: relative; display: inline-grid; flex: none; }
+.copy-btn {
+  display: inline-grid; place-items: center; min-inline-size: 24px; min-block-size: 24px; padding: 0; border: 0; border-radius: var(--radius-md, 6px);
+  background: transparent; color: var(--text-tertiary); cursor: pointer;
+}
+.copy-btn:hover { background: var(--bg-muted); color: var(--text-primary); }
+.copy-btn:focus-visible { outline: 2px solid var(--status-info); outline-offset: 1px; }
+.copy-btn svg { grid-area: 1 / 1; width: 14px; height: 14px; }
+.copy-btn .i-check, .copy-btn[data-copied] .i-copy { display: none; }
+.copy-btn[data-copied] { color: var(--status-success); }
+.copy-btn[data-copied] .i-check { display: block; }
+.copy-btn[data-failed] { color: var(--status-danger); }
+/* 复制的结果写在按钮上方的小气泡里（两处都在滚动区的最底下，往上展开不会被裁掉）；
+   只改不透明度、不用 display：实时区域要一直存在，读屏软件才会把新的一句读出来 */
+.copy .tip {
+  position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 5; padding: 3px 8px; border-radius: var(--radius-md, 6px);
+  background: var(--surface-raised); border: 1px solid var(--border-default); color: var(--text-primary); box-shadow: var(--shadow-raised);
+  font-size: 11.5px; line-height: 1.4; white-space: nowrap; opacity: 0; transform: translateY(2px); pointer-events: none;
+  transition: opacity .12s var(--ease-out), transform .12s var(--ease-out);
+}
+.copy-btn[data-copied] + .tip, .copy-btn[data-failed] + .tip { opacity: 1; transform: none; }
+.copy-btn[data-failed] + .tip { color: var(--status-danger); }
+
+/* 输入框：盖掉应用给 input 的全局样式（设置窗口里的小号输入框），这里按设计稿的大小；.sv 下是设置视图的表单，.dr-sub 下是两个小对话框 */
+.sv input.dr-inp, .dr-sub input.dr-inp {
+  width: 100%; height: 30px; min-height: 0; padding: 0 10px; border-radius: var(--radius-md);
+  background: var(--surface-terminal); color: var(--text-primary); font-family: var(--font-mono); font-size: 12px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.sv input.dr-inp:focus, .dr-sub input.dr-inp:focus { border-color: var(--status-info); }
+.sv input.dr-inp:focus-visible, .dr-sub input.dr-inp:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--status-info-soft); }
+.sv input.dr-inp:disabled, .dr-sub input.dr-inp:disabled { color: var(--text-tertiary); background: var(--bg-muted); }
+.sv-ctl .dr-inp { max-width: 560px; }
+.sv-ctl .dr-inp.short { max-width: 220px; }
+.sv-ctl .dr-inp.num { max-width: 96px; }
+/* 不合要求的输入框：边框换成醒目的颜色（原因写在它下面的说明里，不只靠颜色）。写在聚焦的规则后面：正在里面改的时候也看得出它还不合要求 */
+.sv input.dr-inp[aria-invalid='true'] { border-color: var(--status-danger); box-shadow: 0 0 0 3px var(--status-danger-soft); }
+textarea.dr-inp {
+  width: 100%; min-height: 0; padding: 6px 10px; border-radius: var(--radius-md); background: var(--surface-terminal);
+  color: var(--text-primary); font-family: var(--font-mono); font-size: 12px;
+}
+textarea.dr-inp:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--status-info-soft); }
+/* 任务来源：一组单选 */
+.seg2 { display: inline-flex; padding: 2px; border-radius: var(--radius-md); background: var(--bg-muted); border: 1px solid var(--border-subtle); }
+.seg2 button { height: 24px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--text-tertiary); font-size: 12.5px; }
+.seg2 button[aria-checked='true'] { background: var(--surface-raised); color: var(--text-primary); box-shadow: 0 1px 2px rgb(0 0 0 / .2); font-weight: 500; }
+/* 开关：状态写在 aria-checked 上，开的时候轨道是主色 */
+.switch {
+  position: relative; width: 34px; height: 20px; flex: none; border-radius: 999px; border: 1px solid var(--border-default);
+  background: var(--bg-muted); padding: 0; transition: background .15s, border-color .15s;
+}
+.switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-tertiary);
+  transition: translate .18s var(--ease-out), background .15s;
+}
+.switch[aria-checked='true'] { background: var(--primary-default); border-color: var(--primary-default); }
+.switch[aria-checked='true']::after { translate: 14px 0; background: var(--primary-foreground); }
+/* 工位能力：一排可以点选的标签 */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(.rw, .dr-sub) .tag {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px;
+  border: 1px solid var(--border-default); background: transparent; color: var(--text-tertiary); font-family: var(--font-mono); font-size: 11.5px;
+}
+:is(.rw, .dr-sub) .tag[aria-pressed='true'] { background: var(--primary-default); border-color: var(--primary-default); color: var(--primary-foreground); }
+:is(.rw, .dr-sub) .tag.suggest { border-color: var(--status-warning); color: var(--status-warning-text); }
+:is(.rw, .dr-sub) .tag.suggest[aria-pressed='true'] { color: var(--primary-foreground); }
+.tagadd { display: inline-flex; align-items: center; gap: 4px; }
+.tagadd input.dr-inp { width: 110px; height: 24px; }
+.tagadd .tag { width: 24px; height: 24px; padding: 0; justify-content: center; }
+.tagadd .tag svg { width: 12px; height: 12px; }
+/* 一行状态：图标 + 文字 + 右侧的按钮 */
+.statusline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; min-width: 0; flex-wrap: wrap; }
+.statusline.between { justify-content: space-between; }
+.statusline .grow { flex: 1; }
+.statusline .ok { color: var(--status-success); }
+.statusline .warn { color: var(--status-warning-text); }
+.statusline .bad { color: var(--status-danger); }
+.statusline .dim { color: var(--text-muted); }
+.statusline .glyph.warn { color: var(--status-warning-text); }
+/* 设置视图里的小对话框（登记、录入票据、确认更换控制面），照设计稿的 .modal：外层 <dialog> 不画，只画里面的框（.dr-box）——
+   标题一行（.dr-head）、正文（.dr-body）、底部一行按钮（.dr-foot）。
+   应用的全局样式把所有元素的外边距清成了 0，浏览器原本靠 auto 的外边距把对话框摆在窗口正中，这里补回来 */
+.dr-sub { margin: auto; max-width: none; max-height: none; border: 0; padding: 0; background: transparent; color: var(--text-primary); overflow: visible; }
+.dr-sub:not([open]) { display: none; }
+.dr-sub::backdrop { background: #000; opacity: .5; transition: opacity .16s; }
+.dr-box {
+  display: flex; flex-direction: column; min-width: 0; max-height: calc(100vh - 32px); padding: 0; overflow: hidden;
+  border: 1px solid var(--border-default); border-radius: var(--radius-xl); background: var(--surface-raised); box-shadow: var(--shadow-raised);
+  font: 400 13px/1.45 var(--font-ui);
+  opacity: 1; scale: 1;
+  transition: opacity .16s, scale .16s var(--ease-out);
+}
+/* 打开：从略微缩小、透明变到正常（@starting-style 给出刚开始时的样子）；不支持它的浏览器上直接出现 */
+@starting-style { .dr-box { opacity: 0; scale: .97; } .dr-sub::backdrop { opacity: 0; } }
+.dr-head { flex: none; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border-subtle); }
+.dr-head h2 { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.dr-head .dr-ico { color: var(--status-warning); }
+.dr-ico { width: 16px; height: 16px; flex: none; }
+.dr-ico.sm { width: 14px; height: 14px; margin-top: 2px; color: var(--status-warning); }
+.dr-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding: 14px 16px; overflow: auto; }
+.dr-foot { flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid var(--border-subtle); background: var(--bg-subtle); }
+.dr-hint { font-size: 12px; line-height: 1.6; color: var(--text-secondary); }
+.dr-meta { font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: var(--text-secondary); overflow-wrap: anywhere; }
+.dr-warn {
+  display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-md); background: var(--status-warning-soft);
+  font-size: 11.5px; line-height: 1.55; color: var(--text-secondary);
+}
+.dr-addr { font-family: var(--font-mono); font-size: 11px; line-height: 1.7; color: var(--text-secondary); overflow-wrap: anywhere; }
+.dr-addr span { color: var(--text-muted); }
+/* 出错时的话（登记、录入票据没有做成）：平时是空的，不占位置 */
+.dr-box .sfx-hint { padding: 0; font-size: 11.5px; line-height: 1.5; text-align: left; color: var(--status-danger); }
+.dr-box .sfx-hint:empty { display: none; }
+.dr-box textarea.dr-inp { height: auto; min-height: 96px; padding: 8px 10px; line-height: 1.5; resize: vertical; }
+
+/* ---------- 动效：只动透明度与位移；尊重「减少动态效果」 ---------- */
+@keyframes rw-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes rw-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  .state-pill[data-live='true'] .dot { animation: rw-pulse 2s ease-in-out infinite; }
+  .rw-menu { animation: rw-rise .14s var(--ease-out) both; }
+  .ln.mark .m, .steps li.running .step { animation: rw-rise .25s var(--ease-out) both; }
+  /* 窄窗口里右栏的浮层：后面的一层淡入，右栏从右边滑进来 */
+  .rw-side-layer { animation: rw-fade .16s ease-out both; }
+  .rw-side-layer .rw-side { animation: rw-slide-in .22s var(--ease-out) both; }
+}
+@keyframes rw-rise { from { opacity: 0; translate: 0 4px; } }
+@keyframes rw-fade { from { opacity: 0; } }
+@keyframes rw-slide-in { from { opacity: 0; translate: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .vtab .dirty, .to-bottom, .recent-body, .rw-jobbar .track i, .recent-toggle svg, .choice, .copy .tip, .dr-box, .dr-sub::backdrop { transition: none; }
+  .ln.mark .m, .steps li.running .step, .rw-menu { animation: none; }
+  .rw-side-layer, .rw-side-layer .rw-side { animation: none; }
+}
+
+/* ---------- 右栏浮层的顶上一行（名称与收起的按钮）：宽窗口里右栏一直在输出区旁边，这一行不显示 ---------- */
+.side-top { display: none; }
+
+/* ---------- 窄一些的窗口：右栏不占输出区旁边的位置，改成浮在输出区上面的一层 ---------- */
+/* 工作台按同一个断点判断是不是窄窗口（RunnerWorkspace 的 useNarrowWindow）：窄窗口里右栏由工具栏上的开关打开，默认收起 */
+@media (max-width: 1180px) {
+  .rw-sub { max-width: 420px; }
+  .rw-body { position: relative; }
+  /* 浮层铺满输出区：半透明的一层，点它收起；右栏靠右，盖在输出区上面 */
+  .rw-side-layer {
+    position: absolute; inset: 0; z-index: 20; display: flex; justify-content: flex-end;
+    background: rgb(0 0 0 / .32);
+  }
+  .rw-side { width: min(304px, 88%); border-left: 1px solid var(--border-default); box-shadow: var(--shadow-raised); }
+  .side-top {
+    position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 8px 4px 16px; background: var(--bg-subtle); border-bottom: 1px solid var(--border-subtle);
+    font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  }
+}
+
+/* ===== 标签栏与状态栏里的 Runner（这两个元素不在工作台里面，样式写在这里，跟工作台放在一起） =====
+   页签上的圆点跟 Runner 的现状走；上一次运行没有通过而用户没在看这个页签时，页签上带一个标记 */
+.tab-dot.runner:not([data-tone]) { background: var(--text-muted); }
+.tab-dot.runner[data-tone='info'] { background: var(--status-info); }
+.tab-dot.runner[data-tone='success'] { background: var(--status-success); }
+.tab-dot.runner[data-tone='danger'] { background: var(--status-danger); }
+.tab-dot.runner[data-tone='warning'] { background: var(--status-warning); }
+.tab-badge {
+  display: inline-grid; place-items: center; min-width: 12px; height: 12px; padding: 0 3px; border-radius: 999px;
+  background: var(--status-danger-soft); color: var(--status-danger); font-size: 9px; font-weight: 700; line-height: 1; flex: none;
+}
+/* 状态栏里的一段：点击打开 Runner 页签；执行中与出状况时换底色 */
+.sb-badge.runner { background: var(--bg-muted); color: var(--text-tertiary); }
+.sb-badge.runner.busy { background: var(--status-info-soft); color: var(--status-info); }
+.sb-badge.runner.rec { background: var(--status-danger-soft); color: var(--status-danger); }

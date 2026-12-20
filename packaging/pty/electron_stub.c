@@ -1,0 +1,41 @@
+// [OHOS] compile-time stub: soname=libelectron.so so the addon gets DT_NEEDED libelectron.so;
+// at runtime musl resolves these against the REAL libelectron already loaded in-process.
+#include <stddef.h>
+void napi_add_finalizer(void) {}
+void napi_call_function(void) {}
+void napi_call_threadsafe_function(void) {}
+void napi_close_escapable_handle_scope(void) {}
+void napi_close_handle_scope(void) {}
+void napi_create_double(void) {}
+void napi_create_error(void) {}
+void napi_create_function(void) {}
+void napi_create_object(void) {}
+void napi_create_reference(void) {}
+void napi_create_string_utf8(void) {}
+void napi_create_threadsafe_function(void) {}
+void napi_create_type_error(void) {}
+void napi_define_properties(void) {}
+void napi_delete_reference(void) {}
+void napi_escape_handle(void) {}
+void napi_fatal_error(void) {}
+void napi_get_and_clear_last_exception(void) {}
+void napi_get_array_length(void) {}
+void napi_get_cb_info(void) {}
+void napi_get_element(void) {}
+void napi_get_last_error_info(void) {}
+void napi_get_named_property(void) {}
+void napi_get_property(void) {}
+void napi_get_reference_value(void) {}
+void napi_get_undefined(void) {}
+void napi_get_value_bool(void) {}
+void napi_get_value_int32(void) {}
+void napi_get_value_string_utf8(void) {}
+void napi_has_property(void) {}
+void napi_is_array(void) {}
+void napi_is_exception_pending(void) {}
+void napi_open_escapable_handle_scope(void) {}
+void napi_open_handle_scope(void) {}
+void napi_release_threadsafe_function(void) {}
+void napi_set_named_property(void) {}
+void napi_throw(void) {}
+void napi_typeof(void) {}

@@ -1,0 +1,29 @@
+{
+  "app": {
+    "bundleName": "com.developed.ohpcd.ai.terminal",
+    "vendor": "OpenHarmonyPCDeveloper",
+    "versionCode": 2000001,
+    "versionName": "1.0.0-dev",
+    "icon": "$media:layered_image",
+    "label": "$string:app_name",
+    "configuration": "$profile:configuration"
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

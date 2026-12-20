@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "name": "ohpcd-runner",
+  "version": "0.0.4",
+  "url": null,
+  "checksums_url": "https://github.com/OpenHarmonyPCDeveloper/ohpcd-runner/releases/download/v0.0.4/SHA256SUMS",
+  "archive": "ohpcd-runner-0.0.4-ohos.tar.gz",
+  "size": 3805743,
+  "sha256": "5eabc0278e81d55fb6ca185190f179ce808f077654344baac7b03ac9dece14e7",
+  "cache": "deps/runner/0.0.4/ohpcd-runner-0.0.4-ohos.tar.gz",
+  "member": "ohpcd-runner-0.0.4-ohos/ohpcd-runner",
+  "member_size": 9502880,
+  "member_sha256": "38c3c11c3623b714a830f1997f2bb3334e791ff9cf2867f0cae2371ae6d0efdc",
+  "signed": false,
+  "about": "The runner program that tools/embed-runner.js embeds into the HarmonyOS package when the environment variable OHPCD_RUNNER_BIN names no file and the ohpcd-runner source directory next to this repository is absent. The package is taken from the cache directory at 'cache' (OHPCD_CACHE_DIR, or %LOCALAPPDATA%/ohpcd/cache/polaristerm) or downloaded from 'url', and is used only when its SHA-256 is the recorded one; the program inside has to have 'member_sha256'. 'signed' says whether the program in the package carries a code signature; a program without one does not run on a device. 'url' is the download address of the package, or null when the package has no download address; 'checksums_url' is the published list that names the hash of the package."
+}

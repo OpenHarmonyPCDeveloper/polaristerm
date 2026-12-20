@@ -1,0 +1,17 @@
+{
+  "id": "db-plugin",
+  "name": "数据库",
+  "version": "0.1.0",
+  "description": "PostgreSQL / MySQL 客户端（连接、表结构树、SQL 编辑与结果表格；引擎在宿主侧，网络直达）",
+  "builtin": true,
+  "permissions": ["db.engine", "ui.panel", "ui.toast"],
+  "contributes": {
+    "commands": [
+      { "id": "db:panel", "title": "打开数据库面板", "run": "openPanel" },
+      { "id": "db:demo", "title": "自测：连接演示 Postgres 并查询", "run": "cmdDemo" }
+    ],
+    "panels": [
+      { "id": "db.main", "title": "数据库", "render": "renderPanel" }
+    ]
+  }
+}

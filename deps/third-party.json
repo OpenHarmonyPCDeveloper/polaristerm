@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "about": "Third-party inputs that the build downloads instead of keeping in the repository. 'url', 'archive', 'size' and 'sha256' describe the downloaded archive; the download is accepted only when its SHA-256 equals 'sha256'. 'cache' is the path of the archive inside the cache directory: OHPCD_CACHE_DIR, or %LOCALAPPDATA%/ohpcd/cache/polaristerm. Paths in 'to' are relative to the repository root, except under 'kind': 'source', where they are relative to the cache directory. For 'kind': 'source', 'files[].sha256' is the SHA-256 of the file after the package is unpacked and its 'patches' are applied (LF line endings); it is left out for directories.",
+  "inputs": [
+    {
+      "id": "electron-engine",
+      "kind": "archive",
+      "name": "CPF-Electron runtime package (Electron for OpenHarmony)",
+      "version": "37.2.1",
+      "url": "https://gitcode.com/CPF-Electron/Electron/releases/download/v37.2.1/v37.2.1-openharmony-arm64.zip",
+      "archive": "v37.2.1-openharmony-arm64.zip",
+      "size": 365756936,
+      "sha256": "2a1421f6219ac760092aecb4a82bf5ab49b19918f23edec5a9420d1b41eea9e8",
+      "cache": "engine/v37.2.1-openharmony-arm64.zip",
+      "used_by": "scripts/fetch-engine.ps1",
+      "inner": {
+        "member": "libelectron_138.tar.gz",
+        "size": 368744215,
+        "sha256": "d68321a6998ab985d7fe0ac4820b5962dd3468ef55623c87ebf81af9be21cf50",
+        "cache": "engine/v37.2.1/libelectron_138.tar.gz"
+      },
+      "files": [
+        {
+          "from": "libelectron/ohos_hap/electron/libs/arm64-v8a/libadapter.so",
+          "to": "hap/ohos_hap/electron/libs/arm64-v8a/libadapter.so",
+          "size": 2619184,
+          "sha256": "b1a18b8bb0026ee1b4c15bc3a35e8aa6cbf8753327f8c5b63447024600db1eb4"
+        },
+        {
+          "from": "libelectron/ohos_hap/electron/libs/arm64-v8a/libc++_shared.so",
+          "to": "hap/ohos_hap/electron/libs/arm64-v8a/libc++_shared.so",
+          "size": 7519624,
+          "sha256": "7074f319674b724f761dea6816412101fedc00ea15ea7fc028999e7826e54939"
+        },
+        {
+          "from": "libelectron/ohos_hap/electron/libs/arm64-v8a/libelectron.so",
+          "to": "hap/ohos_hap/electron/libs/arm64-v8a/libelectron.so",
+          "size": 177551720,
+          "sha256": "a18791b967bc53479fd9b37c20c7868b2f5e0cd5cdb08b50cf701a1390c8021e"
+        },
+        {
+          "from": "libelectron/ohos_hap/electron/libs/arm64-v8a/libffmpeg.so",
+          "to": "hap/ohos_hap/electron/libs/arm64-v8a/libffmpeg.so",
+          "size": 2198160,
+          "sha256": "8002a0c8721a4a2cedda97971528294c1333c6e27fe648d1444258a56714fb3a"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/chrome_100_percent.pak",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/chrome_100_percent.pak",
+          "size": 167677,
+          "sha256": "43c1eb10525312b4d2c9a276a4bbecd0838c2ac2fdbdfaade5100d31a00bba64"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/chrome_200_percent.pak",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/chrome_200_percent.pak",
+          "size": 259832,
+          "sha256": "c21d93cbf06645d10250a745be48285a4b4a097af6d5f8e92e66711f87bf88fe"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/electron",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/electron",
+          "size": 6520,
+          "sha256": "6f1293d5ffd09acda47f98a574cbc51cef56cf2a242334f92cf1f5800a03a23e"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/icudtl.dat",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/icudtl.dat",
+          "size": 10467680,
+          "sha256": "5070de99fbd8a48378543511fb7a072f85bf36f94b4f4e1d420d54be1435d6f1"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/locales/en-US.pak",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/locales/en-US.pak",
+          "size": 505968,
+          "sha256": "7bbfc1a90b7367d4a8010941f5ce055fcee188a917d35bf48b0190de3b2e403e"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/locales/zh-CN.pak",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/locales/zh-CN.pak",
+          "size": 511461,
+          "sha256": "8c6f32143bf340d0a3fdbef635adeeadd0d712cedd3f816b5d6ad38a476ec0d0"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/resources.pak",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/resources.pak",
+          "size": 6032354,
+          "sha256": "80fdfa10560c7d158dd25f87b13495fd5a6779fa2d7a4e9275b1dea34d3094b2"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/snapshot_blob.bin",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/snapshot_blob.bin",
+          "size": 76199,
+          "sha256": "338f04701e3004deffe45f5016afef9906bedd500ee39110b9bf90ed42da0a43"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/v8_context_snapshot.bin",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/v8_context_snapshot.bin",
+          "size": 209082,
+          "sha256": "2cff6ce91b5f878d23627243fc80a6cb1bb2feb73c4485d1d0f4bbbcfaddc995"
+        },
+        {
+          "from": "libelectron/ohos_hap/web_engine/src/main/resources/resfile/vulkan/icd.d/vk_swiftshader_icd.json",
+          "to": "hap/ohos_hap/web_engine/src/main/resources/resfile/vulkan/icd.d/vk_swiftshader_icd.json",
+          "size": 141,
+          "sha256": "34d4d9ebcd8841f2c34ccdbdcc00442bce76fae9b4de1da24c03c0ffb4e60503"
+        }
+      ]
+    },
+    {
+      "id": "node-pty",
+      "kind": "source",
+      "name": "node-pty",
+      "version": "1.1.0",
+      "url": "https://registry.npmjs.org/node-pty/-/node-pty-1.1.0.tgz",
+      "archive": "node-pty-1.1.0.tgz",
+      "size": 15468777,
+      "sha256": "c7517f19083ddcb05f276904680eb2b11a6b5ecab778b8e4e5685a6d645b3f60",
+      "cache": "pty/node-pty-1.1.0.tgz",
+      "extract_to": "pty/node-pty-1.1.0",
+      "strip_components": 1,
+      "used_by": "packaging/pty/build_pty.ps1",
+      "produces": "hap/ohos_hap/electron/libs/arm64-v8a/libpty_pty.so",
+      "files": [
+        {
+          "from": "package/src/unix/pty.cc",
+          "to": "pty/node-pty-1.1.0/src/unix/pty.cc",
+          "use": "compiled into libpty_pty.so after the patch below is applied",
+          "sha256": "08ed4ea476e1c328bb058b22d2fa9148f7e6df495e8381c36e5b0b846849826c"
+        },
+        {
+          "from": "package/src",
+          "to": "pty/node-pty-1.1.0/src",
+          "use": "include directory"
+        }
+      ],
+      "patches": [
+        {
+          "file": "packaging/pty/patches/node-pty-1.1.0-pty.patch",
+          "sha256": "501148b0392f313ca475bc1c8438dfb7ae3d99250abc42dac76622ac3dbc570e",
+          "to": "pty/node-pty-1.1.0/src/unix/pty.cc",
+          "about": "part of the repository; unified diff of src/unix/pty.cc against the package, applied to the unpacked package (patch -p1)"
+        }
+      ]
+    },
+    {
+      "id": "node-api-headers",
+      "kind": "source",
+      "name": "node-api-headers",
+      "version": "1.9.0",
+      "url": "https://registry.npmjs.org/node-api-headers/-/node-api-headers-1.9.0.tgz",
+      "archive": "node-api-headers-1.9.0.tgz",
+      "size": 16974,
+      "sha256": "6cbfac49542194ae2c8f1dee5fa2dc00d66bec9cbf3b59e3a4e5f16d14eb0d19",
+      "cache": "pty/node-api-headers-1.9.0.tgz",
+      "extract_to": "pty/node-api-headers-1.9.0",
+      "strip_components": 1,
+      "used_by": "packaging/pty/build_pty.ps1",
+      "produces": null,
+      "files": [
+        {
+          "from": "package/include",
+          "to": "pty/node-api-headers-1.9.0/include",
+          "use": "include directory (node_api.h)"
+        }
+      ]
+    },
+    {
+      "id": "node-addon-api",
+      "kind": "source",
+      "name": "node-addon-api",
+      "version": "7.1.0",
+      "url": "https://registry.npmjs.org/node-addon-api/-/node-addon-api-7.1.0.tgz",
+      "archive": "node-addon-api-7.1.0.tgz",
+      "size": 60055,
+      "sha256": "8e621f150678b183225c394c0faca7338396eb4fa620b447b88995f8990af522",
+      "cache": "pty/node-addon-api-7.1.0.tgz",
+      "extract_to": "pty/node-addon-api-7.1.0",
+      "strip_components": 1,
+      "used_by": "packaging/pty/build_pty.ps1",
+      "produces": null,
+      "files": [
+        {
+          "from": "package",
+          "to": "pty/node-addon-api-7.1.0",
+          "use": "include directory (napi.h)"
+        }
+      ]
+    }
+  ]
+}

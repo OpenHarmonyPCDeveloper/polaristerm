@@ -1,0 +1,14 @@
+{
+  "id": "hello-plugin",
+  "name": "Hello Plugin",
+  "version": "1.0.0",
+  "description": "内置示例插件：验证 manifest/沙箱/白名单/命令贡献全链路",
+  "builtin": true,
+  "permissions": ["terminal.write", "ui.toast"],
+  "contributes": {
+    "commands": [
+      { "id": "hello:say", "title": "向活动终端问好", "run": "sayHello" },
+      { "id": "hello:probe-sandbox", "title": "沙箱自检（require/process 不可见）", "run": "probeSandbox" }
+    ]
+  }
+}

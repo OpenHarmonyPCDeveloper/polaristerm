@@ -1,0 +1,13 @@
+{
+  "id": "hello",
+  "name": "Hello 示例",
+  "version": "1.0.0",
+  "description": "内置示例插件：演示命令执行与权限桥",
+  "permissions": ["terminal.write"],
+  "contributes": {
+    "commands": [
+      { "id": "hello.greet", "title": "问候", "run": "greet" },
+      { "id": "hello.about", "title": "关于插件系统", "run": "about" }
+    ]
+  }
+}

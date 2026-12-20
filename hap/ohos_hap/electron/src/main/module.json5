@@ -1,0 +1,129 @@
+{
+  "module": {
+    "name": "electron",
+    "type": "entry",
+    "srcEntry": "./ets/Application/AbilityStage.ets",
+    "description": "$string:module_desc",
+    "mainElement": "EntryAbility",
+    // [OHOS fix] 关闭原生库压缩: 压缩 ELF 曾导致 dlopen 异常(社区 node-pty 卡点);
+    // libIsolation=false: so 并入全局 bundle lib 池, 与 @ohos-ports/node-pty 的
+    // libpty_pty.so 加载路径(/data/storage/el1/bundle/libs/arm64/)保持一致
+    "compressNativeLibs": false,
+    "libIsolation": false,
+    // [OHPCD Runner] hap bin 方案（API ≥ 24）：libs/ 下的原生可执行文件逐条登记，装机后系统才放行执行。
+    // 实体由 tools/embed-runner.js 在构建期嵌入（已自签）；build-profile.json5 顶层 nativeLib.collectAllLibs
+    // 必须开着，否则非 .so 文件不进包、这里 PreBuild 直接报 Not Found。
+    "executableBinaryPaths": [
+      { "path": "libs/arm64-v8a/ohpcd-runner/ohpcd-runner" }
+    ],
+    "deviceTypes": [
+      "2in1",
+      "tablet"
+    ],
+    "deliveryWithInstall": true,
+    "installationFree": false,
+    "pages": "$profile:main_pages",
+    "metadata": [
+      {
+        "name": "client_id",
+        "value": ""
+      }
+    ],
+    "abilities": [
+      {
+        "name": "EntryAbility",
+        "srcEntry": "./ets/entryability/EntryAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:layered_image",
+        "label": "$string:EntryAbility_label",
+        "startWindowIcon": "$media:startIcon",
+        "startWindowBackground": "$color:start_window_background",
+        "launchType": "singleton",
+        "removeMissionAfterTerminate": true,
+        "exported": true,
+        "metadata": [
+          { "name": "ohos.ability.window.width", "value": "1280" },
+          { "name": "ohos.ability.window.height", "value": "800" },
+          { "name": "ohos.ability.window.left", "value": "310" },
+          { "name": "ohos.ability.window.top", "value": "100" }
+        ],
+        "skills": [
+          {
+            "entities": [
+              "entity.system.home",
+              "entity.system.browsable"
+            ],
+            "actions": [
+              "action.system.home",
+              "ohos.want.action.viewData"
+            ],
+            "uris": []
+          },
+          {
+            "actions": [
+              "ohos.want.action.viewData"
+            ],
+            "uris": [
+              {
+                "scheme": "link"
+              }
+            ]
+          }
+        ],
+      },
+      {
+        "name": "BrowserAbility",
+        "srcEntry": "./ets/entryability/BrowserAbility.ets",
+        "description": "$string:BrowserAbility_desc",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "removeMissionAfterTerminate": true,
+        "exported": false,
+        "skills": [
+          {
+            "actions": [
+              "ohos.want.action.viewData"
+            ],
+            "uris": []
+          }
+        ],
+        "process": ':browser'
+      },
+      {
+        "name": "StatelessAbility",
+        "srcEntry": "./ets/entryability/StatelessAbility.ets",
+        "description": "$string:StatelessAbility_desc",
+        "label": "$string:StatelessAbility_label",
+        "startWindowIcon": "$media:app_icon",
+        "startWindowBackground": "$color:start_window_background",
+        "launchType": "specified",
+        "removeMissionAfterTerminate": true,
+        "exported": true,
+        "process": ':browser'
+      }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "StatusBarEntryAbility",
+        "icon": "$media:layered_image",
+        "description": "$string:StatusBarEntryAbility_desc",
+        "type": "statusBarView",
+        "exported": false,
+        "srcEntry": "./ets/entryability/StatusBarEntryAbility.ets"
+      },
+      {
+        "name": "BrowserEmbeddedAbility",
+        "srcEntry": "./ets/extensionAbility/BrowserEmbeddedAbility.ets",
+        "type": "embeddedUI",
+        "exported": false,
+      }
+    ],
+    // [OHPCD Runner] 内嵌 bin 要用的权限必须在这里同名声明（bin 的 .permission 节在
+    // ohpcd-runner/native/scripts/ohos-perm.json，只能是其子集，超出则整个 HAP 安装失败）：
+    // INTERNET 联控制面；ALLOW_EXTERNAL_NATIVE_CODE 是运行内嵌可执行文件的前提。
+    "requestPermissions": [
+      { "name": "ohos.permission.INTERNET" },
+      { "name": "ohos.permission.ALLOW_EXTERNAL_NATIVE_CODE" }
+    ]
+  }
+}

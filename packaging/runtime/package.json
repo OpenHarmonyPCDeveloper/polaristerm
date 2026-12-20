@@ -1,0 +1,12 @@
+{
+  "name": "polaristerm-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node modules of the packaged application. tools\\stage-runtime.ps1 installs them with npm ci --ignore-scripts from package-lock.json into hap\\ohos_hap\\web_engine\\src\\main\\resources\\resfile\\resources\\app\\node_modules and then copies local\\ over them. The lock file leaves out the packages that are only needed to build native add-ons (node-addon-api, cpu-features, nan).",
+  "dependencies": {
+    "mysql2": "3.24.4",
+    "node-pty": "npm:@ohos-ports/node-pty@1.1.0-beta.4",
+    "pg": "8.23.0",
+    "ssh2": "1.16.0"
+  }
+}

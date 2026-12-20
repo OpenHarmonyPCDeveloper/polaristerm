@@ -1,0 +1,31 @@
+// lucide-react 的替身（给 tests/unit/test-stubs/jsx.mjs 用）：每个图标渲染成一个空的 svg，带上图标名。
+// 只列出 Runner 工作台（含设置视图与里面的对话框）、设置窗口里的入口用到的图标；别的文件要用时在这里加名字
+import { createElement } from 'react'
+
+const icon = (name) => (props) => createElement('svg', { 'data-icon': name, ...(props && props.size ? { width: props.size, height: props.size } : null) })
+
+export const X = icon('x')
+export const RefreshCw = icon('refresh-cw')
+export const Settings2 = icon('settings-2')
+export const Cpu = icon('cpu')
+export const KeyRound = icon('key-round')
+export const ScrollText = icon('scroll-text')
+export const ClipboardCopy = icon('clipboard-copy')
+export const AlertTriangle = icon('alert-triangle')
+export const Play = icon('play')
+export const Square = icon('square')
+export const RotateCw = icon('rotate-cw')
+export const ExternalLink = icon('external-link')
+export const Plus = icon('plus')
+export const Trash2 = icon('trash-2')
+export const ChevronDown = icon('chevron-down')
+export const GitBranch = icon('git-branch')
+export const MoreHorizontal = icon('more-horizontal')
+export const PanelRight = icon('panel-right')
+export const TerminalSquare = icon('terminal-square')
+export const Search = icon('search')
+export const Copy = icon('copy')
+export const Check = icon('check')
+export const Eraser = icon('eraser')
+export const Save = icon('save')
+export const ArrowDown = icon('arrow-down')
