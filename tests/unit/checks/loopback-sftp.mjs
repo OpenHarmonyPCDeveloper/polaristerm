@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-export async function check(ssh, args) {
+export async function check({ ssh }, args) {
   const dir = path.join(args[0], 'files')
   fs.mkdirSync(path.join(dir, 'sub'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'a.txt'), '0123456789')

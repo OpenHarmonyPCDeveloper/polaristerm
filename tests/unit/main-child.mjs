@@ -37,7 +37,11 @@ if (process.argv[2]) {
 
   let out
   try {
-    const mod = await import(pathToFileURL(path.resolve(here, '..', '..', 'src', 'main', `${moduleName}.ts`)).href)
+    /* 模块名可以用逗号分开写几个：检查脚本拿到的是以模块名为键的对象 */
+    const mod = {}
+    for (const name of moduleName.split(',')) {
+      mod[name] = await import(pathToFileURL(path.resolve(here, '..', '..', 'src', 'main', `${name}.ts`)).href)
+    }
     out = (await (await import(pathToFileURL(script).href)).check(mod, [userData])) ?? {}
   } catch (e) {
     out = { error: String((e && e.stack) || e) }

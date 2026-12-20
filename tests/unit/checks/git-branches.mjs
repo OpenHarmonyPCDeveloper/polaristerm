@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import git from 'isomorphic-git'
 
-export async function check(gitb, args) {
+export async function check({ 'git-bridge': gitb }, args) {
   const repo = 'branches'
   const dir = path.join(args[0], 'repos', repo)
   const commit = async (file, content) => {

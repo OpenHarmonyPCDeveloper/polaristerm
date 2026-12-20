@@ -3,7 +3,7 @@
 // 只有 SSH 通道换成替身（直接连目标），代理、问候、请求解析与转发都是真的。
 import net from 'node:net'
 
-export async function check(fwd) {
+export async function check({ fwd }) {
   const out = { selftest: await fwd.fwdSocksSelftest() }
 
   const echo = await new Promise((resolve, reject) => {

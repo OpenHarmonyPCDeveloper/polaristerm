@@ -1,0 +1,14 @@
+// 远程访问服务（应用自带的 SSH 服务）：客户端连入时说明自己终端的列数与行数，服务端开出的终端要用这两个数
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { runMain } from './main-child.mjs'
+
+let outcome
+const result = () => (outcome ??= runMain('remote-access', 'remote-access'))
+
+test('客户端的终端是 120 列 40 行：服务端开出的终端也是 120 列 40 行', () => {
+  const r = result()
+  assert.equal(r.error, undefined)
+  assert.match(r.opened, /120x40 shell=/)
+  assert.deepEqual(r.terminals, [{ cols: 120, rows: 40 }])
+})

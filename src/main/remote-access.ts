@@ -344,7 +344,8 @@ class RemoteAccessService {
 
     let cols = 80
     let rows = 24
-    session.on('pty', (accept, info) => {
+    /* ssh2 给这个事件的参数依次是 accept、reject、终端参数（列数、行数取自第三个） */
+    session.on('pty', (accept, _reject, info) => {
       cols = (info && info.cols) || 80
       rows = (info && info.rows) || 24
       accept && accept()
