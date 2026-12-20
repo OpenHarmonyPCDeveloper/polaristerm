@@ -11,7 +11,7 @@
 | 用 `scripts\build-release.ps1` 构建的安装包不可调试。系统不允许 Runner 在不可调试的应用里运行，所以这种安装包里的内嵌 Runner 不能运行。用来领取任务的电脑，要用 `scripts\build.ps1 -NoDevChannel` 构建的安装包 | `scripts/build-release.ps1` 文件开头的注释 |
 | 任务结束后留下的目录删不掉时，Runner 在这个目录被删除之前不再领取新任务。Runner 页面会写明是哪个目录 | `src/main/runner-host.ts` |
 | Runner 超过 3 分钟（或超过它申报的心跳间隔的三倍）没有发来心跳时，主进程再等 30 秒，然后重新启动它。连续第三次出现时，不再重新启动 | `src/main/runner-host.ts` 里的 `runnerHangTimings` |
-| 系统的关键资产存储不可用，或者内嵌的 Runner 不支持身份通道时，工位令牌和登记票据保存在 Runner 数据目录里的文件中，而不是关键资产存储里 | `src/main/runner-host.ts`、`src/main/runner-keystore.ts` |
+| 系统的关键资产存储不可用，或者内嵌的 Runner 不支持身份通道时，工位令牌和注册票据保存在 Runner 数据目录里的文件中，而不是关键资产存储里 | `src/main/runner-host.ts`、`src/main/runner-keystore.ts` |
 
 ## 2. 终端与网络
 

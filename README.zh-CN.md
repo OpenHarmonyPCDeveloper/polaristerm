@@ -20,7 +20,7 @@ PolarisTerm 是运行在 HarmonyOS 个人电脑上的终端与工作站应用。
 | 凭据 | 保存会话机密的凭据保险库、SSH 密钥生成、已知主机密钥管理。 |
 | 网络工具 | Ping、DNS 查询、端口扫描、地址段扫描和网络唤醒。 |
 | 远程访问 | 应用内置的 SSH 服务器，让另一台电脑在这台电脑上得到一个交互式 shell。默认关闭，只接受公钥认证。 |
-| 内嵌 Runner | 安装包内嵌 [ohpcd-runner](https://github.com/OpenHarmonyPCDeveloper/ohpcd-runner) 程序，它作为主进程的子进程运行，从 OHPCD 控制端领取任务，或作为自托管 runner 从 GitHub 仓库领取任务。工位令牌和登记票据保存在系统的关键资产存储服务里。 |
+| 内嵌 Runner | 安装包内嵌 [ohpcd-runner](https://github.com/OpenHarmonyPCDeveloper/ohpcd-runner) 程序，它作为主进程的子进程运行，从 OHPCD 控制面领取任务，或作为自托管 runner 从 GitHub 仓库领取任务。工位令牌和注册票据保存在系统的关键资产存储服务里。 |
 | 其他 | 会话日志、经过脱敏的诊断导出、应用内手册、插件，以及 Agent Client Protocol 代理的主机。 |
 
 ## 运行环境

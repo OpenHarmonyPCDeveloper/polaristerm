@@ -18,7 +18,7 @@ PolarisTerm 是一个 Electron 应用，由三部分代码组成：
 
 | 程序 | 启动者 | 用途 |
 |---|---|---|
-| 内嵌的 Runner（`ohpcd-runner`） | `src/main/runner-host.ts`，作为子进程 | 从 OHPCD 控制端或 GitHub 仓库领取任务（第 5 节） |
+| 内嵌的 Runner（`ohpcd-runner`） | `src/main/runner-host.ts`，作为子进程 | 从 OHPCD 控制面或 GitHub 仓库领取任务（第 5 节） |
 | `hue-init` | `src/main/hue.ts`，以及 `src/main/index.ts` 里的终端会话代码 | 在 HUE 环境里运行命令或 shell（第 6 节） |
 | 本地 shell | `src/main/pty.ts`，经 node-pty | 本地终端会话 |
 | Agent 进程 | `src/main/acp.ts` | 使用 Agent Client Protocol 的 Agent（第 9 节） |
@@ -80,24 +80,24 @@ PolarisTerm 是一个 Electron 应用，由三部分代码组成：
 
 ## 5. 内嵌 Runner
 
-PolarisTerm 内嵌 [ohpcd-runner](https://github.com/OpenHarmonyPCDeveloper/ohpcd-runner)。它从 OHPCD 控制端领取任务，或者作为自托管 runner 从 GitHub 仓库领取任务。
+PolarisTerm 内嵌 [ohpcd-runner](https://github.com/OpenHarmonyPCDeveloper/ohpcd-runner)。它从 OHPCD 控制面领取任务，或者作为自托管 runner 从 GitHub 仓库领取任务。
 
 - **二进制文件。** Runner 是安装包里的一个原生可执行文件，位于入口模块的 `libs/arm64-v8a/ohpcd-runner/ohpcd-runner`，由 `tools/embed-runner.js` 放入。它来自哪个发布版本记录在 `deps/runner.json` 里。
 - **宿主。** `src/main/runner-host.ts` 启动 Runner、监视它并重新拉起它。交给 Runner 的环境变量只有 `PATH` 和 `HOME`，应用自己的环境变量不会传给它。配置是 Runner 数据目录下的 `config.json`；Runner 的数据目录是应用数据目录下的 `ohpcd-runner/`。
 - **任务的文件。** 每个任务在用户主目录下有一个工作目录。主目录下建不出目录或写不进文件时，改用 Runner 数据目录下的 `work` 目录（`src/main/runner-workdir.ts`）。
-- **身份。** 工位令牌和登记票据保存在下面两种位置之一（`src/main/runner-keystore.ts`、`src/main/runner-channel.ts`）：
+- **身份。** 工位令牌和注册票据保存在下面两种位置之一（`src/main/runner-keystore.ts`、`src/main/runner-channel.ts`）：
 
 | 身份保管方式 | 何时使用 | Runner 怎样取得身份 |
 |---|---|---|
 | `keystore` | 系统的关键资产存储可用，并且内嵌的 Runner 支持身份通道 | Runner 以 `--identity-fd` 启动。它经一条套接字向主进程索取身份，这条套接字作为 3 号文件描述符交给它；登记或续期得到的新身份也经这条套接字交回。主进程通过 `libohasset.so` 保存 |
-| `file` | 其余情况 | Runner 自己把身份保存在 `state/worker.json`，登记票据从数据目录里的票据文件读取 |
+| `file` | 其余情况 | Runner 自己把身份保存在 `state/worker.json`，注册票据从数据目录里的票据文件读取 |
 
 - **重新启动。** Runner 退出后宿主怎么做，取决于它的退出码：
 
 | 退出码 | 宿主的做法 |
 |---|---|
 | 4 | 配置有误。不重新启动，Runner 给出的报错留给页面看 |
-| 5 | Runner 需要登记票据。等票据文件变化之后再重新启动 |
+| 5 | Runner 需要注册票据。等票据文件变化之后再重新启动 |
 | 6 | Runner 运行期间身份通道断开。重新启动 Runner，并重新建立通道 |
 | 其他 | 隔一段时间后重新启动：间隔从 5 秒起逐次加倍，最长 60 秒；连续重新启动 12 次之后每次等 10 分钟。一次运行达到 60 秒以上，重新开始计数 |
 
