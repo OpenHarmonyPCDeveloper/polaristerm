@@ -30,7 +30,6 @@ import { sessionLogStart, sessionLogWrite, sessionLogStop, sessionLogStatus, ses
 import { diagExport } from './diag-export'
 import { vncConnect, vncDisconnect, vncBridgeStatus } from './vnc-bridge'
 import { rdpAvailable, rdpConnect, rdpSendMouse, rdpSendKey, rdpClose, rdpSelfTest } from './rdp-bridge'
-import { vaultList, vaultMode } from './vault'
 import { agentStatus, agentSelftest } from './ssh-agent'
 import * as ftp from './ftp-bridge'
 import { remoteAccess } from './remote-access'
@@ -703,6 +702,7 @@ ipcMain.handle('fwd:selftest', async () => {
       password: '',
       cols: 80,
       rows: 24,
+      keepaliveInterval: 0,
       onData: () => { /* selftest does not read the shell */ },
       onEnd: () => { /* noop */ }
     })
@@ -1291,6 +1291,8 @@ ipcMain.handle('ssh:connect-headless', async (_e, o: { host: string; port?: numb
     const sess = await connectSsh({
       host: o.host, port: o.port || 22, username: o.username, password: o.password,
       headless: true,
+      cols: 80, rows: 24, /* 仅文件传输的会话不开终端，这两个值不被使用 */
+      keepaliveInterval: 0,
       onData: () => undefined,
       onEnd: () => undefined,
     })
