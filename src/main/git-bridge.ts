@@ -122,11 +122,10 @@ export async function gitLog(p: string, n = 20): Promise<Array<Record<string, un
 
 export async function gitBranches(p: string): Promise<{ current: string; list: string[] }> {
   const dir = safeRepo(p)
-  const branches = await git.listBranches({ fs, dir })
-  return {
-    current: (branches.find((b) => b.current) || branches[0] || { name: '' }).name,
-    list: branches.map((b) => b.name)
-  }
+  /* listBranches returns the branch names; the current branch is read separately
+     (it is undefined when HEAD is detached) */
+  const [list, current] = await Promise.all([git.listBranches({ fs, dir }), git.currentBranch({ fs, dir })])
+  return { current: current || '', list }
 }
 
 export async function gitCheckout(p: string, branch: string): Promise<Record<string, unknown>> {
