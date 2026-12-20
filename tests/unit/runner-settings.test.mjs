@@ -51,7 +51,7 @@ const foot = (html) => html.slice(html.indexOf('class="sv-foot"'))
 
 test('选控制面来源：显示控制面地址、明文连接、工位名、工位能力、任务类型、并发、注册票据与运行开关；没有 GitHub 的几行', () => {
   const html = rows()
-  for (const text of ['任务来源', '控制面地址', '允许明文连接', '工位名', '工位能力', '任务类型', '并发', '注册票据', '在北辰终端中运行 Runner']) {
+  for (const text of ['任务来源', '控制面地址', '允许明文连接', '工位名', '工位能力', '任务类型', '并发', '注册票据', '在 PolarisTerm 中运行 Runner']) {
     assert.ok(html.includes(text), text)
   }
   // 仓库地址输入框的占位文字（标记中是转义过的）不出现；控制面地址的占位文字出现
@@ -86,7 +86,7 @@ test('任务来源是一组单选：两个选项都在，选中的那个 aria-ch
 
 test('选 GitHub 来源、尚未登记：显示仓库地址、Runner 名称（带缺省名字）、标签与登记按钮；没有控制面的几行', () => {
   const html = rows({ form: ghForm(), ticket: 'none' })
-  for (const text of ['任务来源', 'GitHub 仓库', 'Runner 名称', '标签', '登记', '尚未登记 · 登记后启动', '在北辰终端中运行 Runner']) {
+  for (const text of ['任务来源', 'GitHub 仓库', 'Runner 名称', '标签', '登记', '尚未登记 · 登记后启动', '在 PolarisTerm 中运行 Runner']) {
     assert.ok(html.includes(text), text)
   }
   assert.ok(html.includes('https://github.com/acme/widgets'))
@@ -213,7 +213,7 @@ test('设置视图：表单在一个带名字的 form 里，分成「任务来�
   // 开关的无障碍名称指向写着说明的那段文字
   const sw = html.match(/<button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="([^"]+)"/)
   assert.ok(sw)
-  assert.ok(html.includes(`<span id="${sw[1]}">在北辰终端中运行 Runner</span>`))
+  assert.ok(html.includes(`<span id="${sw[1]}">在 PolarisTerm 中运行 Runner</span>`))
   // 已经配置过：没有第一次配置的说明
   assert.equal(html.includes('sv-intro'), false)
 })

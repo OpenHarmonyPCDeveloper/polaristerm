@@ -277,7 +277,7 @@ export function RunnerFormRows(p: {
         <h2 className="sv-h">运行</h2>
         <Field label="启用" hint="关闭后 Runner 停止，不再领取任务；设置将保留。"
           note="关闭窗口后应用与 Runner 继续运行。要结束 Runner，请退出应用或点「停止」。">
-          <SwitchRow text="在北辰终端中运行 Runner" on={p.enabled} onChange={p.setEnabled} />
+          <SwitchRow text="在 PolarisTerm 中运行 Runner" on={p.enabled} onChange={p.setEnabled} />
         </Field>
       </section>
     </>
