@@ -983,10 +983,11 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
               )
             }
             const entry = rtCatalog?.find((e) => e.name === pkg)
-            const st = rtState?.[pkg]!   /* 下面使用 st 之前会先判断 rtState 是否为空 */
             const label = RT_LABEL[pkg] || pkg
             if (rtCatalog === null || rtState === null) return <div className="dbx-hint">加载中…</div>
             if (!entry) return <div className="dbx-hint">暂未提供 {label}</div>
+            /* 探测失败、或软件目录里有而运行时目录里没有的包：没有状态记录，按未安装显示 */
+            const st = rtState[pkg] || { versions: [], current: '' }
             return (
               <>
                 <div className="dbx-pagehead">
@@ -1473,7 +1474,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                     <div className="dbx-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span>需要先安装 git：</span>
                       {(() => {
-                        const g = catalog!.find((e) => e.name === 'git')   /* 这里 catalog 仍可能为空，断言保留了现有的查找；是否补上判空见清零方案第 3 步 */
+                        const g = catalog?.find((e) => e.name === 'git')   /* 软件目录还没加载时找不到 git：按钮保持不可用 */
                         const v = g?.vers[0]
                         return (
                           <button className="dbx-btn" disabled={task?.status === 'run' || !v}
