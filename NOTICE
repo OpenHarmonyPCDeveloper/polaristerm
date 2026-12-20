@@ -89,7 +89,7 @@ The Lucide version the SVG files were taken from is not recorded.
 ### Packages compiled into the application bundles
 
 The build compiles these packages into `out/main/index.js` (main process:
-`isomorphic-git`, `iconv-lite`, `zmodem.js`, `mqtt`, `basic-ftp`, `ssh2` and
+`isomorphic-git`, `iconv-lite`, `zmodem.js`, `basic-ftp`, `ssh2` and
 their dependencies) and into the renderer bundle (`react`, `react-dom`,
 `@xterm/xterm`, `@xterm/addon-fit`, `@xterm/addon-search`, `@novnc/novnc`,
 `lucide-react` and their dependencies). Versions are the ones selected by
@@ -98,7 +98,7 @@ their dependencies) and into the renderer bundle (`react`, `react-dom`,
 `@novnc/novnc` is licensed under the Mozilla Public License 2.0. It is
 compiled into the bundle from the unmodified npm package.
 
-#### PACKAGES COMPILED INTO THE APPLICATION BUNDLES (97)
+#### PACKAGES COMPILED INTO THE APPLICATION BUNDLES (80)
 | Package | Version | License | License text |
 |---|---|---|---|
 | `@novnc/novnc` | 1.7.0 | MPL-2.0 | `licenses/bundled/@novnc/novnc/LICENSE.txt` |
@@ -109,27 +109,21 @@ compiled into the bundle from the unmodified npm package.
 | `iconv-lite` | 0.7.3 | MIT | `licenses/bundled/iconv-lite/LICENSE` |
 | `isomorphic-git` | 1.25.10 | MIT | `licenses/bundled/isomorphic-git/LICENSE.md` |
 | `lucide-react` | 1.61.0 | ISC | `licenses/bundled/lucide-react/LICENSE` |
-| `mqtt` | 5.16.0 | MIT | `licenses/bundled/mqtt/LICENSE.md` |
 | `react` | 18.3.1 | MIT | `licenses/bundled/react/LICENSE` |
 | `react-dom` | 18.3.1 | MIT | `licenses/bundled/react-dom/LICENSE` |
 | `ssh2` | 1.17.0 | MIT | `licenses/bundled/ssh2/LICENSE` |
 | `zmodem.js` | 0.1.10 | Apache-2.0 | `licenses/bundled/zmodem.js/LICENSE` |
-| `@babel/runtime` | 7.29.7 | MIT | `licenses/bundled/@babel/runtime/LICENSE` |
 | `asn1` | 0.2.6 | MIT | `licenses/bundled/asn1/LICENSE` |
 | `async-lock` | 1.4.1 | MIT | `licenses/bundled/async-lock/LICENSE` |
 | `available-typed-arrays` | 1.0.7 | MIT | `licenses/bundled/available-typed-arrays/LICENSE` |
 | `base64-js` | 1.5.1 | MIT | `licenses/bundled/base64-js/LICENSE` |
 | `bcrypt-pbkdf` | 1.0.2 | BSD-3-Clause | `licenses/bundled/bcrypt-pbkdf/LICENSE` |
 | `bl` | 4.1.0 | MIT | `licenses/bundled/bl/LICENSE.md` |
-| `broker-factory` | 3.1.15 | MIT | `licenses/bundled/broker-factory/LICENSE` |
 | `buffer` | 5.7.1 | MIT | `licenses/bundled/buffer/LICENSE` |
-| `buffer-from` | 1.1.2 | MIT | `licenses/bundled/buffer-from/LICENSE` |
 | `call-bind` | 1.0.9 | MIT | `licenses/bundled/call-bind/LICENSE` |
 | `call-bind-apply-helpers` | 1.0.2 | MIT | `licenses/bundled/call-bind-apply-helpers/LICENSE` |
 | `call-bound` | 1.0.4 | MIT | `licenses/bundled/call-bound/LICENSE` |
 | `clean-git-ref` | 2.0.1 | Apache-2.0 | not included in the package |
-| `commist` | 3.2.0 | MIT | `licenses/bundled/commist/LICENSE` |
-| `concat-stream` | 2.0.0 | MIT | `licenses/bundled/concat-stream/LICENSE` |
 | `crc-32` | 1.2.2 | Apache-2.0 | `licenses/bundled/crc-32/LICENSE` |
 | `debug` | 4.4.3 | MIT | `licenses/bundled/debug/LICENSE` |
 | `decompress-response` | 6.0.0 | MIT | `licenses/bundled/decompress-response/license` |
@@ -139,7 +133,6 @@ compiled into the bundle from the unmodified npm package.
 | `es-define-property` | 1.0.1 | MIT | `licenses/bundled/es-define-property/LICENSE` |
 | `es-errors` | 1.3.0 | MIT | `licenses/bundled/es-errors/LICENSE` |
 | `es-object-atoms` | 1.1.2 | MIT | `licenses/bundled/es-object-atoms/LICENSE` |
-| `fast-unique-numbers` | 9.0.27 | MIT | `licenses/bundled/fast-unique-numbers/LICENSE` |
 | `for-each` | 0.3.5 | MIT | `licenses/bundled/for-each/LICENSE` |
 | `function-bind` | 1.1.2 | MIT | `licenses/bundled/function-bind/LICENSE` |
 | `get-intrinsic` | 1.3.0 | MIT | `licenses/bundled/get-intrinsic/LICENSE` |
@@ -149,7 +142,6 @@ compiled into the bundle from the unmodified npm package.
 | `has-symbols` | 1.1.0 | MIT | `licenses/bundled/has-symbols/LICENSE` |
 | `has-tostringtag` | 1.0.2 | MIT | `licenses/bundled/has-tostringtag/LICENSE` |
 | `hasown` | 2.0.4 | MIT | `licenses/bundled/hasown/LICENSE` |
-| `help-me` | 5.0.0 | MIT | `licenses/bundled/help-me/LICENSE` |
 | `ieee754` | 1.2.1 | BSD-3-Clause | `licenses/bundled/ieee754/LICENSE` |
 | `ignore` | 5.3.2 | MIT | `licenses/bundled/ignore/LICENSE-MIT` |
 | `inherits` | 2.0.4 | ISC | `licenses/bundled/inherits/LICENSE` |
@@ -164,15 +156,12 @@ compiled into the bundle from the unmodified npm package.
 | `mimic-response` | 1.0.1 | MIT | `licenses/bundled/mimic-response/license` |
 | `minimist` | 1.2.8 | MIT | `licenses/bundled/minimist/LICENSE` |
 | `minimisted` | 2.0.1 | MIT | not included in the package |
-| `mqtt-packet` | 9.0.2 | MIT | `licenses/bundled/mqtt-packet/LICENSE.md` |
 | `ms` | 2.1.3 | MIT | `licenses/bundled/ms/license.md` |
 | `once` | 1.4.0 | ISC | `licenses/bundled/once/LICENSE` |
 | `pako` | 1.0.11 | (MIT AND Zlib) | `licenses/bundled/pako/LICENSE` |
 | `pify` | 4.0.1 | MIT | `licenses/bundled/pify/license` |
 | `possible-typed-array-names` | 1.1.0 | MIT | `licenses/bundled/possible-typed-array-names/LICENSE` |
-| `process-nextick-args` | 2.0.1 | MIT | `licenses/bundled/process-nextick-args/license.md` |
 | `readable-stream` | 3.6.2 | MIT | `licenses/bundled/readable-stream/LICENSE` |
-| `rfdc` | 1.4.1 | MIT | `licenses/bundled/rfdc/LICENSE` |
 | `safe-buffer` | 5.2.1 | MIT | `licenses/bundled/safe-buffer/LICENSE` |
 | `safer-buffer` | 2.1.2 | MIT | `licenses/bundled/safer-buffer/LICENSE` |
 | `scheduler` | 0.23.2 | MIT | `licenses/bundled/scheduler/LICENSE` |
@@ -188,15 +177,9 @@ compiled into the bundle from the unmodified npm package.
 | `tslib` | 2.8.1 | 0BSD | `licenses/bundled/tslib/LICENSE.txt` |
 | `tweetnacl` | 0.14.5 | Unlicense | `licenses/bundled/tweetnacl/LICENSE` |
 | `typed-array-buffer` | 1.0.3 | MIT | `licenses/bundled/typed-array-buffer/LICENSE` |
-| `typedarray` | 0.0.6 | MIT | `licenses/bundled/typedarray/LICENSE` |
 | `util-deprecate` | 1.0.2 | MIT | `licenses/bundled/util-deprecate/LICENSE` |
 | `which-typed-array` | 1.1.24 | MIT | `licenses/bundled/which-typed-array/LICENSE` |
-| `worker-factory` | 7.0.50 | MIT | `licenses/bundled/worker-factory/LICENSE` |
-| `worker-timers` | 8.0.34 | MIT | `licenses/bundled/worker-timers/LICENSE` |
-| `worker-timers-broker` | 8.0.18 | MIT | `licenses/bundled/worker-timers-broker/LICENSE` |
-| `worker-timers-worker` | 9.0.15 | MIT | `licenses/bundled/worker-timers-worker/LICENSE` |
 | `wrappy` | 1.0.2 | ISC | `licenses/bundled/wrappy/LICENSE` |
-| `ws` | 8.21.3 | MIT | `licenses/bundled/ws/LICENSE` |
 | `yallist` | 3.1.1 | ISC | `licenses/bundled/yallist/LICENSE` |
 
 ### npm packages in the application directory

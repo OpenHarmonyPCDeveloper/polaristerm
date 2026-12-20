@@ -24,7 +24,7 @@ PolarisTerm 是一个 Electron 应用，由三部分代码组成：
 | Agent 进程 | `src/main/acp.ts` | 使用 Agent Client Protocol 的 Agent（第 9 节） |
 | 开发环境工具的命令 | `src/main/devenv.ts` | 工具检测和包管理（第 7 节） |
 
-应用就绪后（`src/main/index.ts` 里的 `app.whenReady()`），主进程依次启动：凭据保险库、会话配置、Agent 配置、已知主机密钥、只在开发版构建里存在的服务、ECS Worker 和 CI Worker、远程访问服务、窗口、开发环境、HUE、任务环境、Runner 宿主、插件。开发环境、HUE、任务环境和 Runner 宿主各自单独启动，其中一个出错不影响窗口打开。
+应用就绪后（`src/main/index.ts` 里的 `app.whenReady()`），主进程依次启动：凭据保险库、会话配置、Agent 配置、已知主机密钥、只在开发版构建里存在的服务、远程访问服务、窗口、开发环境、HUE、Runner 宿主、插件。开发环境、HUE 和 Runner 宿主各自单独启动，其中一个出错不影响窗口打开。
 
 点标题栏的关闭按钮不会结束应用：所有终端会话被关闭，窗口收起（最小化）。Runner 继续运行并继续领取任务。应用通过「退出」命令结束，退出之前先让 Runner 停下来；系统关闭窗口时，应用同样结束。
 
@@ -64,10 +64,9 @@ PolarisTerm 是一个 Electron 应用，由三部分代码组成：
 | 凭据 | `vault.ts`、`keys.ts` |
 | 远程访问服务 | `remote-access.ts` |
 | 开发环境 | `devenv.ts`、`discovery-seed.ts` |
-| HUE | `hue.ts`、`task-env.ts`、`task-runner.ts` |
+| HUE | `hue.ts` |
 | 远程桌面 | `rdp-bridge.ts`、`vnc-bridge.ts` |
 | 内嵌 Runner | `runner-host.ts`、`runner-channel.ts`、`runner-keystore.ts`、`runner-github.ts`、`runner-policy.ts`、`runner-jobfile.ts`、`runner-workdir.ts` |
-| ECS Worker 和 CI Worker | `ecs-worker.ts`、`task-env.ts`、`task-runner.ts`、`ci-worker.ts`、`ci-worker-js.ts`、`pb/` |
 | 扩展 | `plugins.ts`、`agents.ts`、`acp.ts`、`db-bridge.ts`、`git-bridge.ts` |
 | 诊断 | `diag-export.ts`、`diag-scrub.ts` |
 
@@ -119,7 +118,6 @@ HUE（Harmony Usermode Engine）不用挂载点、叠加文件系统或 chroot�
 - **构建。** 用包含 `FROM`、`RUN`、`COPY`、`ADD`、`ENV`、`WORKDIR`、`LABEL`、`ARG` 指令的文件构建镜像。不支持的指令跳过并报告。
 - **任务。** 任务作为一个独立的 `hue-init` 子进程运行。它有自己的私有主目录、私有临时目录和工作目录，并得到变量 `HUE_IMAGE_ROOT`、`HUE_JOB_HOME`、`HUE_JOB_TMP` 和 `HUE_HOME_REAL`。默认在任务结束后删除它的目录。
 - **环境里的终端。** 在 HUE 环境里打开终端会话时，经 `hue-init` 启动镜像里的 shell。
-- **任务环境。** `src/main/task-env.ts` 和 `src/main/task-runner.ts` 运行 ECS 控制端分派的任务：先执行用户的清理命令，再部署所选镜像的环境，然后执行任务的各个步骤，接着执行用户的后清理命令，最后删除过期的任务目录。
 
 ## 7. 开发环境
 
@@ -149,8 +147,8 @@ HUE（Harmony Usermode Engine）不用挂载点、叠加文件系统或 chroot�
 
 | 位置 | 内容 |
 |---|---|
-| 应用数据目录 | `sessions.json`、`known_hosts.json`、用户的密钥、`vault.json`、会话日志、`settings.json`、`layout-snapshot.json`、`agents.json`、`plugins/` 和 `plugins-state.json`、`hue/`、`remote-access/`、`ci-worker/`，以及 Runner 的数据目录 `ohpcd-runner/` |
+| 应用数据目录 | `sessions.json`、`known_hosts.json`、用户的密钥、`vault.json`、会话日志、`settings.json`、`layout-snapshot.json`、`agents.json`、`plugins/` 和 `plugins-state.json`、`hue/`、`remote-access/`，以及 Runner 的数据目录 `ohpcd-runner/` |
 | 用户主目录 | `.polaris-state.json`、存放 `hue-init` 的 `.hue-bin/`、Runner 任务的工作目录，以及被环境变量编辑器修改过的 shell 配置文件 |
 | 系统的临时目录 | `pty-debug.log`，主进程的调试日志 |
 
-<!-- 文件名：src/main/sessions.ts、src/main/ssh.ts、src/main/vault.ts、src/main/index.ts、src/main/agents.ts、src/main/plugins.ts、src/main/hue.ts、src/main/remote-access.ts、src/main/ci-worker-js.ts、src/main/pty.ts。 -->
+<!-- 文件名：src/main/sessions.ts、src/main/ssh.ts、src/main/vault.ts、src/main/index.ts、src/main/agents.ts、src/main/plugins.ts、src/main/hue.ts、src/main/remote-access.ts、src/main/pty.ts。 -->

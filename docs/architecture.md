@@ -32,11 +32,10 @@ The main process starts these programs:
 The main process starts in this order, after the application is ready
 (`app.whenReady()` in `src/main/index.ts`): the credential vault, the session
 profiles, the agent profiles, the known host keys, the services that exist
-only in a development build, the ECS worker and the CI worker, the remote
-access service, the window, the development environment, HUE, the task
-environment, the Runner host, and the plugins. The development environment,
-HUE, the task environment and the Runner host are started in separate steps,
-so that a failure in one of them does not keep the window from opening.
+only in a development build, the remote access service, the window, the
+development environment, HUE, the Runner host, and the plugins. The
+development environment, HUE and the Runner host are started in separate
+steps, so that a failure in one of them does not keep the window from opening.
 
 Closing the window with the close button of the title bar does not end the
 application: every terminal session is closed and the window is minimized. The
@@ -83,10 +82,9 @@ and SHA-256 of what these steps download are recorded in the files under
 | Credentials | `vault.ts`, `keys.ts` |
 | Remote access service | `remote-access.ts` |
 | Development environment | `devenv.ts`, `discovery-seed.ts` |
-| HUE | `hue.ts`, `task-env.ts`, `task-runner.ts` |
+| HUE | `hue.ts` |
 | Remote desktop | `rdp-bridge.ts`, `vnc-bridge.ts` |
 | Embedded Runner | `runner-host.ts`, `runner-channel.ts`, `runner-keystore.ts`, `runner-github.ts`, `runner-policy.ts`, `runner-jobfile.ts`, `runner-workdir.ts` |
-| ECS worker and CI worker | `ecs-worker.ts`, `task-env.ts`, `task-runner.ts`, `ci-worker.ts`, `ci-worker-js.ts`, `pb/` |
 | Extensions | `plugins.ts`, `agents.ts`, `acp.ts`, `db-bridge.ts`, `git-bridge.ts` |
 | Diagnostics | `diag-export.ts`, `diag-scrub.ts` |
 
@@ -184,10 +182,6 @@ images, builds and jobs:
   `HUE_HOME_REAL`. By default its directories are removed when it has ended.
 - **Terminal in an environment.** A terminal session with a HUE environment
   starts the shell of the image through `hue-init`.
-- **Task environment.** `src/main/task-env.ts` and `src/main/task-runner.ts`
-  run a task that the ECS control plane has dispatched: the clean-up command
-  of the user, the environment of the chosen image, the steps of the task, the
-  second clean-up command, and the removal of expired task directories.
 
 <!-- Exit codes and pauses: constants and the exit handler in src/main/runner-host.ts. -->
 
@@ -235,8 +229,8 @@ user's home directory.
 
 | Place | Content |
 |---|---|
-| The application's data directory | `sessions.json`, `known_hosts.json`, the keys of the user, `vault.json`, the session logs, `settings.json`, `layout-snapshot.json`, `agents.json`, `plugins/` and `plugins-state.json`, `hue/`, `remote-access/`, `ci-worker/`, and the Runner's data directory `ohpcd-runner/` |
+| The application's data directory | `sessions.json`, `known_hosts.json`, the keys of the user, `vault.json`, the session logs, `settings.json`, `layout-snapshot.json`, `agents.json`, `plugins/` and `plugins-state.json`, `hue/`, `remote-access/`, and the Runner's data directory `ohpcd-runner/` |
 | The user's home directory | `.polaris-state.json`, `.hue-bin/` with `hue-init`, the work directories of Runner jobs, and the shell configuration files changed by the environment variable editor |
 | The temporary directory of the system | `pty-debug.log`, the debug log of the main process |
 
-<!-- File names: src/main/sessions.ts, src/main/ssh.ts, src/main/vault.ts, src/main/index.ts, src/main/agents.ts, src/main/plugins.ts, src/main/hue.ts, src/main/remote-access.ts, src/main/ci-worker-js.ts, src/main/pty.ts. -->
+<!-- File names: src/main/sessions.ts, src/main/ssh.ts, src/main/vault.ts, src/main/index.ts, src/main/agents.ts, src/main/plugins.ts, src/main/hue.ts, src/main/remote-access.ts, src/main/pty.ts. -->

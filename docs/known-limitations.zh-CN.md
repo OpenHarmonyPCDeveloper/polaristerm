@@ -31,7 +31,7 @@
 | 卸载应用时，页面的本地存储会丢失。页面交给主进程的那部分状态，由主进程保存在 `.polaris-state.json` 里，下次启动时交还页面；本地存储里的其他内容不会保留 | `src/main/index.ts` |
 | 应用请求使用没有系统标题栏的窗口。Electron 的移植版本不理会这个请求时，系统标题栏保留 | `src/main/index.ts`（`createWindow()`） |
 | 应用在窗口显示时把它最大化。Electron 的移植版本不支持最大化时，窗口保持原来的大小 | `src/main/index.ts`（`createWindow()`） |
-| 没有保存文件的原生对话框时，改为由页面让用户填写路径 | `src/main/index.ts`（`worker:save-dialog`） |
+| 系统没有提供保存文件的原生对话框时，文件传输面板无法下载文件，下载直接结束，没有提示 | `src/main/index.ts`（`save-dialog`） |
 | 这个平台的加密库不提供 `chacha20-poly1305` 加密算法。应用使用 AES-256-GCM 加密 | `src/main/index.ts`（加密预热部分） |
 
 ## 4. 凭据
@@ -55,11 +55,10 @@
 | 构建镜像时只支持 `FROM`、`RUN`、`COPY`、`ADD`、`ENV`、`WORKDIR`、`LABEL` 和 `ARG` 指令，其他指令跳过并报告。`RUN` 需要基础镜像里有 `/bin/sh`，所以以 `FROM scratch` 开头的镜像不能使用 `RUN` | `src/main/hue.ts` |
 | 镜像里的每个可执行文件都要用用户证书签名，镜像还要自带所需的工具。镜像受到的平台约束列在 ohpcd-hue 仓库的镜像规范里 | ohpcd-hue 仓库的镜像规范 |
 
-## 7. CI Worker、插件与 Agent
+## 7. 插件与 Agent
 
 | 限制 | 依据 |
 |---|---|
-| 用 TypeScript 写的 CI Worker 没有实现 buildbot 的 `uploadFile` 和 `downloadFile` 命令。收到这类命令时失败并给出说明 | `src/main/ci-worker-js.ts` |
 | 插件在用 `node:vm` 创建的上下文里运行，不在单独的进程里运行 | `src/main/plugins.ts` |
 | 在 HarmonyOS 上，应用不能把 Node.js 程序作为子进程启动。因此随应用打包的 Agent 运行在 utility process 里；外部的 Agent 程序由主进程启动，它的输入和输出接到主进程 | `src/main/acp.ts` 文件开头的注释 |
 

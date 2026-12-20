@@ -14,7 +14,7 @@ import {
   khInit, khList, khDelete, khAnswer, loopbackRotateHostKey, type SshSession
 } from './ssh'
 import { vaultInit } from './vault'
-import { vaultPut, vaultGet, vaultDelete, vaultList, vaultMode } from './vault'
+import { vaultList, vaultMode } from './vault'
 import {
   sessionsInit, sessionsList, sessSaveGroup, sessDeleteGroup,
   sessSaveProfile, sessDeleteProfile, sessGetSecret, sessMarkUsed
@@ -26,8 +26,6 @@ import { keysList, keysGenerate, keysReadPub, keysDelete } from './keys'
 import { gitBranches, gitCheckout, gitDiffFile } from './git-bridge'
 import * as iconv from 'iconv-lite'
 import { connectTelnet, connectSerial, telnetWrite, telnetResize, telnetClose, type TelnetSession, type SerialConfig, telnetSetPump, telnetClearPump } from './telnet'
-import { ecsWorker } from './ecs-worker'
-import { ciInit, ciStart, ciStatus, ciStepOutput, ciStop, ciAutostartSet, ciTaskExportText, ciReadState, type CiCfg } from './ci-worker'
 import { sessionLogStart, sessionLogWrite, sessionLogStop, sessionLogStatus, sessionLogStopAll, sessionLogFiles, sessionLogRead, sessionLogDelete } from './session-log'
 import { diagExport } from './diag-export'
 import { vncConnect, vncDisconnect, vncBridgeStatus } from './vnc-bridge'
@@ -40,7 +38,6 @@ import { netScan, netScanCancel, netPing, netDns, netSweep, netSweepFingerprint,
 import { devenvInit, dvHome, dvExecCollect } from './devenv'
 import { hueInit } from './hue'
 import { huePickTar, huePickFile, hueShellEnv, hueEnvRegister, hueEnvUnregister, hueEnvList } from './hue'
-import { taskEnvInit } from './task-env'
 import { runnerHost } from './runner-host'
 import { fwdList, fwdAdd, fwdRemove, fwdSelftest, fwdAddSocks, fwdSocksSelftest, fwdAddRemote, fwdRemoveRemote } from './fwd'
 import {
@@ -1386,9 +1383,6 @@ ipcMain.handle('sfx:edit-save', async (_e, sshId: number, p: string, content: st
   }
 })
 
-/* ---------------- ECS worker (S1/S2) ---------------- */
-
-/* ---------------- 内置 CI/REL worker（buildbot PB 直连） ---------------- */
 /* ---------------- TUI 欢迎页系统信息 ---------------- */
 ipcMain.handle('sys:welcome', () => {
   const h = new Date().getHours()
@@ -1409,35 +1403,6 @@ ipcMain.handle('sys:welcome', () => {
   }
 })
 
-function ciWorkerInit(): void {
-  ciInit()
-  ipcMain.handle('ci:start', (_e, cfg: CiCfg) => ciStart(cfg))
-  ipcMain.handle('ci:status', () => ciStatus())
-  /* 面板闭环配置读：state.json（密码在 vault 不回传） */
-  ipcMain.handle('ci:cfg', () => ciReadState() ?? { autostart: false, host: '', port: 9989, name: '' })
-  ipcMain.handle('ci:step-output', (_e, taskId: number, stepId: string) => ciStepOutput(taskId, stepId))
-  /* 任务导出：全量步骤输出 → 原生保存对话框（用户选目录）→ 落盘 */
-  ipcMain.handle('ci:export-task', async (_e, taskId: number) => {
-    try {
-      const text = ciTaskExportText(taskId)
-      if (!text) return { ok: false, err: 'task not found' }
-      const safe = text.split('\n').find((l) => l.startsWith('标题: '))?.slice(4).replace(/[^\w.\-一-龥]+/g, '_').slice(0, 40) || ''
-      const r = await dialog.showSaveDialog({
-        title: '导出任务 #' + taskId,
-        defaultPath: '/storage/Users/currentUser/ci-task-' + taskId + (safe ? '-' + safe : '') + '.txt',
-        filters: [{ name: 'Text', extensions: ['txt'] }]
-      })
-      if (r.canceled || !r.filePath) return { ok: false, canceled: true }
-      require('node:fs')?.writeFileSync?.(r.filePath, text, 'utf8')
-      return { ok: true, path: r.filePath }
-    } catch (e) {
-      return { ok: false, err: String(e).slice(0, 120) }
-    }
-  })
-  ipcMain.handle('ci:stop', () => { ciStop(); return 'stopped' })
-  ipcMain.handle('ci:autostart-set', (_e, on: boolean) => { ciAutostartSet(!!on); return 'ok' })
-}
-
 /* 通用二进制落盘（VNC 截图等）：原生保存对话框 + base64 写文件
    （OHOS ArkWeb 的 <a download> 不落盘，必须走原生通道） */
 ipcMain.handle('util:save-base64', async (_e, defName: string, b64: string) => {
@@ -1455,57 +1420,20 @@ ipcMain.handle('util:save-base64', async (_e, defName: string, b64: string) => {
   }
 })
 
-function ecsWorkerInit(): void {
-  ecsWorker.init()
-  ipcMain.handle('worker:smoke', (_e, url: string) => ecsWorker.smokeConnect(String(url || '')))
-  ipcMain.handle('worker:bootstrap-test', (_e, url: string, token: string) =>
-    ecsWorker.bootstrapProbe(String(url || ''), String(token || '')))
-  ipcMain.handle('worker:status', () => ecsWorker.getStatus())
-  ipcMain.handle('worker:enroll', (_e, cfg: Record<string, unknown>) => {
-    ecsWorker.configure({
-      bootstrapUrl: String(cfg.bootstrapUrl || ''),
-      token: String(cfg.token || ''),
-      workerName: cfg.workerName ? String(cfg.workerName) : null,
-      role: (cfg.role === 'ci' || cfg.role === 'rel' ? cfg.role : 'ai') as 'ai' | 'ci' | 'rel',
-      caPem: cfg.caPem ? String(cfg.caPem) : undefined,
-      certPem: cfg.certPem ? String(cfg.certPem) : undefined,
-      keyPem: cfg.keyPem ? String(cfg.keyPem) : undefined,
-      langs: Array.isArray(cfg.langs) ? (cfg.langs as string[]) : [],
-      concurrency: Number(cfg.concurrency) || 1
+/* 「另存为」：原生保存对话框，默认文件名由调用方给出（文件传输面板下载文件时用）。
+   系统没有提供这个对话框时返回 unsupported，调用方按「没有选择保存位置」处理 */
+ipcMain.handle('save-dialog', async (_e, defName: string) => {
+  try {
+    const r = await dialog.showSaveDialog({
+      title: '保存文件',
+      defaultPath: '/storage/Users/currentUser/' + String(defName || 'file')
     })
-    void ecsWorker.enrollAndConnect()
-    return 'enrolling'
-  })
-  ipcMain.handle('worker:stop', () => {
-    ecsWorker.disconnect()
-    return 'stopped'
-  })
-  /* ECS Worker 密钥管理（secrets_ref 配套，供设置页调用） */
-  ipcMain.handle('worker:secret-put', (_e, ref: string, val: string) => {
-    const ok = vaultPut('ci/' + String(ref || '').replace(/^ci\//, ''), String(val || ''))
-    ptyDebugLog('vault', `put ref=ci/${String(ref || '').replace(/^ci\//, '')}`)
-    return { ok }
-  })
-  ipcMain.handle('worker:secret-export', () => ecsWorker.exportCiSecrets())
-  /* 导出另存为：优先原生保存对话框（OHOS electron 未实现时返回 unsupported，渲染层回落应用内路径输入） */
-  ipcMain.handle('worker:save-dialog', async (_e, defName: string) => {
-    try {
-      const r = await dialog.showSaveDialog({
-        title: '导出 Worker 配置',
-        defaultPath: '/storage/Users/currentUser/' + String(defName || 'polaris-worker-config.json'),
-        filters: [{ name: 'JSON', extensions: ['json'] }]
-      })
-      return { ok: !r.canceled && !!r.filePath, path: r.filePath || '', canceled: !!r.canceled }
-    } catch (e) {
-      ptyDebugLog('worker', 'save-dialog unsupported: ' + String(e).slice(0, 80))
-      return { ok: false, unsupported: true }
-    }
-  })
-  ipcMain.handle('worker:secret-delete', (_e, ref: string) => {
-    vaultDelete('ci/' + String(ref))
-    return { ok: true }
-  })
-}
+    return { ok: !r.canceled && !!r.filePath, path: r.filePath || '', canceled: !!r.canceled }
+  } catch (e) {
+    ptyDebugLog('save-dialog', 'unsupported: ' + String(e).slice(0, 80))
+    return { ok: false, unsupported: true }
+  }
+})
 
 /* ---------------- in-app manual (F1) ---------------- */
 const manualFs = require('node:fs') as typeof import('node:fs')
@@ -1619,8 +1547,6 @@ app.whenReady().then(() => {
   initShotService()
   /* 调试通道只在开发版构建里初始化；写在 if 里的构建期常量会被折叠，非开发版里连这个函数都不编进包里 */
   if (__OHPCD_DEV_BUILD__) initE2eDirectChannel()
-  ecsWorkerInit()
-  ciWorkerInit()
   remoteAccessInit()
   xferSetSink((j) => {
     for (const w of BrowserWindow.getAllWindows()) {
@@ -1647,11 +1573,6 @@ app.whenReady().then(() => {
     ipcMain.handle('hue:pick-file', async (_e, dir: boolean, title: string) => huePickFile(!!dir, title))
   } catch (e) {
     ptyDebugLog('hue', 'init-failed: ' + String(e))
-  }
-  try {
-    taskEnvInit()
-  } catch (e) {
-    ptyDebugLog('taskenv', 'init-failed: ' + String(e))
   }
   /* OHPCD Runner（hap bin 内嵌的原生二进制，配置走 <userData>/ohpcd-runner/config.json）：
    * 独立 try/catch——它挂了不许挡窗口 */

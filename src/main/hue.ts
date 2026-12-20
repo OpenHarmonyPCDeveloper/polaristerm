@@ -1396,13 +1396,6 @@ async function hueBasePython(ver: string | null, evId: number): Promise<{ ok: bo
 
 /* ---------------- IPC ---------------- */
 
-/** CI worker 用：确保 harmony-python 镜像存在（有则跳过，无则走工厂打包；evId=0 事件无人收，无副作用） */
-export async function hueEnsureHarmonyPython(): Promise<{ ok: boolean; err?: string }> {
-  const imgs = imagesAll()
-  if (Object.values(imgs).some((i) => i.tag.startsWith('harmony-python:'))) return { ok: true }
-  return hueBasePython(null, 0)
-}
-
 export async function huePickTar(): Promise<{ ok: boolean; path?: string; err?: string }> {
   return huePickFile(false, '选择镜像 tar（docker-save / OCI layout）')
 }

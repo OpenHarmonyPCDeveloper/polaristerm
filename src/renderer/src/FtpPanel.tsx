@@ -134,7 +134,7 @@ const ftpErrZh = (e: string): string => {
     const e = entries.find((x) => x.name === sel)
     if (!e || e.isDir) return
     /* 保存路径走原生对话框：默认填源文件名，用户可改名改目录 */
-    void window.terminal.workerSaveDialog(e.name).then((p0) => {
+    void window.terminal.showSaveDialog(e.name).then((p0) => {
       if (!p0.ok || !p0.path) return
       setStatus(`↓ ${e.name} → ${p0.path}…`); setBusy(true)
       void window.terminal.ftpDownload(connId, `${cwd}/${e.name}`, p0.path).then((r) => {

@@ -81,6 +81,9 @@ Copy-Item out\preload\index.js "$resApp\preload\index.js" -Force
 if (-not (Test-Path "$resApp\main\index.js") -or -not (Test-Path "$resApp\preload\index.js")) { Fail "staging the main or preload bundle failed" }
 "staged main=$((Get-Item "$resApp\main\index.js").Length) preload=$((Get-Item "$resApp\preload\index.js").Length)" | Out-File $log -Append -Encoding utf8
 $devMarkers = @('e2e-direct:enable', 'e2e-direct.on', 'aiterm-cmd.json')
+# Message names of the built-in worker that was removed from the repository. Their presence in a bundle means
+# that a stale bundle was packaged.
+$legacyWorkerMarkers = @('ci:start', 'worker:enroll')
 # The renderer is staged as a full mirror of out\renderer\assets, so old hashed chunks are purged.
 if (-not (Test-Path "out\renderer\index.html")) { Fail "renderer build output is missing (out\renderer\index.html)" }
 $rr = "$resApp\renderer"
@@ -191,6 +194,12 @@ foreach ($mk in $devMarkers) {
     $inPreload = $p.Contains($mk)
     "dev-marker[$mk] main=$inMain preload=$inPreload" | Out-File $log -Append -Encoding utf8
     if ($inMain -or $inPreload) { Fail "development-only code is in the release HAP ($mk): the build flavor did not take effect" }
+}
+foreach ($mk in $legacyWorkerMarkers) {
+    $inMain = $m.Contains($mk)
+    $inPreload = $p.Contains($mk)
+    "legacy-worker-marker[$mk] main=$inMain preload=$inPreload" | Out-File $log -Append -Encoding utf8
+    if ($inMain -or $inPreload) { Fail "the removed built-in worker is in the release HAP ($mk)" }
 }
 
 # 5c. The IPC caller guard and the main-window navigation guard are part of every build.

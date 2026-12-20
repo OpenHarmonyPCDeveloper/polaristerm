@@ -23,9 +23,8 @@
 # Notes:
 #   - The device address is read from the device interfaces; -DevIp is needed
 #     when they have none (a device connected over USB only).
-#   - T37 and T39 need host-side helpers that are not part of this repository
-#     (an MQTT mini-broker and a database relay); they are skipped when nothing
-#     listens on their ports.
+#   - T39 needs a host-side helper that is not part of this repository (a
+#     database relay); it is skipped when nothing listens on its port.
 #   - uitest injection cannot synthesize: right-click, key combos (Ctrl+C),
 #     IME text into a focused web input. Those remain manual test items.
 #   - dumpLayout JSON properties are alphabetical; do NOT assume order.
@@ -2512,7 +2511,7 @@ Write-Host $manual -ForegroundColor Yellow
 
 : new-feature regression groups (2026-09-23) ----------------
 # Frozen versions of the ad-hoc payload verifications used while building:
-#   T36 split/layout  T37 ECS worker (host mini-broker)  T38 remote access
+#   T36 split/layout  T38 remote access
 #   (real host->device ssh)  T39 DB plugin (docker pg + relay, skippable)
 #   T40 security/onboarding
 
@@ -2565,51 +2564,6 @@ Mark-LogBaseline
 $shot19 = $false
 for ($i = 0; $i -lt 8 -and -not $shot19; $i++) { Start-Sleep -Milliseconds 700; if ((Get-LogDelta) -match 'saved cdp') { $shot19 = $true } }
 Assert ($shot19) "T36.4 payload-19 CDP shot saved"
-
-Write-Host "`n[T37] ECS worker (mini-broker rig)" -ForegroundColor Cyan
-
-# host-side smoke broker: start, wait for :1883, stop at the end
-$brokerProc = $null
-try {
-    $brokerProc = Start-Process -FilePath "node" -ArgumentList (Join-Path $PSScriptRoot "..\..\tests\mqtt-broker\mini-broker.js") -WindowStyle Hidden -PassThru -ErrorAction Stop
-} catch { $brokerProc = $null }
-$brokerUp = $false
-for ($i = 0; $i -lt 10 -and -not $brokerUp; $i++) {
-    Start-Sleep -Milliseconds 500
-    $t = Test-NetConnection -ComputerName 127.0.0.1 -Port 1883 -InformationLevel Quiet -WarningAction SilentlyContinue
-    if ($t) { $brokerUp = $true }
-}
-if ($brokerUp) {
-    Start-App; Mark-LogBaseline
-    $c60 = Invoke-PayloadDirect 60   # payload 60: smoke connect
-    Assert ($c60) "T37.0a payload-60 delivered"
-    # plain substrings only (the JSON is "status":"online" — regex dot
-    # patterns miscount the quotes)
-    $chain = @('wk-smoke mqtt', 'connected, subscribing', 'pub capabilities', '"status":"online"')
-    $ok37 = $true
-    foreach ($pat in $chain) {
-        $hit = $false
-        for ($i = 0; $i -lt 14 -and -not $hit; $i++) { Start-Sleep -Seconds 1; if ((Get-LogDelta) -match [regex]::Escape($pat)) { $hit = $true } }
-        if (-not $hit) { $ok37 = $false }
-    }
-    Assert ($ok37) "T37.1 worker connect+capabilities+online (log chain)"
-    # dispatch roundtrip: broker auto-dispatches ~1.2s after capabilities
-    $rt = $false
-    for ($i = 0; $i -lt 14 -and -not $rt; $i++) {
-        Start-Sleep -Seconds 1
-        $d = Get-LogDelta
-        if ($d -match 'recv ciworker' -and $d -match 'task start' -and $d -match 'pub result' -and $d -match 'done task=') { $rt = $true }
-    }
-    Assert ($rt) "T37.2 dispatch->busy->result roundtrip (log)"
-    Mark-LogBaseline
-    [void](Invoke-PayloadDirect 62)   # payload 62: worker stop
-    $st = $false
-    for ($i = 0; $i -lt 8 -and -not $st; $i++) { Start-Sleep -Milliseconds 700; if ((Get-LogDelta) -match 'pub status offline') { $st = $true } }
-    Assert ($st) "T37.3 clean offline + disconnect (log)"
-} else {
-    Assert $true "T37 SKIPPED (mini-broker unavailable on :1883)"
-}
-if ($brokerProc) { try { Stop-Process -Id $brokerProc.Id -Force -ErrorAction SilentlyContinue } catch {} }
 
 Write-Host "`n[T38] remote access (real host->device ssh)" -ForegroundColor Cyan
 

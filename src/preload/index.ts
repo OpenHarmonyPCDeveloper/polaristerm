@@ -164,19 +164,11 @@ const api = {
   hueBasePython: (ver?: string): Promise<{ ok: boolean; evId?: number }> => ipcRenderer.invoke('hue:base-python', ver || null),
   /* localStorage 持久化桥（跨 uninstall 存活） */
   persistSave: (data: Record<string, string>): void => { ipcRenderer.send('persist:save', data); },
-  /* ECS 任务环境生命周期 */
-  taskEnvGet: (): Promise<Record<string, unknown>> => ipcRenderer.invoke('taskenv:get'),
-  taskEnvUpdate: (patch: Record<string, unknown>): Promise<Record<string, unknown>> => ipcRenderer.invoke('taskenv:update', patch),
-  taskEnvImages: (): Promise<Array<{ tag: string; size: number; source: string }>> => ipcRenderer.invoke('taskenv:images'),
-  taskEnvProfile: (lang: string): Promise<Record<string, unknown>> => ipcRenderer.invoke('taskenv:profile', lang),
-  /* ECS Worker 密钥管理（secrets_ref 配套） */
-  workerSecretPut: (ref: string, val: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('worker:secret-put', ref, val),
-  workerSecretExport: (): Promise<Record<string, string>> => ipcRenderer.invoke('worker:secret-export'),
-  workerSaveDialog: (defName: string): Promise<{ ok: boolean; path?: string; canceled?: boolean; unsupported?: boolean }> =>
-    ipcRenderer.invoke('worker:save-dialog', defName),
+  /* 「另存为」对话框（文件传输面板下载文件时用） */
+  showSaveDialog: (defName: string): Promise<{ ok: boolean; path?: string; canceled?: boolean; unsupported?: boolean }> =>
+    ipcRenderer.invoke('save-dialog', defName),
   utilSaveBase64: (defName: string, b64: string): Promise<{ ok: boolean; path?: string; canceled?: boolean; err?: string }> =>
     ipcRenderer.invoke('util:save-base64', defName, b64),
-  workerSecretDelete: (ref: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('worker:secret-delete', ref),
   fwdList: (): Promise<Array<Record<string, unknown>>> => ipcRenderer.invoke('fwd:list'),
   fwdAdd: (
     sshId: number,
@@ -299,21 +291,6 @@ const api = {
   },
   shotCapture: (): Promise<void> => ipcRenderer.invoke('shot:capture'),
   shotProbe: (expr: string): Promise<string | null> => ipcRenderer.invoke('shot:probe', expr),
-  workerSmoke: (url: string): Promise<string> => ipcRenderer.invoke('worker:smoke', url),
-  workerBootstrapTest: (url: string, token: string): Promise<Record<string, unknown>> =>
-    ipcRenderer.invoke('worker:bootstrap-test', url, token),
-  workerStatus: (): Promise<Record<string, unknown>> => ipcRenderer.invoke('worker:status'),
-  workerEnroll: (cfg: Record<string, unknown>): Promise<string> => ipcRenderer.invoke('worker:enroll', cfg),
-  workerStop: (): Promise<string> => ipcRenderer.invoke('worker:stop'),
-  ciStart: (cfg: { host: string; port: number; name: string; pass: string }): Promise<{ ok: boolean; err?: string }> =>
-    ipcRenderer.invoke('ci:start', cfg),
-  ciStepOutput: (taskId: number, stepId: string): Promise<string[] | null> => ipcRenderer.invoke('ci:step-output', taskId, stepId),
-  ciExportTask: (taskId: number): Promise<{ ok: boolean; path?: string; err?: string; canceled?: boolean }> => ipcRenderer.invoke('ci:export-task', taskId),
-    ciStatus: (): Promise<{ running: boolean; pid: number | null; connected: boolean; error: string; logTail: string[]; tasks?: Array<{ id: number; builder: string; startedAt: number; endedAt: number | null; steps: Array<{ id: string; command: string; status: string; rc: number | null; startedAt: number; endedAt: number | null; output: string[] }> }> }> =>
-    ipcRenderer.invoke('ci:status'),
-  ciStop: (): Promise<string> => ipcRenderer.invoke('ci:stop'),
-  ciAutostartSet: (on: boolean): Promise<string> => ipcRenderer.invoke('ci:autostart-set', on),
-  ciCfg: (): Promise<{ autostart: boolean; host: string; port: number; name: string }> => ipcRenderer.invoke('ci:cfg'),
   /* OHPCD Runner 宿主（新面板通道；只暴露需求列出的操作，参数校验在主进程；
      票据只进文件不回显，状态里只有「在不在」与录入时间。
      状态与配置只带界面用得上的字段：数据目录、二进制路径、stderr 尾部、只能改文件设置的配置项都不出主进程。

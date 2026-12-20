@@ -50,6 +50,9 @@ Set-Location $repo
 # The build flavor decides whether development-only code is compiled in (see electron.vite.config.ts).
 if ($NoDevChannel) { $env:OHPCD_BUILD_FLAVOR = "release" } else { $env:OHPCD_BUILD_FLAVOR = "dev" }
 $devMarkers = @('e2e-direct:enable', 'e2e-direct.on', 'aiterm-cmd.json')
+# Message names of the built-in worker that was removed from the repository. Their presence in a bundle means
+# that a stale bundle was staged.
+$legacyWorkerMarkers = @('ci:start', 'worker:enroll')
 "build-type=$(if($NoDevChannel){'debuggable, no dev channel'}else{'dev'})" | Out-File $log -Append -Encoding utf8
 # The output of the bundler is long: when the build fails, its last lines go into the build log, where they
 # name the cause.
@@ -80,6 +83,10 @@ if ($NoDevChannel) {
     $devChannel = (Get-Content "$appDir\out\main\index.js" -Raw).Contains('e2e-direct:enable')
     "dev-channel-in-main=$devChannel" | Out-File $log -Append -Encoding utf8
     if (-not $devChannel) { Fail "dev build flavor did not take effect (e2e-direct channel missing from main bundle)" }
+}
+foreach ($mk in $legacyWorkerMarkers) {
+    "legacy-worker-marker-staged[$mk]=$($stagedBoth.Contains($mk))" | Out-File $log -Append -Encoding utf8
+    if ($stagedBoth.Contains($mk)) { Fail "the removed built-in worker is in the staged bundles ($mk) - no HAP built" }
 }
 
 # Renderer staging: a full mirror of out\renderer\assets (old hashed chunks are purged), and the page points at
@@ -236,6 +243,12 @@ if ($NoDevChannel) {
         "dev-marker-hap[$mk] main=$inMain preload=$inPreload" | Out-File $log -Append -Encoding utf8
         if ($inMain -or $inPreload) { Fail "development-only code is in the HAP ($mk)" }
     }
+}
+foreach ($mk in $legacyWorkerMarkers) {
+    $inMain = $mainJs.Contains($mk)
+    $inPreload = $preloadJs.Contains($mk)
+    "legacy-worker-marker-hap[$mk] main=$inMain preload=$inPreload" | Out-File $log -Append -Encoding utf8
+    if ($inMain -or $inPreload) { Fail "the removed built-in worker is in the HAP ($mk)" }
 }
 
 # 6. Packaging can strip the embedded runner's .permission section and code signature (a release HAP is then

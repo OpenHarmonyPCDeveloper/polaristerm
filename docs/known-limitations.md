@@ -34,7 +34,7 @@ to the repository root.
 | The local storage of the page is lost when the application is uninstalled. The main process keeps a copy of the state that the page hands to it in `.polaris-state.json` and passes it back at the next start; other content of the local storage is not kept | `src/main/index.ts` |
 | The application asks for a window without a system title bar. When the port of Electron ignores the request, the system title bar stays | `src/main/index.ts` (`createWindow()`) |
 | The application maximizes its window when it is shown. When the port of Electron does not support maximizing, the window keeps its size | `src/main/index.ts` (`createWindow()`) |
-| When the native dialog for saving a file is not available, the page asks for the path instead | `src/main/index.ts` (`worker:save-dialog`) |
+| When the system does not provide the native dialog for saving a file, a file cannot be downloaded from the file transfer panel. The download ends without a message | `src/main/index.ts` (`save-dialog`) |
 | The crypto library of this platform does not offer the cipher `chacha20-poly1305`. The application encrypts with AES-256-GCM | `src/main/index.ts` (crypto warm-up) |
 
 ## 4. Credentials
@@ -58,11 +58,10 @@ to the repository root.
 | An image is built from the instructions `FROM`, `RUN`, `COPY`, `ADD`, `ENV`, `WORKDIR`, `LABEL` and `ARG`. Other instructions are skipped and reported. `RUN` needs `/bin/sh` in the base image, so an image that starts with `FROM scratch` cannot use `RUN` | `src/main/hue.ts` |
 | Every executable of an image has to be signed with a user certificate, and the image has to carry its own tools. The platform constraints on images are listed in the image specification of the ohpcd-hue repository | The image specification of the ohpcd-hue repository |
 
-## 7. CI worker, plugins and agents
+## 7. Plugins and agents
 
 | Limitation | Source |
 |---|---|
-| The CI worker that is written in TypeScript does not implement the buildbot commands `uploadFile` and `downloadFile`. Such a command fails with a message | `src/main/ci-worker-js.ts` |
 | A plugin runs in a context created with `node:vm`. Plugins do not run in a separate process | `src/main/plugins.ts` |
 | On HarmonyOS, the application cannot start Node.js as a child process. An agent that is part of the application therefore runs in a utility process; an external agent program is started with its input and output connected to the main process | `src/main/acp.ts`, comment block at the top |
 
