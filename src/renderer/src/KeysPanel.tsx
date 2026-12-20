@@ -6,6 +6,20 @@ import { AskDialog, askInput, type AskState } from './Ask'
 
 type KeyMeta = { name: string; algo: string; bits: number; hasPub: boolean; fp: string }
 
+/* 「复制公钥」：读到公钥内容并且写进了剪贴板才算成功；读不到、或者写不进去时返回失败 */
+export async function copyPublicKey(
+  readPub: (name: string) => Promise<{ ok: boolean; line?: string }>,
+  writeText: (text: string) => Promise<void>,
+  name: string,
+): Promise<boolean> {
+  try {
+    const pub = await readPub(name)
+    if (!pub.ok || !pub.line) return false
+    await writeText(pub.line)
+  } catch { return false }
+  return true
+}
+
 export default function KeysPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [keys, setKeys] = useState<KeyMeta[]>([])
   const [ask, setAsk] = useState<AskState | null>(null)
@@ -28,9 +42,10 @@ export default function KeysPanel({ onClose }: { onClose: () => void }): JSX.Ele
     })()
   }
 
+  /* 只有复制成功才把按钮切换成「已复制」 */
   const copyPub = (name: string): void => {
-    void window.terminal.keysReadPub(name).then((pub) => {
-      void navigator.clipboard?.writeText(String(pub))
+    void copyPublicKey((n) => window.terminal.keysReadPub(n), (text) => navigator.clipboard.writeText(text), name).then((ok) => {
+      if (!ok) return
       setCopied(name)
       window.setTimeout(() => setCopied(''), 1500)
     })
