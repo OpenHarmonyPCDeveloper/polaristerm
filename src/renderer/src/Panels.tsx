@@ -248,9 +248,9 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
         ))}
       </div>
 
-      {/* ACP 权限请求弹窗 */}
+      {/* ACP 权限请求弹窗。点对话框外面不关闭、也不发送应答：应答只来自用户点的那个选项 */}
       {permReq && (
-        <div className="overlay" style={{ zIndex: 880 }} onClick={() => { window.terminal.acpPermissionResponse(handleId, permReq.reqId, permReq.options[0]?.id || ''); setPermReq(null) }}>
+        <div className="overlay" style={{ zIndex: 880 }}>
           <div className="dialog" style={{ minWidth: 360 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>ACP 权限请求</div>
             <div style={{ fontSize: 11, lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: 14 }}>{permReq.question}</div>

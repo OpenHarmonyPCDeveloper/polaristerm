@@ -23,3 +23,14 @@ test('主机密钥确认框在 SSH 密码框之上，在各类提示和菜单之
   assert.ok(confirmZ > Number(dialogZ[1]), `the confirmation (${confirmZ}) is above the SSH password dialog (${dialogZ[1]})`)
   assert.ok(confirmZ < 1400, `the confirmation (${confirmZ}) stays below notices and menus (1400 and up)`)
 })
+
+test('ACP permission request: the backdrop has no click handler, so an answer comes only from the option the user picks', () => {
+  /* 点到对话框外面曾经等于回答第一个选项，Agent 得到的就是「允许」 */
+  const panels = read('src/renderer/src/Panels.tsx')
+  const at = panels.indexOf('ACP 权限请求弹窗')
+  assert.ok(at >= 0, 'Panels.tsx renders the ACP permission request')
+  const overlay = /<div className="overlay"[^>]*>/.exec(panels.slice(at, at + 400))
+  assert.ok(overlay, 'the permission request sits on an overlay')
+  assert.equal(/onClick/.test(overlay[0]), false, 'clicking the backdrop must not answer the request')
+  assert.equal(panels.includes('permReq.options[0]'), false, 'no code answers with the first option on the user\'s behalf')
+})
