@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "AI-era terminal: full-protocol terminal with ACP agent host and cluster worker runtime",
   "main": "./out/main/index.js",
-  "author": "ai-worker team",
+  "author": "goblinrs",
   "license": "MIT",
   "private": true,
   "scripts": {
