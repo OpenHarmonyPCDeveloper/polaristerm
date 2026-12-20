@@ -15,6 +15,8 @@
  *   - default: echoes input back word-by-word (streaming session/update chunks)
  *   - "perm-test": drives a session/request_permission round-trip and echoes
  *     the selected option id
+ *   - "perm-test-twice": sends two permission requests at once and echoes
+ *     both outcomes (the interface shows one request at a time)
  *   - "fs-read <path>": drives a fs/read_text_file round-trip and echoes the
  *     first 200 chars
  * Self-test: `--self-test` prints ACP-ECHO-AGENT-SELFTEST-OK and exits 0.
@@ -22,6 +24,13 @@
 const readline = require('readline')
 
 const PROTOCOL_VERSION = 1
+/* 权限请求附带的四个应答选项。「总是允许」和「总是拒绝」都有，界面上的「本次会话不再询问」才会出现 */
+const PERMISSION_OPTIONS = [
+  { id: 'allow-once', name: '允许一次', kind: 'allow_once' },
+  { id: 'allow-always', name: '总是允许', kind: 'allow_always' },
+  { id: 'reject-once', name: '拒绝', kind: 'reject_once' },
+  { id: 'reject-always', name: '总是拒绝', kind: 'reject_always' }
+]
 const sessions = new Map()
 let authed = false // authenticate 后解锁 session/new（ACP auth_required 流程）
 
@@ -137,6 +146,22 @@ async function handle(msg) {
       .filter(function (b) { return b.type === 'text' })
       .map(function (b) { return b.text })
       .join(' ')
+    if (text.indexOf('perm-test-twice') >= 0) {
+      // 同时发出两个权限请求：界面一次只显示一个，答完一个再显示下一个
+      notify('session/update', {
+        sessionId: sid,
+        update: { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'requesting permission twice' } }
+      })
+      const ask = (label) => request('session/request_permission', { sessionId: sid, options: PERMISSION_OPTIONS }, 60000)
+        .then((r) => 'permission ' + label + ': ' + (r && r.outcome ? r.outcome.optionId : 'unknown'),
+          (err) => 'permission ' + label + ' failed: ' + String((err && err.message) || err))
+      const first = ask('first')
+      const second = ask('second')
+      chunk(sid, await first)
+      chunk(sid, await second)
+      reply(id, { stopReason: 'end_turn' })
+      return
+    }
     if (text.indexOf('perm-test') >= 0 || text.trim() === '7777') {
       notify('session/update', {
         sessionId: sid,
@@ -146,13 +171,7 @@ async function handle(msg) {
       try {
         resp = await request('session/request_permission', {
           sessionId: sid,
-          /* 四个选项都给出，界面上的「本次会话不再询问」才会出现 */
-          options: [
-            { id: 'allow-once', name: '允许一次', kind: 'allow_once' },
-            { id: 'allow-always', name: '总是允许', kind: 'allow_always' },
-            { id: 'reject-once', name: '拒绝', kind: 'reject_once' },
-            { id: 'reject-always', name: '总是拒绝', kind: 'reject_always' }
-          ]
+          options: PERMISSION_OPTIONS
         }, 15000)
       } catch (err) {
         chunk(sid, 'permission request failed: ' + String((err && err.message) || err))

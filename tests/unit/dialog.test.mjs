@@ -302,14 +302,17 @@ test('Agent permission requests: a second request waits until the first one is a
   assert.equal(src.includes('setPermReq({ reqId, options, detail })'), false, 'a new request no longer replaces the one being shown')
 })
 
-test('The bundled demo agent offers 「总是允许」 and 「总是拒绝」, so 「本次会话不再询问」 can be checked on a device', () => {
+test('The bundled demo agent offers 「总是允许」 and 「总是拒绝」, and can send two requests at once', () => {
   const src = read('packaging/app/agent/acp-echo-agent.js')
-  const block = src.slice(src.indexOf("request('session/request_permission'"), src.indexOf('}, 15000)'))
-  const options = [...block.matchAll(/\{ id: '([a-z-]+)', name: '([^']+)', kind: '([a-z_]+)' \}/g)]
+  const block = /const PERMISSION_OPTIONS = \[([\s\S]*?)\]/.exec(src)
+  assert.ok(block, 'the options are defined once')
+  const options = [...block[1].matchAll(/\{ id: '([a-z-]+)', name: '([^']+)', kind: '([a-z_]+)' \}/g)]
   assert.deepEqual(options.map((m) => [m[1], m[3]]), [
     ['allow-once', 'allow_once'], ['allow-always', 'allow_always'], ['reject-once', 'reject_once'], ['reject-always', 'reject_always'],
   ])
   assert.equal(perm.canRememberChoice(perm.groupPermissionOptions(options.map((m) => ({ id: m[1], kind: m[3] })))), true)
+  assert.equal((src.match(/options: PERMISSION_OPTIONS/g) || []).length, 2, 'the single request and the double request both use them')
+  assert.ok(src.indexOf("text.indexOf('perm-test-twice')") < src.indexOf("text.indexOf('perm-test') >= 0"), 'the trigger for two requests is checked before the trigger it contains')
 })
 
 test('Jump host without a saved password: the user chooses; cancelling stops the connection; a retry keeps the jump host', () => {
