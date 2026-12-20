@@ -3,19 +3,6 @@
    主操作：黑白翻转按钮 → 品牌蓝 #2563EB（白字对比 5.2:1）；亮色底板改 slate-50 微蓝白（解白上白）
    注：与 Pixso 变量库 v1 值已分叉，设计侧待同步 */
 
-/* HarmonyOS Sans 字体（从 Pixso 设计稿导出） */
-@font-face {
-  font-family: 'HarmonyOS Sans';
-  font-style: normal;
-  font-weight: 400;
-  src: url('../assets/fonts/HarmonyOS_Sans_Regular_1.ttf') format('truetype');
-}
-@font-face {
-  font-family: 'HarmonyOS Sans';
-  font-style: normal;
-  font-weight: 500;
-  src: url('../assets/fonts/HarmonyOS_Sans_Medium_1.ttf') format('truetype');
-}
 /* JetBrains Mono（终端等宽字体，随包内置——设备无该字体时回退导致 Banner 变形） */
 @font-face {
   font-family: 'JetBrains Mono';
@@ -28,13 +15,6 @@
   font-style: normal;
   font-weight: 700;
   src: url('../assets/fonts/JetBrainsMono-Bold.ttf') format('truetype');
-}
-
-@font-face {
-  font-family: 'HarmonyOS Sans';
-  font-style: normal;
-  font-weight: 700;
-  src: url('../assets/fonts/HarmonyOS_Sans_Bold_1.ttf') format('truetype');
 }
 
 :root {
@@ -93,7 +73,8 @@
   --space-8: 24px;
 
   /* Typography */
-  --font-ui: 'HarmonyOS Sans', 'Inter', system-ui, sans-serif;
+  /* 界面用系统字体（不随包分发界面字体文件）；终端、日志用随包的等宽字体 */
+  --font-ui: system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
 
   /* Shell dimensions (桌面紧凑密度) */

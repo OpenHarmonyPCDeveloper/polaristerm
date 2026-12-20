@@ -320,7 +320,7 @@ export default function Settings({ settings, onSave, onClose, onOpenRunner }: {
                   ))}
                 </div>
                 <Row label="界面字体" hint="全局 UI 文字">
-                  <Seg value={'sans' as string} options={[{ v: 'sans', label: 'HarmonyOS Sans' }]} onChange={() => undefined} />
+                  <Seg value={'sans' as string} options={[{ v: 'sans', label: '系统字体' }]} onChange={() => undefined} />
                 </Row>
                 <Row label="终端字体" hint="Shell 等宽字体（JetBrains Mono 内置）">
                   <Seg value={s.termFont} options={[
