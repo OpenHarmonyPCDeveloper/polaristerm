@@ -266,7 +266,9 @@ class RemoteAccessService {
     client.on('authentication', (ctx) => {
       // L2: the ONLY accepted method is publickey — no password surface exists
       if (ctx.method !== 'publickey') {
-        this.registerFail(ip, 'auth method ' + ctx.method)
+        /* a client asks with "none" first to learn which methods are accepted:
+         * that is not a failed login, so it does not count towards the ban */
+        if (ctx.method !== 'none') this.registerFail(ip, 'auth method ' + ctx.method)
         ctx.reject(['publickey'])
         return
       }

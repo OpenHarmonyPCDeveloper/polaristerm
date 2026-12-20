@@ -56,9 +56,26 @@ export async function check(mod) {
       rejects = remoteAccess.readAuditTail(200).slice(auditFrom).filter((line) => line.includes('channel-reject'))
       if (rejects.length < 2) await pause(100)
     }
+    /* 再用口令连一次（服务端只接受公钥）：这是一次真正的失败登录，要记下来，序号是 1 */
+    const auditFrom2 = remoteAccess.readAuditTail(200).length
+    const stranger = new ssh2.Client()
+    const passwordLogin = await new Promise((resolve) => {
+      stranger.on('error', () => resolve('refused'))
+      stranger.on('ready', () => { stranger.end(); resolve('accepted') })
+      stranger.connect({ host: '127.0.0.1', port, username: 'client', password: 'not-a-key', hostVerifier: () => true, readyTimeout: 15000 })
+    })
+    let passwordFails = []
+    for (let i = 0; i < 30 && passwordFails.length === 0; i++) {
+      passwordFails = remoteAccess.readAuditTail(200).slice(auditFrom2).filter((line) => line.includes('auth-fail')).map((line) => line.slice(line.indexOf('auth-fail')))
+      if (passwordFails.length === 0) await pause(100)
+    }
+    stranger.end()
     return {
       opened, terminals: globalThis.__ohpcdHostTest.ptys || [],
-      channel, forwardIn, rejects: rejects.map((line) => line.slice(line.indexOf('channel-reject')))
+      channel, forwardIn, rejects: rejects.map((line) => line.slice(line.indexOf('channel-reject'))),
+      /* 这一次登录是成功的：审计记录里不该有登录失败 */
+      authFails: remoteAccess.readAuditTail(200).slice(0, auditFrom2).filter((line) => line.includes('auth-fail')).map((line) => line.slice(line.indexOf('auth-fail'))),
+      passwordLogin, passwordFails
     }
   } catch (e) {
     /* 连不上时把服务端的审计记录一起带回去（登录失败的原因写在那里） */

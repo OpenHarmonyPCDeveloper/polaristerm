@@ -20,3 +20,16 @@ test('隧道进不来：直连通道与转发请求都被拒绝，审计记录�
   assert.equal(r.forwardIn, 'refused')
   assert.deepEqual(r.rejects, ['channel-reject direct-tcpip from 127.0.0.1', 'channel-reject tcpip-forward from 127.0.0.1'])
 })
+
+test('登录成功不记失败：客户端先用 none 询问可用方法，这一步不算一次失败的登录', () => {
+  const r = result()
+  assert.equal(r.error, undefined)
+  assert.deepEqual(r.authFails, [])
+})
+
+test('用口令登录被拒绝，记为一次失败的登录（序号是 1）', () => {
+  const r = result()
+  assert.equal(r.error, undefined)
+  assert.equal(r.passwordLogin, 'refused')
+  assert.deepEqual(r.passwordFails, ['auth-fail ip=127.0.0.1 #1 auth method password'])
+})
