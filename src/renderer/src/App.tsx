@@ -1483,8 +1483,9 @@ export default function App(): JSX.Element {
           <button onClick={() => setZmHint(null)} className="dlg-btn" style={{ height: 24, padding: '0 10px', fontSize: 10 }}>忽略</button>
         </div>
       )}
+      {/* 首次连接时这个确认框和 SSH 密码框同时出现：层级要高于密码框（.overlay 是 1000），低于各类提示和菜单（1400 起） */}
       {hostkeyReq && (
-        <div className="overlay" style={{ zIndex: 900 }}>
+        <div className="overlay" style={{ zIndex: 1100 }}>
           <div className="dialog" style={{ minWidth: 380 }} onClick={(e) => e.stopPropagation()}>
             {/* 文字全部显式令牌色（用户实测曾有不可见——不依赖继承链，弹窗级自洽） */}
             <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: 'var(--text-primary)' }}>主机密钥确认</div>
