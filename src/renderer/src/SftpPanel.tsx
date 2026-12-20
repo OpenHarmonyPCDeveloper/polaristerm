@@ -235,12 +235,26 @@ function FileColumn({ tag, path, setPath, onCommitPath, onRefresh, entries, load
       </div>
       <div className="sfx-ops">
         <button className="sfx-op" onClick={onMkdir}><FolderPlus size={10} /> 新建</button>
-        <button className="sfx-op" disabled={!selected} onClick={onRename}><Pencil size={10} /> 重命名</button>
-        <button className="sfx-op danger" disabled={!selected} onClick={onDelete}><Trash2 size={10} /> 删除</button>
+        <button className="sfx-op" disabled={selected.size === 0} onClick={onRename}><Pencil size={10} /> 重命名</button>
+        <button className="sfx-op danger" disabled={selected.size === 0} onClick={onDelete}><Trash2 size={10} /> 删除</button>
         {extraOps}
       </div>
     </div>
   )
+}
+
+type Inst = { key: number; sid: number | null; host: string; standalone: boolean; localPath: string; remotePath: string }
+
+/* 跟随 SSH 标签的传输目标：它跟随的连接关闭后改跟另一条连接；已经没有连接时编号置空，面板显示「未建立连接」。
+   仅用于文件传输的连接不跟随标签，不受影响 */
+export function retargetInstances(insts: Inst[], sshSessions: Array<{ ptyId: number; host: string }>): Inst[] {
+  return insts.map((i) => {
+    if (i.standalone) return i
+    const alive = sshSessions.some((x) => x.ptyId === i.sid)
+    if (alive) return i
+    const next = sshSessions[0]
+    return next ? { ...i, sid: next.ptyId, host: next.host } : { ...i, sid: null }
+  })
 }
 
 export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [], onClose }: {
@@ -268,7 +282,7 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
   const [jobs, setJobs] = useState<XferJob[]>([])
   const [ask, setAsk] = useState<AskState | null>(null)
   /* 多实例：每个实例一个传输目标（跟随 SSH 标签 或 仅SFTP直连）；路径随实例保存/恢复 */
-  const [insts, setInsts] = useState<Array<{ key: number; sid: number | null; host: string; standalone: boolean; localPath: string; remotePath: string }>>([])
+  const [insts, setInsts] = useState<Inst[]>([])
   const [instKey, setInstKey] = useState(-1)
   const [guide, setGuide] = useState(false)
   const instSeq = useRef(1)
@@ -284,19 +298,17 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
     })
   }, [propSshId, sshHost])
   useEffect(() => {
-    setInsts((cur) => cur.map((i) => {
-      if (i.standalone) return i
-      const alive = sshSessions.some((x) => x.ptyId === i.sid)
-      if (alive) return i
-      /* 跟随实例的目标失效：切到任一活动 SSH，否则保留等待 */
-      const next = sshSessions[0]
-      if (next) return { ...i, sid: next.ptyId, host: next.host }
-      return i
-    }))
+    setInsts((cur) => retargetInstances(cur, sshSessions))
   }, [sshSessions])
+  /* 换了连接，或连接关闭：远程的列表与选中项属于原来那条连接，清掉 */
+  useEffect(() => {
+    setRemoteEntries([]); setRemoteSel(new Set()); setRemoteAnchor(null); setRemoteErr(undefined)
+  }, [sshId])
   /* 队列分类 TAB（迅雷式）：传输中 / 已完成 / 失败 */
   const [qtab, setQtab] = useState<'active' | 'done' | 'fail'>('active')
   const [editor, setEditor] = useState<{ path: string; content: string } | null>(null)
+  /* 换了连接，或连接关闭：打开着的编辑器编辑的是原来那条连接上的文件，一并关闭 */
+  useEffect(() => { setEditor(null) }, [sshId])
   const jobsRef = useRef<XferJob[]>([])
   const setJobsBoth = (js: XferJob[]): void => { jobsRef.current = js; setJobs(js) }
 
@@ -616,7 +628,7 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
               selected={localSel} onPick={pickLocal} lastAnchor={localAnchor}
               onMkdir={localMkdir} onRename={localRename} onDelete={localDelete}
               headAction={(
-                <button className="sfx-xbtn mini" title="上传所选到远程" disabled={!localSel} onClick={doUpload}>
+                <button className="sfx-xbtn mini" title="上传所选到远程" disabled={localSel.size === 0} onClick={doUpload}>
                   <Upload size={10} /> 上传
                 </button>
               )}
@@ -628,13 +640,13 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
               selected={remoteSel} onPick={pickRemote} lastAnchor={remoteAnchor}
               onMkdir={remoteMkdir} onRename={remoteRename} onDelete={remoteDelete}
               headAction={(
-                <button className="sfx-xbtn mini" title="下载所选到本地" disabled={!remoteSel} onClick={doDownload}>
+                <button className="sfx-xbtn mini" title="下载所选到本地" disabled={remoteSel.size === 0} onClick={doDownload}>
                   <Download size={10} /> 下载
                 </button>
               )}
               extraOps={<>
-                <button className="sfx-op" disabled={!remoteSel} onClick={remoteEdit}><Pencil size={10} /> 编辑</button>
-                <button className="sfx-op" disabled={!remoteSel} onClick={remoteChmod}>chmod</button>
+                <button className="sfx-op" disabled={remoteSel.size === 0} onClick={remoteEdit}><Pencil size={10} /> 编辑</button>
+                <button className="sfx-op" disabled={remoteSel.size === 0} onClick={remoteChmod}>chmod</button>
               </>}
             />
           </div>

@@ -78,3 +78,13 @@ test('Telnet: a failed connection reports its reason and opens no tab', () => {
   const body = app.slice(at, at + 900)
   assert.match(body, /if \(r\.id < 0\) \{ void askInput\(setAsk, 'Telnet 连接失败：'/)
 })
+
+test('File transfer: the buttons that need selected files are disabled when nothing is selected', () => {
+  /* 选中的文件用集合表示，没有选中时是空集合；空集合在条件判断里算「有值」，所以要按集合里有多少项判断 */
+  const src = read('src/renderer/src/SftpPanel.tsx')
+  assert.equal(src.includes('disabled={!localSel}'), false, 'upload needs a selected local file')
+  assert.equal(src.includes('disabled={!remoteSel}'), false, 'download, edit and chmod need a selected remote file')
+  assert.equal(src.includes('disabled={!selected}'), false, 'rename and delete need a selected file')
+  assert.equal((src.match(/disabled=\{(?:selected|localSel|remoteSel)\.size === 0\}/g) || []).length, 6, 'six buttons check the number of selected files')
+  assert.match(src, /setInsts\(\(cur\) => retargetInstances\(cur, sshSessions\)\)/, 'the transfer targets follow the open SSH connections')
+})
