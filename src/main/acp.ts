@@ -234,7 +234,7 @@ function attachAgent(a: AcpAgent): void {
   }
 }
 
-function agentExit(a: AcpAgent, code: number): void {
+function agentExit(a: AcpAgent, code: number | null): void {
   if (a.exited) return
   a.exited = true
   for (const [, w] of a.pending) w.reject(new Error('agent exited'))
@@ -303,7 +303,7 @@ export async function acpStart(profile?: {
     const forkOpts: { serviceName: string; env?: Record<string, string> } = {
       serviceName: 'acp-agent-' + a.id
     }
-    if (Object.keys(envExtra).length) forkOpts.env = { ...process.env, ...envExtra }
+    if (Object.keys(envExtra).length) forkOpts.env = { ...process.env, ...envExtra } as Record<string, string>
     const up = utilityProcess.fork(desc.path!, desc.args ?? [], forkOpts)
     a.up = up
   } else {

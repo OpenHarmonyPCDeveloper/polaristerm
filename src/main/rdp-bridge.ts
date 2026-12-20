@@ -78,7 +78,7 @@ function ohosLoad(): RdpAddon | null {
 function load(): RdpAddon | null {
   if (loaded) return addon
   loaded = true
-  if (process.platform === 'ohos' || process.platform === 'openharmony') {
+  if ((process.platform as string) === 'ohos' || (process.platform as string) === 'openharmony') {   /* 'openharmony' 不在 Node 的 Platform 类型里 */
     addon = ohosLoad()
   } else {
     try {

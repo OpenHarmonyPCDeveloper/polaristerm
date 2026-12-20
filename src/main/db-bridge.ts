@@ -50,8 +50,8 @@ export interface DbSchemaResult {
 interface Conn {
   id: number
   driver: 'pg' | 'mysql'
-  mysql?: mysql.Connection
-  pg?: PgMod["Client"]
+  mysql?: InstanceType<MysqlMod['Connection']>   /* 两个驱动导出的是类本身，InstanceType 取它的实例类型 */
+  pg?: InstanceType<PgMod["Client"]>
   info: string
 }
 

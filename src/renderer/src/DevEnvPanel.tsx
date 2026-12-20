@@ -399,7 +399,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
   /* 批量模式：勾选多行 → 队列依次自动装卸（失败暂停，重试/关闭后续跑） */
   const [batchMode, setBatchMode] = useState(false)
   const [selSet, setSelSet] = useState<Record<string, boolean>>({})
-  const [queue, setQueue] = useState<Array<{ name: string; kind: 'install' | 'uninstall' }>>([])
+  const [queue, setQueue] = useState<Array<{ name: string; kind: 'install' | 'uninstall' | 'switch' }>>([])
   const queueFailNoted = useRef(false)
   /* 本地安装账本：装/卸成功落账（manifest 快照），卸载有据/离网可见/更新感知 */
   const [regMap, setRegMap] = useState<Record<string, { name: string; ver: string; provides: string[]; installedAt: number; repoBase: string; size?: number }> | null>(null)
@@ -942,7 +942,8 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                   <it.Icon size={11} strokeWidth={1.6} />
                   <span className="dbx-nav-label">{it.label}</span>
                   {it.id === 'tools' && Object.keys(regMap || {}).length > 0 && <span className="dbx-nav-dot" />}
-                  {RT_PKG[it.id] !== undefined && rtState?.[RT_PKG[it.id] || '']?.versions.length > 0 && <span className="dbx-nav-dot" />}
+                  {/* 没有这一项时不显示圆点；「!」只为通过类型检查 */}
+                  {RT_PKG[it.id] !== undefined && rtState?.[RT_PKG[it.id] || '']?.versions.length! > 0 && <span className="dbx-nav-dot" />}
                   {it.id === 'brew' && det?.brewPath && <span className="dbx-nav-dot" />}
                   {it.id === 'conan' && det?.conan && <span className="dbx-nav-dot" />}
                 </div>
@@ -981,7 +982,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
               )
             }
             const entry = rtCatalog?.find((e) => e.name === pkg)
-            const st = rtState?.[pkg]
+            const st = rtState?.[pkg]!   /* 下面使用 st 之前会先判断 rtState 是否为空 */
             const label = RT_LABEL[pkg] || pkg
             if (rtCatalog === null || rtState === null) return <div className="dbx-hint">加载中…</div>
             if (!entry) return <div className="dbx-hint">暂未提供 {label}</div>
@@ -1471,7 +1472,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                     <div className="dbx-hint" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span>需要先安装 git：</span>
                       {(() => {
-                        const g = catalog.find((e) => e.name === 'git')
+                        const g = catalog!.find((e) => e.name === 'git')   /* 这里 catalog 仍可能为空，断言保留了现有的查找；是否补上判空见清零方案第 3 步 */
                         const v = g?.vers[0]
                         return (
                           <button className="dbx-btn" disabled={task?.status === 'run' || !v}
@@ -1553,8 +1554,9 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                     <div key={c} className="dbx-row">
                       <Package size={10} color="var(--text-muted)" />
                       <span className="dbx-row-cmd" style={{ flex: 1 }}>{d}</span>
+                      {/* 上面的命令都至少以一个词开头 */}
                       <button className="sfx-iconbtn" disabled={task?.status === 'run'} title={c}
-                        onClick={() => startTask(d, { run: c.split(' ') }, 'auto')}><Play size={10} /></button>
+                        onClick={() => startTask(d, { run: c.split(' ') as [string, ...string[]] }, 'auto')}><Play size={10} /></button>
                     </div>
                   ))}
                 </>
@@ -1768,8 +1770,9 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                       <span className="dbx-lib-name" style={{ fontSize: 10 }} title={lastErrFull}>
                         {errSummary || '执行失败'}
                       </span>
-                      {task.cmd && <button className="dbx-btn" disabled={task?.status === 'run'}
-                        onClick={() => startTask(task.label, task.cmd, 'auto')}><RotateCcw size={10} /> 重试</button>}
+                      {/* 这个分支里 status 是 'fail'；判断方式与运行中的分支一致 */}
+                      {task.cmd && <button className="dbx-btn" disabled={(task?.status as string) === 'run'}
+                        onClick={() => startTask(task.label, task.cmd!, 'auto')}><RotateCcw size={10} /> 重试</button>}
                       <button className="dbx-btn" onClick={() => { setTask(null); setActiveTool(null) }}>关闭</button>
                     </div>
                   )

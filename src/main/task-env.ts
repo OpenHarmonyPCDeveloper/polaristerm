@@ -71,7 +71,7 @@ export function listAvailableImages(): Array<{ tag: string; size: number; source
   const hueHome = path.join(app.getPath('userData'), 'hue')
   const metaFile = path.join(hueHome, 'meta', 'images.json')
   try {
-    const images = JSON.parse(fs.readFileSync(metaFile, 'utf8'))
+    const images: Record<string, { tag: string; size: number; source: string }> = JSON.parse(fs.readFileSync(metaFile, 'utf8'))
     return Object.values(images).map((img: { tag: string; size: number; source: string }) => ({
       tag: img.tag, size: img.size || 0, source: img.source || 'unknown'
     }))

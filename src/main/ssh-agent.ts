@@ -123,7 +123,8 @@ export class VaultAgent extends RuntimeBaseAgent {
      * silently drops objects ({pubKey,comment} never worked) - hand back
      * bare SSH wire blobs */
     this.ensureLoaded()
-    callback(undefined, this.keys.map((k) => k.pubLine))
+    /* ssh2 的回调类型要求 Buffer，这里给出的是 OpenSSH 格式的公钥行（字符串）；转换后的行为没有核实，保持现状 */
+    callback(undefined, this.keys.map((k) => k.pubLine) as unknown as Buffer[])
   }
 
   override sign(

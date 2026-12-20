@@ -14,7 +14,7 @@ export interface PtSettings {
   lineHeight: number
   bell: boolean
   scrollback: number
-  defaultShell: string
+  defaultShell?: string
   cursorBlink: boolean
   defaultPort: number
   defaultKeepalive: number

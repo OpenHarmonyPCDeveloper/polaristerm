@@ -19,6 +19,7 @@ import {
   sessionsInit, sessionsList, sessSaveGroup, sessDeleteGroup,
   sessSaveProfile, sessDeleteProfile, sessGetSecret, sessMarkUsed
 } from './sessions'
+import type { SessionProfile } from './sessions'
 import { agentsInit, agentsList, agentsSave, agentsDelete } from './agents'
 import { pluginsInit, pluginsList, pluginsCommands, pluginsSetEnabled, pluginsExec, pluginsPanelRender, pluginsTabRender } from './plugins'
 import { keysList, keysGenerate, keysReadPub, keysDelete } from './keys'
@@ -50,7 +51,7 @@ import {
 } from './xfer'
 
 let mainWindow: BrowserWindow | null = null
-type AnySession = PtySession | SshSession | TelnetSession
+type AnySession = (PtySession & { kind?: undefined }) | SshSession | TelnetSession
 const sessions = new Map<number, AnySession>()
 
 function isSsh(s: AnySession): s is SshSession {
@@ -364,7 +365,7 @@ ipcMain.handle(
 /* M4-SSH-03 manual reconnect (after give-up) */
 ipcMain.handle('ssh:set-charset', (_e, id: number, cs: string) => {
   const s = sessions.get(id)
-  if (s && (cs === 'utf8' || cs === 'gbk')) s.charset = cs
+  if (s && (cs === 'utf8' || cs === 'gbk')) (s as SshSession).charset = cs
   return { ok: !!s }
 })
 ipcMain.handle('ssh:reconnect', async (_e, id: number) => {
@@ -813,7 +814,7 @@ function captureAndSave(): void {
   cdpShot
     .then((data) => {
       if (data) {
-        const out = shotPath.join(app.getPath('cache'), 'shot-' + Date.now() + '.png')
+        const out = shotPath.join(app.getPath('cache' as Parameters<typeof app.getPath>[0]), 'shot-' + Date.now() + '.png')   /* 'cache' 不在 getPath 的参数类型里 */
         shotFs.writeFileSync(out, Buffer.from(data, 'base64'))
         L('saved cdp ' + out)
         return null
@@ -823,7 +824,7 @@ function captureAndSave(): void {
     })
     .then((img) => {
       if (!img) return
-      const out = shotPath.join(app.getPath('cache'), 'shot-' + Date.now() + '.png')
+      const out = shotPath.join(app.getPath('cache' as Parameters<typeof app.getPath>[0]), 'shot-' + Date.now() + '.png')   /* 'cache' 不在 getPath 的参数类型里 */
       shotFs.writeFileSync(out, img.toPNG())
       L('saved page ' + out)
     })
@@ -949,7 +950,7 @@ ipcMain.handle('rdp:connect', (_e, o: { host: string; port: number; username?: s
   )
 })
 ipcMain.on('rdp:mouse', (_e, flags: number, x: number, y: number) => rdpSendMouse(flags, x, y))
-ipcMain.on('rdp:key', (_e, down: boolean, code: number) => rdpSendKey(!!down && down !== 0, Number(code)))
+ipcMain.on('rdp:key', (_e, down: boolean | number, code: number) => rdpSendKey(!!down && down !== 0, Number(code)))
 ipcMain.on('rdp:close', () => rdpClose())
 ipcMain.handle('vnc:disconnect', (_e, bridgeId: number) => { vncDisconnect(Number(bridgeId)); return 'ok' })
 ipcMain.handle('vnc:status', () => vncBridgeStatus())
@@ -1064,7 +1065,7 @@ ipcMain.handle('shot:probe', (_e, expr: string) => cdpEval(expr))
 function initShotService(): void {
   const L = (m: string) => ptyDebugLog('shot', m)
   try {
-    const dir = app.getPath('cache')
+    const dir = app.getPath('cache' as Parameters<typeof app.getPath>[0])   /* 'cache' 不在 getPath 的参数类型里 */
     L('dir=' + dir)
     // Dev channel: host writes /data/local/tmp/aiterm-cmd.json {"expr":"..."},
     // app evaluates it via CDP and writes the result back to aiterm-res.txt.
@@ -1331,7 +1332,7 @@ ipcMain.handle('sfx:upload-bytes', async (_e, sshId: number, remoteDir: string, 
   if (!buf.length) return { ok: false, error: 'empty file' }
   if (buf.length > 10 * 1024 * 1024) return { ok: false, error: '超过 10MB，请用 SSH 文件面板' }
   const safe = String(name || 'dropped').replace(/[\\/]/g, '_')
-  const dir = join(app.getPath('cache'), 'drops')
+  const dir = join(app.getPath('cache' as Parameters<typeof app.getPath>[0]), 'drops')   /* 'cache' 不在 getPath 的参数类型里 */
   try {
     noteFs.mkdirSync(dir, { recursive: true })
     const tmp = join(dir, safe)

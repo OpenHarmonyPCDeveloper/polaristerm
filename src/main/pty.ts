@@ -83,7 +83,7 @@ export function defaultShell(userShell?: string): { file: string; args: string[]
     const candidates = [userShell, `/usr/bin/${userShell}`, `/system/bin/${userShell}`]
     for (const c of candidates) { if (fs.existsSync(c)) return { file: c, args: ['-l'] } }
   }
-  switch (process.platform) {
+  switch (process.platform as string) {   // 'openharmony' 和 'ohos' 不在 Node 的 Platform 类型里
     case 'win32':
       return { file: 'powershell.exe', args: ['-NoLogo'] }
     case 'darwin':
@@ -120,7 +120,7 @@ export function createPty(opts: PtyCreateOptions): PtySession {
   }
   const shell = opts.shell
     ? { file: opts.shell, args: opts.args ?? [] }
-    : defaultShell((opts as Record<string, unknown>).userShell as string | undefined)
+    : defaultShell(opts.userShell)
   ptyDebugLog('spawn', `shell=${shell.file} args=${shell.args.join(' ')} cwd=${opts.cwd ?? '<inherit>'} platform=${process.platform}`)
   let pty: IPty
   try {

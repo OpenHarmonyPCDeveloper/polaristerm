@@ -68,7 +68,7 @@ function writeJson(f: string, v: unknown): void {
 }
 function shOf(cmd: string): { file: string; args: string[] } {
   if (process.platform === 'win32') return { file: process.env.ComSpec || 'cmd.exe', args: ['/c', cmd] }
-  if (process.platform === 'openharmony' || (process.platform as string) === 'ohos')
+  if ((process.platform as string) === 'openharmony' || (process.platform as string) === 'ohos')   /* 'openharmony' 不在 Node 的 Platform 类型里 */
     return { file: '/system/bin/sh', args: ['-c', cmd] }
   return { file: '/bin/sh', args: ['-c', cmd] }
 }
@@ -387,7 +387,7 @@ async function huePullGeneric(ref: string, evId: number): Promise<{ ok: boolean;
 
   const mr = await fetch(`${base}/manifest.json`, { redirect: 'follow' }).catch(() => null)
   if (!mr || !mr.ok) return { ok: false, err: `manifest HTTP ${mr ? mr.status : 'unreachable'}` }
-  const manifest = await mr.json().catch(() => null)
+  const manifest = await mr.json().catch(() => null) as { packages: Record<string, { category?: string; versions?: Record<string, { path: string; size?: number; sha256?: string; hue_meta?: { shell?: string; env?: string[] } }> }> } | null
   if (!manifest || !manifest.packages) return { ok: false, err: 'manifest parse' }
 
   const pkg = manifest.packages[name]
@@ -482,7 +482,7 @@ async function huePull(ref: string, evId: number): Promise<{ ok: boolean; err?: 
   if (ci > 0 && !rest.slice(ci).includes('/')) { name = rest.slice(0, ci); tag = rest.slice(ci + 1) }
   prog(evId, `pull ${name}:${tag} from ${registry}`)
   const token = await ociToken(registry, name)
-  const hdr = token ? { Authorization: 'Bearer ' + token } : {}
+  const hdr: Record<string, string> = token ? { Authorization: 'Bearer ' + token } : {}
   /* manifest（index → arm64 选择） */
   const ACC = 'application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json'
   let mr = await ociGet(registry, `/v2/${name}/manifests/${tag}`, ACC, token || undefined)
@@ -736,7 +736,7 @@ function hueRun(tag: string, cmd: string, opts: HueRunOpts): { ok: boolean; jobI
   setTimeout(() => hueRunGo(img, cmd, opts, evId, jobId), 120)
   return { ok: true, jobId, evId }
 }
-function hueRunGo(img: HueImageMeta, cmd: string, opts: HueRunOpts, evId: number, jobId: string): void {
+function hueRunGo(img: HueImageMeta, cmd: string, opts: HueRunOpts, evId: number, jobId: string): void | { ok: boolean; jobId: string; evId: number } {
   const jobDir = p('tmp', jobId)
   try {
     for (const d of ['home', 'workdir', 'out', 'tmp']) fs.mkdirSync(path.join(jobDir, d), { recursive: true })
@@ -749,7 +749,7 @@ function hueRunGo(img: HueImageMeta, cmd: string, opts: HueRunOpts, evId: number
   /* hue-init 包裹：ptrace 拦截器做路径翻译/overlay（proot 单阶段模式）。
    * LD_PRELOAD 垫片在 OHOS musl 下不生效，trace 模式下清掉避免误导。 */
   const traceBin = '/storage/Users/currentUser/.hue-bin/hue-init'
-  const useTrace = !!opts.trace && (process.platform === 'openharmony' || (process.platform as string) === 'ohos')
+  const useTrace = !!opts.trace && ((process.platform as string) === 'openharmony' || (process.platform as string) === 'ohos')   /* 'openharmony' 不在 Node 的 Platform 类型里 */
     && fs.existsSync(traceBin)
   let file: string, spArgs: string[]
   if (useTrace) {
@@ -1408,7 +1408,7 @@ export async function huePickTar(): Promise<{ ok: boolean; path?: string; err?: 
 }
 
 /** 系统文件选择器（Electron showOpenDialog）：file=true 选文件，false 选文件夹 */
-export async function huePickFile(pickDir: boolean, title?: string): Promise<{ ok: boolean; path?: string; err?: string }> {
+export async function huePickFile(pickDir: boolean, title?: string): Promise<{ ok: boolean; path?: string; err?: string; canceled?: boolean }> {
   try {
     const r = await dialog.showOpenDialog({
       title: title || (pickDir ? '选择文件夹' : '选择文件'),
@@ -1502,7 +1502,7 @@ export function hueInit(winGetter: () => BrowserWindow | null, home: string): vo
     ptyDebugLog('hue', 'init-failed: ' + String(e))
     return
   }
-  const regs: Array<[string, () => unknown]> = [
+  const regs: Array<[string, Parameters<typeof ipcMain.handle>[1]]> = [
     ['hue:info', () => ({ home: hueHome, images: Object.keys(imagesAll()).length, jobs: Object.values(jobsAll()).filter((j) => j.status === 'running').length, disk: dirSize(hueHome) })],
     ['hue:images', () => Object.values(imagesAll()).map((m) => ({ tag: m.tag, id: m.id, created: m.created, size: m.size, source: m.source, env: m.env, workdir: m.workdir, history: m.history,
       /* 镜像默认解释器（SHELL 指令值）——hueRun trace 依赖；曾漏传致渲染层恒 undefined */

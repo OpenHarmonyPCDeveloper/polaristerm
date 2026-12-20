@@ -197,7 +197,7 @@ function MenuBar({ onAction }: { onAction: (a: string) => void }): JSX.Element {
 /* ===== TabBar (32px) ===== */
 function TabBar({ tabs, activeId, onSelect, onClose, onNew, shells, onQuickConnect, sessOpen, onToggleSess, onRename, runner, runnerFailed }: {
   tabs: Tab[]; activeId: number; onSelect: (id: number) => void; onClose: (id: number) => void;
-  onNew: (shell?: string) => void; shells: string[]; onQuickConnect: (input: string) => void; sessOpen: boolean; onToggleSess: () => void; onRename?: (ptyId: number) => void
+  onNew: (shell?: string) => void; shells: string[]; onQuickConnect: (input: string) => void; sessOpen: boolean; onToggleSess: () => void; onRename: (ptyId: number) => void
   /* Runner 页签的圆点跟 Runner 的现状走（等任务、执行中、连不上……）；上一次运行没有通过而用户没在看这个页签时，页签上带一个标记 */
   runner?: RunnerSummary | null; runnerFailed?: boolean
 }): JSX.Element {

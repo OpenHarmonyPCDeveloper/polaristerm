@@ -59,7 +59,7 @@ function dvSend(event: string, payload: unknown): void {
 /** 执行壳：OHOS 用 /system/bin/sh；开发机 win32 用 cmd；其余 /bin/sh */
 function dvShell(cmd: string): { file: string; args: string[] } {
   if (process.platform === 'win32') return { file: process.env.ComSpec || 'cmd.exe', args: ['/c', cmd] }
-  if (process.platform === 'openharmony' || (process.platform as string) === 'ohos')
+  if ((process.platform as string) === 'openharmony' || (process.platform as string) === 'ohos')   /* 'openharmony' 不在 Node 的 Platform 类型里 */
     return { file: '/system/bin/sh', args: ['-c', cmd] }
   return { file: '/bin/sh', args: ['-c', cmd] }
 }
@@ -92,7 +92,7 @@ export function dvHome(userData: string): DvHomeInfo {
 }
 
 function isOhos(): boolean {
-  return process.platform === 'openharmony' || (process.platform as string) === 'ohos'
+  return (process.platform as string) === 'openharmony' || (process.platform as string) === 'ohos'   /* 'openharmony' 不在 Node 的 Platform 类型里 */
 }
 
 /** 路径准入：HOME 或 userData 根内（realpath 防符号链接逃逸，不存在时用 resolve 规范化） */
@@ -145,7 +145,7 @@ export function dvExec(command: string, opts: DvExecOptions, userData: string): 
 export function dvRun(file: string, args: string[], opts: DvExecOptions, userData: string): { ok: boolean; id?: number; err?: string } {
   if (!file || typeof file !== 'string') return { ok: false, err: 'bad-file' }
   const zsh = '/usr/bin/zsh'
-  if ((process.platform === 'openharmony' || (process.platform as string) === 'ohos') && fsExists(zsh)) {
+  if (((process.platform as string) === 'openharmony' || (process.platform as string) === 'ohos') && fsExists(zsh)) {   /* 'openharmony' 不在 Node 的 Platform 类型里 */
     return dvSpawnJob(zsh, ['-ic', 'exec "$0" "$@"', file, ...args.map(String)], opts, userData, `zsh→ ${file} ${args.join(' ')}`)
   }
   return dvSpawnJob(file, args.map(String), opts, userData, `${file} ${args.join(' ')}`)

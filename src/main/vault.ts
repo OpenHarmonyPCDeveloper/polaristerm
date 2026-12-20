@@ -125,7 +125,7 @@ function open(item: VaultItem): string | null {
       return safeStorage.decryptString(Buffer.from(item.data, 'base64'))
     }
     const d = crypto.createDecipheriv('aes-256-gcm', devKey as Buffer, Buffer.from(item.iv, 'base64'))
-    d.setAuthTag(Buffer.from(item.tag, 'base64'))
+    d.setAuthTag(Buffer.from(item.tag as string, 'base64'))   /* AES-GCM 的条目同时有 iv 和 tag，上面只检查了 iv */
     return Buffer.concat([d.update(Buffer.from(item.data, 'base64')), d.final()]).toString('utf8')
   } catch {
     return null

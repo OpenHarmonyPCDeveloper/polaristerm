@@ -82,7 +82,7 @@ class RemoteAccessService {
   init(): void {
     try {
       fs.mkdirSync(DIR(), { recursive: true })
-      this.config = { ...DEFAULT_CFG, ...readJson(CFG_FILE(), {}) } as RaConfig
+      this.config = { ...DEFAULT_CFG, ...readJson(CFG_FILE(), {}) as Partial<RaConfig> } as RaConfig
       this.keys = readJson(AUTH_FILE(), []) as RaKey[]
       L(`init enabled=${this.config.enabled} bind=${this.config.bind} keys=${this.keys.length}`)
       if (this.config.enabled) this.start()
@@ -326,7 +326,7 @@ class RemoteAccessService {
     })
   }
 
-  private onSession(session: import('ssh2').ServerSession, ip: string): void {
+  private onSession(session: import('ssh2').Session, ip: string): void {
     let keyName = 'unknown'
     // resolve key name from the most recent auth-ok for this ip
     const recent = this.keys.filter((k) => k.lastIP === ip).sort((a, b) => b.lastSeen - a.lastSeen)[0]
@@ -335,11 +335,11 @@ class RemoteAccessService {
     // L5: exec channel disabled (interactive shell only)
     session.on('exec', (_a, reject) => {
       this.audit('channel-reject', `exec from ${ip}`)
-      reject && reject('exec disabled')
+      reject && (reject as (reason?: string) => void)('exec disabled')   /* ssh2 的 reject 不带参数，这里传入的原因不会生效 */
     })
     session.on('sftp', (_a, reject) => {
       this.audit('channel-reject', `sftp from ${ip}`)
-      reject && reject('sftp disabled in R1')
+      reject && (reject as (reason?: string) => void)('sftp disabled in R1')   /* ssh2 的 reject 不带参数，这里传入的原因不会生效 */
     })
 
     let cols = 80
@@ -508,10 +508,10 @@ function hostKeyPem(): string {
   return pem
 }
 
-function reconstructPub(ctx: { key?: { algo?: string; data?: import('ssh2').BufferLike } }): string {
+function reconstructPub(ctx: { key?: { algo?: string; data?: Buffer } }): string {
   const k = ctx.key
   if (!k || !k.algo || !k.data) return ''
-  const b64 = Buffer.from(k.data as ArrayBuffer).toString('base64')
+  const b64 = Buffer.from(k.data as unknown as ArrayBuffer).toString('base64')   /* 数据是 Buffer，断言只为通过类型检查，表达式没有变 */
   return `${k.algo} ${b64}`
 }
 

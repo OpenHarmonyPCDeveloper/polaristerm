@@ -12,6 +12,9 @@ export interface TermHandle {
   search: SearchAddon
 }
 
+/* xterm 的 Terminal 类型没有公开 _core；调整大小时从这里读取单元格的尺寸 */
+type TerminalWithCore = Terminal & { _core: { _renderService: { dimensions: { actualCellWidth: number; actualCellHeight: number } } } }
+
 interface Props {
   ptyId: number
   active: boolean
@@ -156,7 +159,7 @@ export function writeWelcomeBanner(term: { cols: number; rows: number; write: (d
     '\u2588\u2588     \u2580\u2588\u2588\u2588\u2580 \u2588\u2588\u2584\u2584\u2584 \u2588\u2588\u2580\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2584\u2584\u2588\u2588\u2580   \u2588\u2588   \u2588\u2588\u2584\u2584\u2584 \u2588\u2588 \u2588\u2588 \u2588\u2588   \u2588\u2588',
   ]
   const cols = term.cols || 80
-  const writeInfoBlock = (ver: string, info?: { greet: string; user: string; host: string; date: string; uptime: string; cores: string; load: string; mem: string }): void => {
+  const writeInfoBlock = (ver: string, info?: { greet: string; user: string; host: string; date: string; uptime: string; cores: number; load: string; mem: string }): void => {
     if (cols >= 68) {
       const grad = ['38;5;75', '38;5;68', '38;5;62']
       LOGO.forEach((line, idx) => {
@@ -298,8 +301,8 @@ export default function TermView({ ptyId, active, searchOpen, onSearchClose, onW
         try {
           const r = host.getBoundingClientRect()
           if (r.width > 0 && r.height > 0) {
-            const needCols = Math.max(1, Math.floor(r.width / h!.term._core._renderService.dimensions.actualCellWidth))
-            const needRows = Math.max(1, Math.floor(r.height / h!.term._core._renderService.dimensions.actualCellHeight))
+            const needCols = Math.max(1, Math.floor(r.width / (h!.term as TerminalWithCore)._core._renderService.dimensions.actualCellWidth))
+            const needRows = Math.max(1, Math.floor(r.height / (h!.term as TerminalWithCore)._core._renderService.dimensions.actualCellHeight))
             if (needCols !== h!.term.cols || needRows !== h!.term.rows) {
               h!.fit.fit()
               sendResize()

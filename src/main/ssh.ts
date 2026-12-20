@@ -24,12 +24,18 @@ import { BaseAgent } from 'ssh2'
 /* minimal structural types for the zmodem.js offer/session surface we use */
 type ZmodemOffer = {
   get_details?: () => { name?: string }
-  on: (evt: string, fn: (arg?: unknown) => void) => void
+  on: {
+    (evt: 'input', fn: (buf: Uint8Array) => void): void
+    (evt: string, fn: (arg?: unknown) => void): void
+  }
   accept: () => void
 }
 type ZmodemSession = {
   type?: string
-  on: (evt: string, fn: (arg?: unknown) => void) => void
+  on: {
+    (evt: 'offer', fn: (xfer: ZmodemOffer) => void): void
+    (evt: string, fn: (arg?: unknown) => void): void
+  }
   start: () => Promise<unknown>
 }
 type ZmodemSendOffer = {
@@ -424,7 +430,7 @@ function ensureLoopbackServer(): Promise<number> {
         sshLog('[ssh] loopback listening port=' + loopbackPort)
         resolve(loopbackPort)
       })
-      loopbackServer.on('error', (err) => {
+      loopbackServer.on('error', (err: Error) => {
         sshLog('[ssh] loopback error ' + String(err))
         loopbackStarting = null
         reject(err)

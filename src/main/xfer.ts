@@ -61,9 +61,10 @@ export function localRoots(): Array<{ name: string; path: string }> {
   /* 用户 HOME 排首位：鸿蒙 / 根目录无权限，浏览从用户目录开始 */
   const home = dvHome(app.getPath('userData')).home
   const roots: Array<{ name: string; path: string }> = [{ name: '用户目录', path: home }]
+  /* 'cache' 不在 getPath 的参数类型里 */
   for (const r of [
     { name: '数据目录', path: app.getPath('userData') },
-    { name: '缓存', path: app.getPath('cache') },
+    { name: '缓存', path: app.getPath('cache' as Parameters<typeof app.getPath>[0]) },
     { name: '临时', path: os.tmpdir() }
   ]) {
     if (r.path !== home) roots.push(r)
@@ -257,7 +258,7 @@ export interface XferJob {
 interface JobInternals {
   job: XferJob
   abort: () => void
-  resumeFn?: () => Promise<void>
+  resumeFn?: () => Promise<unknown>
 }
 
 const jobs = new Map<number, JobInternals>()
@@ -269,7 +270,7 @@ function emit(force = false): void {
   const now = Date.now()
   if (!force && now - lastEmit < 250) return
   lastEmit = now
-  if (sink) jobs.forEach((x) => sink(x.job))
+  if (sink) jobs.forEach((x) => sink!(x.job))
 }
 
 export function xferSetSink(fn: (j: XferJob) => void): void {
