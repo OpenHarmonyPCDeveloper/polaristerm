@@ -5,8 +5,8 @@
     "deviceTypes": [
       "2in1"
     ],
-    // 权限对齐原 ai-worker-app (其 debug profile allowed-acls 实测全量放行, 见
-    // default_ai-worker-app_*.p7b)。Electron 模板基础权限 + 原 app 的 ACL/内核权限。
+    // 本模块申请的权限：Electron 模板的基础权限，加上应用运行所需的 ACL 与内核权限。
+    // ACL 与内核权限由签名 Profile 的允许清单（allowed-acls）决定；调试签名的 Profile 实测全部放行。
     "requestPermissions": [
       { "name": "ohos.permission.INTERNET" },
       { "name": "ohos.permission.GET_NETWORK_INFO" },
@@ -23,7 +23,7 @@
       { "name": "ohos.permission.kernel.DEBUGGER" },
 
 
-      // ---- 原 ai-worker-app 迁移的 ACL/内核权限 (debug 签名已验证放行) ----
+      // ---- 应用运行所需的 ACL 与内核权限 (调试签名下已验证放行) ----
       { "name": "ohos.permission.READ_WRITE_USER_FILE" },
       { "name": "ohos.permission.ALLOW_EXTERNAL_NATIVE_CODE" },
       { "name": "ohos.permission.kernel.LOAD_INDEPENDENT_LIBRARY" },

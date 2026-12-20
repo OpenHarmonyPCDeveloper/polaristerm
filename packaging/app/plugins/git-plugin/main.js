@@ -15,7 +15,7 @@ function openPanel(aiterm) {
 
 async function cmdInitDemo(aiterm) {
   await aiterm.git.init(REPO)
-  await aiterm.git.writeFile(REPO, 'README.md', '# demo repo\n\nai-terminal git-plugin 演示仓库\n')
+  await aiterm.git.writeFile(REPO, 'README.md', '# demo repo\n\npolaristerm git-plugin 演示仓库\n')
   aiterm.ui.toast('Git：演示仓库已初始化')
   return await collect(REPO)
 }
