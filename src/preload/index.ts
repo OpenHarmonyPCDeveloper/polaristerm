@@ -46,8 +46,8 @@ const api = {
     jump?: { host: string; port: number; username: string; password: string }
   }): Promise<{ id: number; shell: string }> => ipcRenderer.invoke('ssh:create', opts),
   netScanCancel: (scanId: string): Promise<{ ok: boolean }> => ipcRenderer.invoke('net:scan-cancel', scanId),
-  netScan: (host: string, startPort: number, endPort: number): Promise<{ ok: boolean; results?: unknown[]; error?: string }> =>
-    ipcRenderer.invoke('net:scan', host, startPort, endPort),
+  netScan: (host: string, startPort: number, endPort: number, scanId?: string): Promise<{ ok: boolean; results?: unknown[]; error?: string }> =>
+    ipcRenderer.invoke('net:scan', host, startPort, endPort, scanId),
   netPing: (host: string, port: number, count: number): Promise<{ ok: boolean; results?: unknown[]; error?: string }> =>
     ipcRenderer.invoke('net:ping', host, port, count),
   netDns: (host: string): Promise<{ ok: boolean; hostname?: string; addresses?: string[]; error?: string }> =>

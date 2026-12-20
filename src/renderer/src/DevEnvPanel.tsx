@@ -604,18 +604,19 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
   const saveEnv = (): void => {
     if (!envModel || !det) return
     /* PATH 保存时自动去重（保持顺序、$PATH 尾部保留且仅一次）——无感兜底手动编辑引入的重复 */
+    let model = envModel
     if (envModel.vars.PATH && !envModel.vars.PATH.locked) {
       const segs = envModel.vars.PATH.value.split(':')
       const keep: string[] = []
       for (const s of segs) if (s === '$PATH' ? !keep.includes('$PATH') : (s && !keep.includes(s))) keep.push(s)
       const nv = keep.join(':')
       if (nv !== envModel.vars.PATH.value) {
-        envModel = { ...envModel, vars: { ...envModel.vars, PATH: { ...envModel.vars.PATH, value: nv, modified: true } } }
+        model = { ...envModel, vars: { ...envModel.vars, PATH: { ...envModel.vars.PATH, value: nv, modified: true } } }
         say(`PATH 已自动去重（去除 ${segs.length - keep.length} 段）`)
       }
     }
-    const newVars = envModel.order.filter((n) => envModel.vars[n].modified)
-    const text = envSerialize(envModel, newVars)
+    const newVars = model.order.filter((n) => model.vars[n].modified)
+    const text = envSerialize(model, newVars)
     void window.terminal.devenvFsWrite(det.home + '/' + envFile, text, 3).then((r) => {
       if (r.ok) { setEnvDirty(0); say('✓ 已保存 ' + envFile + '（自动备份 ×3）') }
       else say('✗ 保存失败：' + (r.err || ''))

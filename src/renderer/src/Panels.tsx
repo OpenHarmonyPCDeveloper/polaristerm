@@ -324,6 +324,9 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
 }
 
 /* ===== 网络工具面板 ===== */
+/* 各个标签在结果第一行里的叫法 */
+const NETWORK_TAB_NAMES = { ping: 'TCP Ping', scan: '端口扫描', dns: 'DNS 解析', sweep: '网段扫描' } as const
+
 export function NetworkPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [tab, setTab] = useState<'scan' | 'ping' | 'dns' | 'sweep'>('ping')
   const [host, setHost] = useState('')
@@ -345,7 +348,7 @@ export function NetworkPanel({ onClose }: { onClose: () => void }): JSX.Element 
     setRunning(true)
     setProgress('')
     scanIdRef.current = `scan-${Date.now()}`
-    setResults([`正在 ${tab === 'ping' ? 'TCP Ping' : tab === 'scan' ? '端口扫描' : tab === 'DNS 解析'} ${host}…`])
+    setResults([`正在 ${NETWORK_TAB_NAMES[tab]} ${host}…`])
     try {
       if (tab === 'ping') {
         const r = await window.terminal.netPing(host, 80, 4)

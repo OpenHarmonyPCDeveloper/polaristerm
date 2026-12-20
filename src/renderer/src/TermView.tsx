@@ -192,7 +192,7 @@ export function writeWelcomeBanner(term: { cols: number; rows: number; write: (d
   })
 }
 
-export default function TermView({ ptyId, active, searchOpen, onSearchClose, onWrite, fontSize = 13, lineHeight = 1.25, cursorBlink = true, scrollback = 5000, theme = 'dark', termFont = 'JetBrains Mono', accent = 'graphite', onExit, register, paneTitle, sessions, onSwitchSession }: Props): JSX.Element {
+export default function TermView({ ptyId, active, searchOpen, onSearchClose, onWrite, fontSize = 13, lineHeight = 1.25, cursorBlink = true, scrollback = 5000, theme = 'dark', termFont = 'JetBrains Mono', accent = 'graphite', onExit, register, paneTitle, sessions, onSwitchSession, onRenameSession }: Props): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const handleRef = useRef<TermHandle | null>(null)
   const [query, setQuery] = useState('')
