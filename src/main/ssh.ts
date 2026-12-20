@@ -166,6 +166,12 @@ let loopbackServer: import('ssh2').Server | null = null
 let loopbackPort = 0
 let loopbackStarting: Promise<number> | null = null
 
+/* 回环测试服务的 SFTP 回复用的状态码（SSH_FXP_STATUS）。ssh2 没有导出这组常量，它的 status() 只接受数字 */
+const SFTP_OK = 0
+const SFTP_EOF = 1
+const SFTP_NO_SUCH_FILE = 2
+const SFTP_FAILURE = 4
+
 /* persisted host key: known_hosts (T22) needs a fingerprint that is stable
    across app restarts; a throwaway key would look like a rotation */
 function loopbackHostKeyPem(): string {
@@ -259,10 +265,11 @@ function ensureLoopbackServer(): Promise<number> {
               /* open file handles: handle-string -> { fd, path } */
               const fileHandles = new Map<string, number>()
               let hSeq = 0
-              const attrsOf = (p: string, st: fs.Stats) => ({
-                mode: st.mode & 0o7777,
-                uid: 0,
-                gid: 0,
+              /* 属性里的 mode 带文件类型位（客户端靠它区分目录和文件） */
+              const attrsOf = (st: fs.Stats) => ({
+                mode: st.mode,
+                uid: st.uid,
+                gid: st.gid,
                 size: st.size,
                 atime: Math.floor(st.atimeMs / 1000),
                 mtime: Math.floor(st.mtimeMs / 1000)
@@ -275,74 +282,71 @@ function ensureLoopbackServer(): Promise<number> {
                   respond.handle(reqid, Buffer.from('d1'))
                 } catch (err) {
                   sshLog('[ssh] srv OPENDIR failed ' + String(err))
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('READDIR', (reqid: number) => {
                 if (dirEntries.length === 0) {
-                  respond.status(reqid, 'EOF')
+                  respond.status(reqid, SFTP_EOF)
                   return
                 }
-                const list = dirEntries.map((e) => {
-                  let mode = 0o100644
-                  let size = 1
+                const list: import('ssh2').FileEntry[] = dirEntries.map((e) => {
+                  const attrs = { mode: 0o100644, uid: 0, gid: 0, size: 1, atime: 0, mtime: 0 }
                   try {
-                    const st = fs.statSync(dirPath + '/' + e.filename)
-                    mode = st.mode & 0o7777
-                    size = st.size
+                    Object.assign(attrs, attrsOf(fs.statSync(dirPath + '/' + e.filename)))
                   } catch {
-                    /* keep defaults */
+                    /* 取不到属性的条目按普通文件列出 */
                   }
-                  return { filename: e.filename, longname: e.filename, attrs: { mode, size } }
+                  return { filename: e.filename, longname: e.filename, attrs }
                 })
                 dirEntries = []
-                respond.files(reqid, list as never)
+                respond.name(reqid, list)
               })
               respond.on('STAT', (reqid: number, path: string) => {
                 try {
-                  respond.attrs(reqid, attrsOf(path, fs.statSync(path)) as never)
+                  respond.attrs(reqid, attrsOf(fs.statSync(path)))
                 } catch {
-                  respond.status(reqid, 'NO_SUCH_FILE')
+                  respond.status(reqid, SFTP_NO_SUCH_FILE)
                 }
               })
               respond.on('MKDIR', (reqid: number, path: string) => {
                 try {
                   fs.mkdirSync(path)
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('RMDIR', (reqid: number, path: string) => {
                 try {
                   fs.rmdirSync(path)
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('REMOVE', (reqid: number, path: string) => {
                 try {
                   fs.rmSync(path, { force: true })
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('RENAME', (reqid: number, oldPath: string, newPath: string) => {
                 try {
                   fs.renameSync(oldPath, newPath)
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('SETSTAT', (reqid: number, path: string, attrs: { mode?: number }) => {
                 try {
                   if (typeof attrs?.mode === 'number') fs.chmodSync(path, attrs.mode & 0o7777)
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('OPEN', (reqid: number, filename: string, pflags: number) => {
@@ -363,35 +367,35 @@ function ensureLoopbackServer(): Promise<number> {
                   respond.handle(reqid, Buffer.from(h))
                 } catch (err) {
                   sshLog('[ssh] srv OPEN failed ' + String(err))
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('READ', (reqid: number, handle: Buffer, offset: number, len: number) => {
                 const fd = fileHandles.get(handle.toString())
                 if (fd === undefined) {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                   return
                 }
                 try {
                   const buf = Buffer.alloc(len)
                   const n = fs.readSync(fd, buf, 0, len, offset)
-                  if (n === 0) respond.status(reqid, 'EOF')
+                  if (n === 0) respond.status(reqid, SFTP_EOF)
                   else respond.data(reqid, buf.subarray(0, n))
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('WRITE', (reqid: number, handle: Buffer, offset: number, data: Buffer) => {
                 const fd = fileHandles.get(handle.toString())
                 if (fd === undefined) {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                   return
                 }
                 try {
                   fs.writeSync(fd, data, 0, data.length, offset)
-                  respond.status(reqid, 'OK')
+                  respond.status(reqid, SFTP_OK)
                 } catch {
-                  respond.status(reqid, 'FAILURE')
+                  respond.status(reqid, SFTP_FAILURE)
                 }
               })
               respond.on('CLOSE', (reqid: number, handle: Buffer) => {
@@ -405,7 +409,7 @@ function ensureLoopbackServer(): Promise<number> {
                     /* already closed */
                   }
                 }
-                respond.status(reqid, 'OK')
+                respond.status(reqid, SFTP_OK)
               })
             })
             session.on('pty', (accept) => accept())
