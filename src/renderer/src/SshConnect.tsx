@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import { X, Lock, User, Globe, KeyRound, Loader2 } from 'lucide-react'
+import { canConnectSsh } from './sshAttempt'
 
 /* ===== SSH URL 解析 ===== */
 export interface SshTarget {
@@ -75,7 +76,7 @@ export function SshDialog({ target, onConnect, onCancel, connecting, error }: Ss
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && password) onConnect(password, keyName || undefined) }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !connecting && canConnectSsh(password, keyName)) onConnect(password, keyName || undefined) }}
             placeholder="输入密码…"
             autoFocus
             className={`dlg-input${error ? ' err' : ''}`}
@@ -95,6 +96,7 @@ export function SshDialog({ target, onConnect, onCancel, connecting, error }: Ss
             <input
               value={keyName}
               onChange={(e) => setKeyName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && !connecting && canConnectSsh(password, keyName)) onConnect(password, keyName || undefined) }}
               placeholder="密钥名称（可选，留空用密码）"
               className="dlg-input"
               style={{ marginTop: 6 }}
@@ -117,7 +119,7 @@ export function SshDialog({ target, onConnect, onCancel, connecting, error }: Ss
           <button
             className="dlg-btn primary"
             onClick={() => onConnect(password, keyName || undefined)}
-            disabled={!password || connecting}
+            disabled={!canConnectSsh(password, keyName) || connecting}
             style={connecting ? { opacity: 0.7 } : undefined}
           >
             {connecting ? <Loader2 size={12} className="animate-spin" /> : <Lock size={12} />}

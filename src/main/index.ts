@@ -317,6 +317,8 @@ ipcMain.handle(
       port: number
       username: string
       password: string
+      keyName?: string
+      keyPassphrase?: string
       cols: number
       rows: number
       keepaliveInterval?: number
@@ -329,6 +331,8 @@ ipcMain.handle(
         port: opts.port,
         username: opts.username,
         password: opts.password,
+        keyName: opts.keyName,
+        keyPassphrase: opts.keyPassphrase,
         cols: opts.cols,
         rows: opts.rows,
         keepaliveInterval: opts.keepaliveInterval ?? 15000,

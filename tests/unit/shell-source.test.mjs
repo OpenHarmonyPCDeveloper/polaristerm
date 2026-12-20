@@ -34,3 +34,30 @@ test('ACP permission request: the backdrop has no click handler, so an answer co
   assert.equal(/onClick/.test(overlay[0]), false, 'clicking the backdrop must not answer the request')
   assert.equal(panels.includes('permReq.options[0]'), false, 'no code answers with the first option on the user\'s behalf')
 })
+
+test('SSH password dialog: a key name alone is enough to connect, with the button and with Enter', () => {
+  const dialog = read('src/renderer/src/SshConnect.tsx')
+  assert.equal(dialog.includes('!password || connecting'), false, 'a key name alone no longer leaves the button disabled')
+  assert.equal((dialog.match(/canConnectSsh\(password, keyName\)/g) || []).length, 3, 'the button and both Enter handlers use the same condition')
+})
+
+test('ssh:create in the main process hands the key name and its passphrase to the connect function', () => {
+  const src = read('src/main/index.ts')
+  const at = src.indexOf("'ssh:create'")
+  assert.ok(at >= 0, 'index.ts handles ssh:create')
+  const call = /connectSsh\(\{[\s\S]*?\n      \}\)/.exec(src.slice(at, at + 2000))
+  assert.ok(call, 'the handler calls connectSsh')
+  assert.match(call[0], /keyName:\s*opts\.keyName/)
+  assert.match(call[0], /keyPassphrase:\s*opts\.keyPassphrase/)
+})
+
+test('A key login without a password does not hand an empty password to the SSH library', () => {
+  /* 连接库先试密码再试密钥：空密码会让服务器多记一次失败的登录 */
+  const src = read('src/main/ssh.ts')
+  /* 目标主机的连接配置是多行写的那一个（跳板机的连接写在单独一行里） */
+  const connect = /\.connect\(\{\s+host,\s+port,\s+sock,/.exec(src)
+  assert.ok(connect, 'ssh.ts calls connect for the target host')
+  const config = src.slice(connect.index, connect.index + 1500)
+  assert.equal(/\n\s+password,\r?\n/.test(config), false, 'the password is no longer passed unconditionally')
+  assert.match(config, /\.\.\.\(opts\.keyName && !password \? \{\} : \{ password \}\),/)
+})

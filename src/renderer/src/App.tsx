@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import TermView, { writeWelcomeBanner, disposeTerm, type TermHandle } from './TermView'
 import { parseSshUrl, SshDialog, type SshTarget } from './SshConnect'
+import { requestSsh, SshAttemptWithdrawn } from './sshAttempt'
 import SftpPanel from './SftpPanel'
 import FtpPanel from './FtpPanel'
 import { PanelRouter, type PanelId } from './Panels'
@@ -526,16 +527,16 @@ export default function App(): JSX.Element {
     closeTab(id)
   }, [tabs, settings.closeConfirm, closeTab, runnerSummary])
 
-  /* SSH 连接（泛化：快速连接/档案直连共用） */
-  const connectSsh = useCallback(async (target: SshTarget, password: string, keyName?: string, keepalive?: number, jump?: { host: string; port: number; username: string; password: string }, name?: string): Promise<void> => {
-    setSshConnecting(true); setSshError(undefined)
+  /* SSH 连接（泛化：快速连接/档案直连共用）。live() 返回 false 说明这次连接已经被取消：连接建立起来后立即关闭，不开标签（见 sshAttempt.ts） */
+  const connectSsh = useCallback(async (target: SshTarget, password: string, keyName?: string, keepalive?: number, jump?: { host: string; port: number; username: string; password: string }, name?: string, live: () => boolean = () => true): Promise<void> => {
+    setSshError(undefined)
     try {
-      const r = await window.terminal.sshCreate({
+      const r = await requestSsh(window.terminal, {
         host: target.host, port: target.port, username: target.username,
         password, keyName, cols: 80, rows: 24,
         keepaliveInterval: (keepalive ?? settings.defaultKeepalive) > 0 ? (keepalive ?? settings.defaultKeepalive) * 1000 : undefined,
         jump,
-      })
+      }, live)
       sshCreds.current.set(r.id, { username: target.username, password, port: target.port })
       /* 空窗格等待中 → 填入该窗格（多 SSH 拆分场景）；否则开新标签 */
       const pend = pendingSplitPane.current
@@ -558,10 +559,10 @@ export default function App(): JSX.Element {
       setSshTarget(null)
       return
     } catch (e) {
+      /* 被取消的连接不是错误：密码框已经关了 */
+      if (e instanceof SshAttemptWithdrawn) return
       setSshError((e as Error).message || '连接失败')
       throw e
-    } finally {
-      setSshConnecting(false)
     }
   }, [settings.defaultKeepalive])
 
@@ -629,9 +630,17 @@ export default function App(): JSX.Element {
   }, [settings.defaultPort, connectTelnetHost, connectVnc, openRdpTab, connectSerialHost])
 
   const [sshTargetName, setSshTargetName] = useState<string | undefined>(undefined)
+  /* 密码框里每一次点「连接」的序号：取消或再点一次都会使上一次的序号作废 */
+  const sshAttemptSeq = useRef(0)
   const handleSshConnect = useCallback(async (password: string, keyName?: string): Promise<void> => {
     if (!sshTarget) return
-    try { await connectSsh(sshTarget, password, keyName, undefined, undefined, sshTargetName) } catch { /* 错误已入 state */ }
+    const seq = ++sshAttemptSeq.current
+    setSshConnecting(true)
+    try {
+      await connectSsh(sshTarget, password, keyName, undefined, undefined, sshTargetName, () => sshAttemptSeq.current === seq)
+    } catch { /* 错误已入 state */ } finally {
+      if (sshAttemptSeq.current === seq) setSshConnecting(false)
+    }
   }, [sshTarget, connectSsh, sshTargetName])
 
   /* 档案直连：vault 有密则免密，否则弹密码框；跳板档案凭证从 vault 复用；7 协议分发 */
@@ -668,6 +677,7 @@ export default function App(): JSX.Element {
           }
         } catch { /* 跳板解析失败按直连 */ }
       }
+      let failed = false
       if (secret) {
         window.terminal.sessMarkUsed(p.id)
         try {
@@ -675,11 +685,12 @@ export default function App(): JSX.Element {
           if (p.proto === 'sftp') setActivePanel('sftp')
           setSessRev((n) => n + 1)
           return
-        } catch { /* 连接失败落入密码框 */ }
+        } catch { /* 连接失败落入密码框 */ failed = true }
       }
       setSshTarget({ host: p.host, port: p.port, username: p.username })
       setSshTargetName(p.name)
-      setSshError(undefined)
+      /* 连接失败时留下失败原因，密码框里显示它 */
+      if (!failed) setSshError(undefined)
     })()
   }, [connectSsh])
 
@@ -1504,7 +1515,7 @@ export default function App(): JSX.Element {
       )}
       {sshTarget && (
         <SshDialog target={sshTarget} onConnect={handleSshConnect}
-          onCancel={() => setSshTarget(null)} connecting={sshConnecting} error={sshError} />
+          onCancel={() => { sshAttemptSeq.current += 1; setSshConnecting(false); setSshTarget(null) }} connecting={sshConnecting} error={sshError} />
       )}
       {ask && (
         <AskDialog ask={ask} onDone={(v) => { ask.resolve(v); setAsk(null) }} />

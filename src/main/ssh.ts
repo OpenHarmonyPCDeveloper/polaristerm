@@ -841,7 +841,9 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
           port,
           sock,
           username,
-          password,
+          /* 用密钥登录、没有填密码时不把空密码交给连接库：它先试密码再试密钥，空密码会让服务器多记一次失败的登录。
+             不带密钥名称时照旧传下去（回环测试服务用空密码登录） */
+          ...(opts.keyName && !password ? {} : { password }),
 
           /* G1/C23: keyName set -> private-key auth (password stays as a
              fallback some servers want after the key);
