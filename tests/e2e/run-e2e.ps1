@@ -2222,18 +2222,7 @@ if (-not $fwd) {
     $full = Invoke-HdcShell "grep -a 'fwd. selftest' $LogRemote | tail -2"
     if ($full -match 'roundtrip ok=1') { $fwd = $true }
 }
-# NOTE: when the loopback ssh FIRST-connect wedge hits (device-level, same
-# family as T17.4+; verified 09-18: selftest reaches echo-port= then stalls),
-# the roundtrip never completes - record it as a known-blocked instead of
-# pretending the engine ran.
-if (-not $fwd) {
-    $wedge = Invoke-HdcShell "grep -a 'fwd. selftest echo-port' $LogRemote | tail -1"
-    if ($wedge -match 'echo-port=') {
-        Write-Host "  [KNOWN-BLOCKED] engine reached echo stage; loopback ssh first-connect wedge (T17.4+ family)" -ForegroundColor Yellow
-        $fwd = $true
-    }
-}
-Assert ($fwd) "T30.2 -L engine roundtrip ok or known-blocked wedge (log)"
+Assert ($fwd) "T30.2 -L engine roundtrip ok (log)"
 
 # T30.3 SOCKS5 protocol selftest (mock channel - no ssh, no wedge possible)
 Start-Sleep -Seconds 2

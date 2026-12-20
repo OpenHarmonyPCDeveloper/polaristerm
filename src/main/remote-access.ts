@@ -307,13 +307,15 @@ class RemoteAccessService {
     client.on('ready', () => {
       this.audit('client-ready', `ip=${ip}`)
       // L5: tunnels are the botnet vector — rejected outright in R1
-      client.on('direct-tcpip', (_a, reject) => {
+      // ssh2 reports a direct-tcpip channel as a `tcpip` event and a global
+      // request such as tcpip-forward as a `request` event (third argument)
+      client.on('tcpip', (_accept, reject) => {
         this.audit('channel-reject', `direct-tcpip from ${ip}`)
-        reject && reject('tunnels disabled')
+        reject && reject()
       })
-      client.on('tcpip-forward', (_a, reject) => {
-        this.audit('channel-reject', `tcpip-forward from ${ip}`)
-        reject && reject('tunnels disabled')
+      client.on('request', (_accept, reject, name) => {
+        if (name === 'tcpip-forward') this.audit('channel-reject', `tcpip-forward from ${ip}`)
+        reject && reject()
       })
       client.on('session', (accept) => this.onSession(accept(), ip))
     })

@@ -40,7 +40,26 @@ export async function check(mod) {
       if (!opened) await pause(100)
     }
     stream.end()
-    return { opened, terminals: globalThis.__ohpcdHostTest.ptys || [] }
+    /* 隧道：直连通道（direct-tcpip）与转发请求（tcpip-forward）都要被拒绝，并各写一行审计记录 */
+    const attempt = (start) => new Promise((resolve) => {
+      const timer = setTimeout(() => resolve('no answer'), 5000)
+      start((err) => {
+        clearTimeout(timer)
+        resolve(err ? 'refused' : 'accepted')
+      })
+    })
+    const auditFrom = remoteAccess.readAuditTail(200).length
+    const channel = await attempt((cb) => client.forwardOut('127.0.0.1', 0, '127.0.0.1', 9, cb))
+    const forwardIn = await attempt((cb) => client.forwardIn('127.0.0.1', 0, cb))
+    let rejects = []
+    for (let i = 0; i < 30 && rejects.length < 2; i++) {
+      rejects = remoteAccess.readAuditTail(200).slice(auditFrom).filter((line) => line.includes('channel-reject'))
+      if (rejects.length < 2) await pause(100)
+    }
+    return {
+      opened, terminals: globalThis.__ohpcdHostTest.ptys || [],
+      channel, forwardIn, rejects: rejects.map((line) => line.slice(line.indexOf('channel-reject')))
+    }
   } catch (e) {
     /* 连不上时把服务端的审计记录一起带回去（登录失败的原因写在那里） */
     return { error: String((e && e.message) || e), audit: remoteAccess.readAuditTail(20) }

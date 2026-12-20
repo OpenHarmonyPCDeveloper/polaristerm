@@ -12,3 +12,11 @@ test('客户端的终端是 120 列 40 行：服务端开出的终端也是 120 
   assert.match(r.opened, /120x40 shell=/)
   assert.deepEqual(r.terminals, [{ cols: 120, rows: 40 }])
 })
+
+test('隧道进不来：直连通道与转发请求都被拒绝，审计记录里各有一行', () => {
+  const r = result()
+  assert.equal(r.error, undefined)
+  assert.equal(r.channel, 'refused')
+  assert.equal(r.forwardIn, 'refused')
+  assert.deepEqual(r.rejects, ['channel-reject direct-tcpip from 127.0.0.1', 'channel-reject tcpip-forward from 127.0.0.1'])
+})

@@ -222,8 +222,9 @@ function ensureLoopbackServer(): Promise<number> {
         })
         client.on('ready', () => {
           /* direct-tcpip (local -L forwarding target): pipe the channel to
-             the requested local destination (M5 port-forward E2E loop) */
-          client.on('direct-tcpip', (accept: () => import('ssh2').ServerChannel, _reject: (reason?: string) => void, info: { destIP: string; destPort: number; srcIP?: string; srcPort?: number }) => {
+             the requested local destination (M5 port-forward E2E loop).
+             ssh2 reports this channel as a `tcpip` event */
+          client.on('tcpip', (accept, _reject, info) => {
             sshLog('[ssh] srv direct-tcpip dest=' + info.destIP + ':' + info.destPort)
             const chan = accept()
             const dest = net.connect(info.destPort, info.destIP, () => {
@@ -243,14 +244,74 @@ function ensureLoopbackServer(): Promise<number> {
             })
           })
           /* tcpip-forward (-R): server-side listener; each inbound connection
-             is delivered to the client as a forwarded-tcpip channel */
-          client.on('tcpip-forward', (acceptFwd: () => net.Server, _reject: (r?: string) => void, info: { addr: string; port: number }) => {
-            sshLog('[ssh] srv tcpip-forward addr=' + info.addr + ' port=' + info.port)
-            try {
-              acceptFwd()
-            } catch (err) {
-              sshLog('[ssh] srv tcpip-forward failed ' + String(err))
+             is delivered to the client as a forwarded-tcpip channel. ssh2
+             reports global requests as `request` events (the request name is
+             the third argument). The listener is keyed by the address and
+             port the client asked for, which is also what it matches inbound
+             connections by. It closes when the client cancels the request,
+             asks again for the same port, or disconnects */
+          const remoteListeners = new Map<string, net.Server>()
+          const closeRemote = (key: string): boolean => {
+            const listener = remoteListeners.get(key)
+            if (!listener) return false
+            remoteListeners.delete(key)
+            try { listener.close() } catch { /* noop */ }
+            return true
+          }
+          client.on('request', (accept, reject, name, info) => {
+            const key = info.bindAddr + ':' + info.bindPort
+            if (name === 'cancel-tcpip-forward') {
+              sshLog('[ssh] srv tcpip-forward-cancel addr=' + info.bindAddr + ' port=' + info.bindPort)
+              if (closeRemote(key)) accept && accept()
+              else reject && reject()
+              return
             }
+            if (name !== 'tcpip-forward') {
+              reject && reject()
+              return
+            }
+            closeRemote(key)
+            let settled = false
+            const server = net.createServer((sock) => {
+              client.forwardOut(info.bindAddr, info.bindPort, sock.remoteAddress || '127.0.0.1', sock.remotePort || 0, (err, chan) => {
+                if (err) {
+                  sshLog('[ssh] srv tcpip-forward-out failed ' + String(err))
+                  sock.destroy()
+                  return
+                }
+                sshLog('[ssh] srv rconn port=' + info.bindPort)
+                chan.pipe(sock)
+                sock.pipe(chan)
+                const bye = () => {
+                  try { chan.close() } catch { /* noop */ }
+                  try { sock.destroy() } catch { /* noop */ }
+                }
+                chan.on('close', bye)
+                sock.on('close', bye)
+                chan.on('error', bye)
+                sock.on('error', bye)
+              })
+            })
+            server.on('error', (err) => {
+              sshLog('[ssh] srv tcpip-forward failed addr=' + info.bindAddr + ' port=' + info.bindPort + ' ' + String(err))
+              if (settled) return
+              settled = true
+              reject && reject()
+            })
+            /* listens on the loopback interface only, whatever address was asked for */
+            server.listen(info.bindPort, '127.0.0.1', () => {
+              if (settled) return
+              settled = true
+              remoteListeners.set(key, server)
+              sshLog('[ssh] srv tcpip-forward addr=' + info.bindAddr + ' port=' + info.bindPort + ' bound=' + (server.address() as net.AddressInfo).port)
+              accept && accept((server.address() as net.AddressInfo).port)
+            })
+          })
+          client.on('close', () => {
+            remoteListeners.forEach((listener) => {
+              try { listener.close() } catch { /* noop */ }
+            })
+            remoteListeners.clear()
           })
           client.on('session', (accept) => {
             const session = accept()
