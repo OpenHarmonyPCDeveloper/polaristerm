@@ -42,6 +42,8 @@ interface AcpAgent {
   nextReqId: number
   pending: Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; method: string }>
   sessions: Set<string>
+  /** 每个会话的工作目录（session/new 时的 cwd），权限请求里显示给用户 */
+  sessionCwd: Map<string, string>
   protocolVersion?: number
   exited: boolean
   /** pending permission requests waiting for the renderer */
@@ -53,6 +55,11 @@ interface AcpAgent {
 const agents = new Map<string, AcpAgent>()
 let nextAgentId = 1
 let nextPermReqId = 1
+
+/* 权限请求里交给界面显示的文字上限：够用户看清是什么操作，也不让一段超长的输入撑满对话框 */
+function clipPermissionText(s: string, max = 4000): string {
+  return s.length > max ? s.slice(0, max) + '\n…' : s
+}
 
 function bundledAgentPath(): string {
   return path.join(__dirname, '..', '..', 'agent', 'acp-echo-agent.js')
@@ -113,14 +120,34 @@ function agentRawLine(a: AcpAgent, line: string): void {
   }
   if (msg.method === 'session/request_permission') {
     const reqId = nextPermReqId++
-    const options = (msg.params?.options ?? []).map((o) => ({ id: o.id, name: o.name }))
-    acpLog('[acp] perm-request id=' + a.id + ' req=' + reqId + ' options=' + options.length)
+    const p = (msg.params ?? {}) as {
+      sessionId?: string
+      toolCall?: { title?: string; kind?: string; rawInput?: unknown }
+      options?: Array<{ optionId?: string; id?: string; name?: string; kind?: string }>
+    }
+    /* ACP 规定选项的编号字段叫 optionId；内置的演示 Agent 发的是 id。两种都认 */
+    const options = (p.options ?? []).map((o) => ({
+      id: String(o.optionId ?? o.id ?? ''),
+      name: String(o.name ?? o.optionId ?? o.id ?? ''),
+      kind: String(o.kind ?? ''),
+    }))
+    const tool = p.toolCall ?? {}
+    /* 请求的内容交给界面显示，用户据此决定是否允许。内容太长时截断（完整内容不写日志） */
+    const raw = tool.rawInput
+    const content = clipPermissionText(typeof raw === 'string' ? raw : raw !== undefined && raw !== null ? JSON.stringify(raw, null, 2) : '')
+    const detail = {
+      title: clipPermissionText(String(tool.title ?? '')),
+      kind: String(tool.kind ?? ''),
+      content,
+      cwd: a.sessionCwd.get(String(p.sessionId ?? '')) ?? '',
+    }
+    acpLog('[acp] perm-request id=' + a.id + ' req=' + reqId + ' options=' + options.length + ' kind=' + detail.kind + ' len=' + content.length)
     a.permWaiters.set(reqId, (v) => {
       /* resolve the JSON-RPC request back to the agent */
       const result = v as { outcome: { outcome: string; optionId: string } }
       a.rawSend(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result }))
     })
-    broadcast('acp:permission', a.id, reqId, 'Agent 请求权限', options)
+    broadcast('acp:permission', a.id, reqId, detail.title || 'Agent 请求权限', options, detail)
     return
   }
   if (msg.method === 'fs/write_text_file') {
@@ -287,6 +314,7 @@ export async function acpStart(profile?: {
     nextReqId: 1,
     pending: new Map(),
     sessions: new Set(),
+    sessionCwd: new Map(),
     exited: false,
     permWaiters: new Map(),
     rawSend: () => {
@@ -363,6 +391,7 @@ export async function acpSessionNew(aid: string, cwd: string): Promise<{ session
   if (!a) throw new Error('no such agent: ' + aid)
   const r = await requestAgent<{ sessionId: string }>(a, 'session/new', { cwd, mcpServers: [] }, 10000)
   a.sessions.add(r.sessionId)
+  a.sessionCwd.set(r.sessionId, cwd)
   acpLog('[acp] session-new id=' + aid + ' session=' + r.sessionId + ' cwd=' + cwd)
   return r
 }

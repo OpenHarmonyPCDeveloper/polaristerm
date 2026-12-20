@@ -1,10 +1,12 @@
 // lucide-react 的替身（给 tests/unit/test-stubs/jsx.mjs 用）：每个图标渲染成一个空的 svg，带上图标名。
-// 只列出 Runner 工作台（含设置视图与里面的对话框）、设置窗口里的入口、文件传输面板用到的图标；别的文件要用时在这里加名字
+// 只列出 Runner 工作台（含设置视图与里面的对话框）、设置窗口里的入口、文件传输面板和提问类对话框用到的图标；别的文件要用时在这里加名字
 import { createElement } from 'react'
 
 const icon = (name) => (props) => createElement('svg', { 'data-icon': name, ...(props && props.size ? { width: props.size, height: props.size } : null) })
 
 export const X = icon('x')
+export const Eye = icon('eye')
+export const EyeOff = icon('eye-off')
 export const RefreshCw = icon('refresh-cw')
 export const Settings2 = icon('settings-2')
 export const Cpu = icon('cpu')

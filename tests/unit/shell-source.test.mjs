@@ -9,36 +9,35 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
 
-test('主机密钥确认框在 SSH 密码框之上，在各类提示和菜单之下', () => {
-  /* 首次连接时两个框同时出现：确认框在下面时，「拒绝」「信任并连接」点不到，点击落在密码框的遮罩上成了「取消」 */
+test('主机密钥确认框是原生对话框，不和 SSH 密码框比层级', () => {
+  /* 首次连接时两个框同时出现。两个都是原生 <dialog>：确认框在连接进行中才打开，打开在最上面 */
   const app = read('src/renderer/src/App.tsx')
   const at = app.indexOf('{hostkeyReq && (')
   assert.ok(at >= 0, 'App.tsx renders the host key confirmation')
-  const overlay = /<div className="overlay" style=\{\{ zIndex: (\d+) \}\}>/.exec(app.slice(at, at + 300))
-  assert.ok(overlay, 'the host key confirmation sits on an overlay that declares zIndex')
-  const confirmZ = Number(overlay[1])
-  const css = read('src/renderer/src/app.css')
-  const dialogZ = /\.overlay\s*\{[^}]*z-index:\s*(\d+)/.exec(css)
-  assert.ok(dialogZ, 'app.css gives .overlay a z-index')
-  assert.ok(confirmZ > Number(dialogZ[1]), `the confirmation (${confirmZ}) is above the SSH password dialog (${dialogZ[1]})`)
-  assert.ok(confirmZ < 1400, `the confirmation (${confirmZ}) stays below notices and menus (1400 and up)`)
+  const block = app.slice(at, at + 1400)
+  assert.match(block, /<Dialog title="确认主机密钥" width=\{480\} dismiss="none"/, 'the confirmation uses the shared native dialog and ignores backdrop clicks')
+  assert.equal(/className="overlay"/.test(block), false, 'the confirmation no longer depends on a z-index overlay')
+  assert.match(block, /<button className="dlg-btn primary" type="submit" data-autofocus="true">信任并连接<\/button>/, '「信任并连接」 is the only submit button and receives focus first')
+  assert.match(block, /onClose=\{\(\) => \{ window\.terminal\.sshHostkeyAnswer\(hostkeyReq\.reqId, false\)/, 'Esc and the close button answer "not trusted"')
+  assert.match(read('src/renderer/src/Dialog.tsx'), /el\.showModal\(\)/, 'the shared dialog opens with showModal()')
 })
 
-test('ACP permission request: the backdrop has no click handler, so an answer comes only from the option the user picks', () => {
+test('Agent permission request: a backdrop click sends no answer; an answer comes only from the button the user picks', () => {
   /* 点到对话框外面曾经等于回答第一个选项，Agent 得到的就是「允许」 */
+  const dialog = read('src/renderer/src/AcpPermissionDialog.tsx')
+  assert.match(dialog, /dismiss="none"/, 'the permission dialog ignores backdrop clicks')
   const panels = read('src/renderer/src/Panels.tsx')
-  const at = panels.indexOf('ACP 权限请求弹窗')
-  assert.ok(at >= 0, 'Panels.tsx renders the ACP permission request')
-  const overlay = /<div className="overlay"[^>]*>/.exec(panels.slice(at, at + 400))
-  assert.ok(overlay, 'the permission request sits on an overlay')
-  assert.equal(/onClick/.test(overlay[0]), false, 'clicking the backdrop must not answer the request')
+  assert.ok(panels.includes('<AcpPermissionDialog'), 'Panels.tsx renders the permission request through AcpPermissionDialog')
   assert.equal(panels.includes('permReq.options[0]'), false, 'no code answers with the first option on the user\'s behalf')
+  assert.equal(dialog.includes('options[0]'), false, 'the dialog never falls back to the first option')
 })
 
 test('SSH password dialog: a key name alone is enough to connect, with the button and with Enter', () => {
   const dialog = read('src/renderer/src/SshConnect.tsx')
   assert.equal(dialog.includes('!password || connecting'), false, 'a key name alone no longer leaves the button disabled')
-  assert.equal((dialog.match(/canConnectSsh\(password, keyName\)/g) || []).length, 3, 'the button and both Enter handlers use the same condition')
+  assert.equal((dialog.match(/canConnectSsh\(password, keyName\)/g) || []).length, 2, 'the disabled button and the single submit handler use the same condition')
+  assert.match(dialog, /onSubmit=\{submit\}/, 'Enter and the button go through the same submit handler')
+  assert.match(dialog, /<Dialog title="输入 SSH 密码" dismiss="keep"/, 'the dialog keeps unsaved input when the backdrop is clicked')
 })
 
 test('ssh:create in the main process hands the key name and its passphrase to the connect function', () => {
@@ -71,12 +70,14 @@ test('New connection: the profile is saved after the connection succeeded, never
   assert.match(app, /onCancel=\{\(\) => \{ sshAttemptSeq\.current \+= 1; pendingSaveDraft\.current = null;/, 'cancelling the password dialog drops the profile to save')
 })
 
-test('Telnet: a failed connection reports its reason and opens no tab', () => {
+test('Telnet: a failed connection reports its reason, offers a retry and opens no tab', () => {
   const app = read('src/renderer/src/App.tsx')
   const at = app.indexOf('const connectTelnetHost')
   assert.ok(at >= 0, 'App.tsx defines connectTelnetHost')
-  const body = app.slice(at, at + 900)
-  assert.match(body, /if \(r\.id < 0\) \{ void askInput\(setAsk, 'Telnet 连接失败：'/)
+  const body = app.slice(at, at + 1100)
+  assert.match(body, /while \(r\.id < 0\) \{\s+const retry = await askNotice\(setAsk, \{ title: 'Telnet 连接失败'/)
+  assert.match(body, /if \(!retry\) return false/, 'closing the notice gives up and opens no tab')
+  assert.match(body, /r = await window\.terminal\.telnetCreate\(opts\)/, '「重试」 connects again')
 })
 
 test('File transfer: the buttons that need selected files are disabled when nothing is selected', () => {

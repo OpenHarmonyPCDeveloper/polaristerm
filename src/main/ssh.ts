@@ -631,7 +631,12 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
           jc.connect({ host: jHost, port: jPort, username: jh.username, password: jh.password, readyTimeout: 15000 })
         })
       }
-      await dial()
+      try {
+        await dial()
+      } catch (e) {
+        /* 标明是跳板机这一步没有连上（而不是目标主机）：界面据此提示检查跳板机 */
+        throw new Error('跳板机连接失败：' + String((e as Error)?.message ?? e))
+      }
       let settled = false
       let ended = false
       let askArmed = false

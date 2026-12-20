@@ -8,7 +8,7 @@ import {
   Plus, X, Minus, Square, PanelLeft, ChevronDown,
 } from 'lucide-react'
 import TermView, { writeWelcomeBanner, disposeTerm, type TermHandle } from './TermView'
-import { parseSshUrl, SshDialog, type SshTarget } from './SshConnect'
+import { JumpDialog, parseSshUrl, SshDialog, type JumpHost, type SshTarget } from './SshConnect'
 import { requestSsh, SshAttemptWithdrawn } from './sshAttempt'
 import SftpPanel from './SftpPanel'
 import FtpPanel from './FtpPanel'
@@ -21,7 +21,8 @@ import VncView from './VncView'
 import RdpView from './RdpView'
 import SplitView, { splitAt, replaceNode, collectLeaves, nextPaneKey, branchKeyOf, type PaneNode } from './SplitView'
 import CommandPalette, { type CmdEntry } from './CommandPalette'
-import { AskDialog, askConfirm, askInput, type AskState } from './Ask'
+import { AskDialog, askConfirm, askInput, askNotice, type AskState } from './Ask'
+import { Dialog } from './Dialog'
 import { RunnerWorkspace, type RunnerSummary } from './RunnerWorkspace'
 
 /* ===== 功能开关（2026-10-28 用户决定下线：Quake 下拉与命令面板，代码保留可随时恢复） ===== */
@@ -48,6 +49,9 @@ interface Tab {
 const RUNNER_TAB_ID = -900001
 /* Runner 页签在页签列表里的那一项：打开页签与恢复上一次的会话时都建这一份 */
 const runnerTabEntry = (): Tab => ({ ptyId: RUNNER_TAB_ID, title: 'Runner', alive: true, kind: 'local', view: { kind: 'runner' } })
+
+/* 经跳板机连接时交给主进程的跳板机参数。密码取自 vault，或者由用户在跳板机密码框里填写 */
+interface SshJump { host: string; port: number; username: string; password: string }
 
 /* ===== MenuBar (28px) — 八组真菜单 ===== */
 type MenuItem = { label: string; action: string; hint?: string; sub?: Array<{ label: string; action: string }> } | 'sep'
@@ -389,6 +393,10 @@ export default function App(): JSX.Element {
   const [sshTarget, setSshTarget] = useState<SshTarget | null>(null)
   const [sshConnecting, setSshConnecting] = useState(false)
   const [sshError, setSshError] = useState<string | undefined>()
+  /* 档案设置了跳板机、而跳板机没有保存密码时打开的密码框。resolve 收到所填的密码，或者 direct（不经跳板机）、cancel */
+  const [jumpAsk, setJumpAsk] = useState<{ targetName: string; jump: JumpHost; resolve: (answer: 'direct' | 'cancel' | string) => void } | null>(null)
+  /* 这次连接确定下来的跳板机参数。连接失败后改密码重试时，密码框仍按它经跳板机连接 */
+  const sshJump = useRef<SshJump | undefined>(undefined)
   const [settings, setSettings] = useState<PtSettings>(() => loadSettings())
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [ask, setAsk] = useState<AskState | null>(null)
@@ -519,7 +527,7 @@ export default function App(): JSX.Element {
     /* 设置视图里的改动只在页签里放着：关掉页签就没了 */
     if (id === RUNNER_TAB_ID && runnerSummary?.settingsDirty) {
       void (async () => {
-        if (!(await askConfirm(setAsk, 'Runner 的设置里有未保存的更改，关闭此页签会丢掉它们。仍要关闭吗？', true, '关闭页签'))) return
+        if (!(await askConfirm(setAsk, { title: '关闭 Runner 页签？', body: '设置里有未保存的更改，关闭后会丢掉。', okText: '关闭页签' }))) return
         closeTab(id)
       })()
       return
@@ -528,7 +536,7 @@ export default function App(): JSX.Element {
   }, [tabs, settings.closeConfirm, closeTab, runnerSummary])
 
   /* SSH 连接（泛化：快速连接/档案直连共用）。live() 返回 false 说明这次连接已经被取消：连接建立起来后立即关闭，不开标签（见 sshAttempt.ts） */
-  const connectSsh = useCallback(async (target: SshTarget, password: string, keyName?: string, keepalive?: number, jump?: { host: string; port: number; username: string; password: string }, name?: string, live: () => boolean = () => true): Promise<void> => {
+  const connectSsh = useCallback(async (target: SshTarget, password: string, keyName?: string, keepalive?: number, jump?: SshJump, name?: string, live: () => boolean = () => true): Promise<void> => {
     setSshError(undefined)
     try {
       const r = await requestSsh(window.terminal, {
@@ -557,6 +565,7 @@ export default function App(): JSX.Element {
         setActiveId(r.id)
       }
       setSshTarget(null)
+      sshJump.current = undefined
       return
     } catch (e) {
       /* 被取消的连接不是错误：密码框已经关了 */
@@ -591,11 +600,16 @@ export default function App(): JSX.Element {
     setActiveId(tid)
   }, [])
 
-  /* 串口：TCP 串口桥 → pty 流标签（30 向导串口卡）；返回是否连上 */
+  /* 串口：TCP 串口桥 → pty 流标签（30 向导串口卡）；返回是否连上。连不上时说明是哪一步，可以直接重试 */
   const connectSerialHost = useCallback(async (host: string, port: number, baud: number): Promise<boolean> => {
+    const opts = { host, port, serial: { baud, dataSize: 8, parity: 0, stopBits: 1 } }
     try {
-      const r = await window.terminal.serialCreate({ host, port, serial: { baud, dataSize: 8, parity: 0, stopBits: 1 } })
-      if (r.id < 0) { void askInput(setAsk, '串口连接失败：' + String(r.shell)); return false }
+      let r = await window.terminal.serialCreate(opts)
+      while (r.id < 0) {
+        const retry = await askNotice(setAsk, { title: '串口连接失败', body: `无法连接串口桥 ${host}:${port}。`, detail: String(r.shell), retryText: '重试' })
+        if (!retry) return false
+        r = await window.terminal.serialCreate(opts)
+      }
       setTabs((t) => [...t, { ptyId: r.id, title: `串口 ${host}:${port} @${baud}`, alive: true, kind: 'local' }])
       setActiveId(r.id)
       return true
@@ -604,9 +618,14 @@ export default function App(): JSX.Element {
 
   /* Telnet：telnet://host:port 直连（无认证，pty 流与本地一致）；返回是否连上 */
   const connectTelnetHost = useCallback(async (host: string, port: number): Promise<boolean> => {
+    const opts = { host, port, cols: 80, rows: 24 }
     try {
-      const r = await window.terminal.telnetCreate({ host, port, cols: 80, rows: 24 })
-      if (r.id < 0) { void askInput(setAsk, 'Telnet 连接失败：' + String(r.shell)); return false }
+      let r = await window.terminal.telnetCreate(opts)
+      while (r.id < 0) {
+        const retry = await askNotice(setAsk, { title: 'Telnet 连接失败', body: `无法连接 ${host}:${port}。`, detail: String(r.shell), retryText: '重试' })
+        if (!retry) return false
+        r = await window.terminal.telnetCreate(opts)
+      }
       setTabs((t) => [...t, { ptyId: r.id, title: `${host}:${port}`, alive: true, kind: 'local' }])
       setActiveId(r.id)
       return true
@@ -622,7 +641,7 @@ export default function App(): JSX.Element {
     const rm = input.trim().match(/^rdp:\/\/([^:]+)(?::(\d+))?(?:@([\w.-]+))?$/)
     /* RDP native（FreeRDP addon）在连接失败路径段错误打死主进程（10-27 两轮实测，含 TCP 预检版）
        —— faultlog 被 SELinux 拒读无法定位，真实 RDP 服务器环境到位前禁用直连 */
-    if (rm) { void askInput(setAsk, `RDP 直连暂禁用（native 崩溃待修）：目标 ${rm[1]}。VNC 可用 vnc:// 替代`); return }
+    if (rm) { void askNotice(setAsk, { title: 'RDP 直连暂不可用', body: `${rm[1]} 可以改用 VNC（vnc://）连接。` }); return }
     const sm = input.trim().match(/^serial:\/\/([^:]+):(\d+)(?:@(\d+))?$/)
     if (sm) { void connectSerialHost(sm[1], Number(sm[2]), sm[3] ? Number(sm[3]) : 115200); return }
     const target = parseSshUrl(input)
@@ -653,7 +672,7 @@ export default function App(): JSX.Element {
     const seq = ++sshAttemptSeq.current
     setSshConnecting(true)
     try {
-      await connectSsh(sshTarget, password, keyName, undefined, undefined, sshTargetName, () => sshAttemptSeq.current === seq)
+      await connectSsh(sshTarget, password, keyName, undefined, sshJump.current, sshTargetName, () => sshAttemptSeq.current === seq)
       if (sshAttemptSeq.current !== seq) return
       const draft = pendingSaveDraft.current
       pendingSaveDraft.current = null
@@ -663,6 +682,28 @@ export default function App(): JSX.Element {
       if (sshAttemptSeq.current === seq) setSshConnecting(false)
     }
   }, [sshTarget, connectSsh, sshTargetName, saveDraftProfile])
+
+  /* 档案设置的跳板机。vault 里存有跳板机的密码时直接用它；跳板机没有保存密码时打开跳板机密码框，
+     由用户决定：输入密码后连接、不经跳板机直接连接、或者取消这次连接（规范第七节第 14 条）。
+     cancelled 为 true 表示用户取消了这次连接。找不到跳板机的档案、或者读不到档案列表时按直连 */
+  const resolveJump = useCallback(async (jumpProfileId: string | null | undefined, targetName: string): Promise<{ jump?: SshJump; cancelled: boolean }> => {
+    if (!jumpProfileId) return { cancelled: false }
+    let profiles: SessProfile[] = []
+    try {
+      profiles = ((await window.terminal.sessList()) as { profiles: SessProfile[] }).profiles
+    } catch { /* 读不到档案列表按直连 */ }
+    const jp = profiles.find((x) => x.id === jumpProfileId)
+    if (!jp) return { cancelled: false }
+    let jsec: string | null = null
+    try { jsec = await window.terminal.sessGetSecret(jp.id) } catch { /* vault 里没有保存 */ }
+    if (jsec) return { jump: { host: jp.host, port: jp.port, username: jp.username, password: jsec }, cancelled: false }
+    const answer = await new Promise<'direct' | 'cancel' | string>((resolve) =>
+      setJumpAsk({ targetName, jump: { host: jp.host, port: jp.port }, resolve }))
+    setJumpAsk(null)
+    if (answer === 'cancel') return { cancelled: true }
+    if (answer === 'direct') return { cancelled: false }
+    return { jump: { host: jp.host, port: jp.port, username: jp.username, password: answer }, cancelled: false }
+  }, [])
 
   /* 档案直连：vault 有密则免密，否则弹密码框；跳板档案凭证从 vault 复用；7 协议分发 */
   const connectProfile = useCallback((p: SessProfile): void => {
@@ -681,23 +722,14 @@ export default function App(): JSX.Element {
             setActivePanel('ftp')
             return
           }
-          case 'rdp': void askInput(setAsk, 'RDP 直连暂禁用（native 崩溃待修）：可先用 VNC 替代'); return
+          case 'rdp': void askNotice(setAsk, { title: 'RDP 直连暂不可用', body: '可以改用 VNC（vnc://）连接。' }); return
         }
         return
       }
       let secret: string | null = null
       try { secret = await window.terminal.sessGetSecret(p.id) } catch { /* vault miss */ }
-      let jump: { host: string; port: number; username: string; password: string } | undefined
-      if (p.jumpProfileId) {
-        try {
-          const all = (await window.terminal.sessList()) as { profiles: SessProfile[] }
-          const jp = all.profiles.find((x) => x.id === p.jumpProfileId)
-          if (jp) {
-            const jsec = await window.terminal.sessGetSecret(jp.id)
-            if (jsec) jump = { host: jp.host, port: jp.port, username: jp.username, password: jsec }
-          }
-        } catch { /* 跳板解析失败按直连 */ }
-      }
+      const { jump, cancelled } = await resolveJump(p.jumpProfileId, p.name)
+      if (cancelled) return
       let failed = false
       if (secret) {
         window.terminal.sessMarkUsed(p.id)
@@ -710,21 +742,22 @@ export default function App(): JSX.Element {
       }
       setSshTarget({ host: p.host, port: p.port, username: p.username })
       setSshTargetName(p.name)
+      sshJump.current = jump
       /* 连接失败时留下失败原因，密码框里显示它 */
       if (!failed) setSshError(undefined)
     })()
-  }, [connectSsh])
+  }, [connectSsh, resolveJump])
 
   /* 存当前 SSH 会话为档案（密码经暂存写入 vault → 下次免密） */
   const saveCurrentSession = useCallback((): void => {
     const cur = tabs.find((t) => t.ptyId === activeId && t.kind === 'ssh')
     const cred = cur ? sshCreds.current.get(cur.ptyId) : undefined
     if (!cur || !cred) {
-      void askInput(setAsk, '存当前会话需要活动的 SSH 连接（在 SSH 标签页上操作）')
+      void askNotice(setAsk, { title: '无法保存', body: '当前标签页不是已连接的 SSH 会话。请切换到 SSH 标签页后再保存。' })
       return
     }
     void (async () => {
-      const name = await askInput(setAsk, `保存 ${cur.host} 为档案，名称：`, cur.host)
+      const name = await askInput(setAsk, { title: '保存为档案', label: '档案名称', body: '保存这次连接的参数，之后可以从侧栏重新连接。', value: cur.host })
       if (!name) return
       await window.terminal.sessSaveProfile({
         name, proto: 'ssh', host: cur.host, port: cred.port, username: cred.username,
@@ -738,23 +771,15 @@ export default function App(): JSX.Element {
   /* 协议分发连接（SSH 缺密时回落 SshDialog 补问）。saveAfter：连接成功后把草稿保存为档案 */
   const connectDraft = useCallback((d: SessionDraft, saveAfter: boolean): void => {
     void (async () => {
-      let jump: { host: string; port: number; username: string; password: string } | undefined
-      if (d.jumpProfileId) {
-        try {
-          const all = (await window.terminal.sessList()) as { profiles: SessProfile[] }
-          const jp = all.profiles.find((x) => x.id === d.jumpProfileId)
-          if (jp) {
-            const jsec = await window.terminal.sessGetSecret(jp.id)
-            if (jsec) jump = { host: jp.host, port: jp.port, username: jp.username, password: jsec }
-          }
-        } catch { /* 跳板解析失败按直连 */ }
-      }
+      const { jump, cancelled } = await resolveJump(d.jumpProfileId, d.name || d.host)
+      if (cancelled) return
       switch (d.proto) {
         case 'ssh': case 'sftp': {
           const target: SshTarget = { host: d.host, port: d.port, username: d.username }
           /* 要先问密码，或连接失败后要改密码：档案等密码框里连接成功后再保存（见 handleSshConnect） */
           const askPassword = (): void => {
             if (saveAfter) pendingSaveDraft.current = d
+            sshJump.current = jump
             setSshTarget(target)
             setSshTargetName(d.name || undefined)
           }
@@ -779,10 +804,10 @@ export default function App(): JSX.Element {
         case 'vnc': if (await connectVnc(d.host, d.port) && saveAfter) await saveDraftProfile(d); return
         case 'telnet': if (await connectTelnetHost(d.host, d.port) && saveAfter) await saveDraftProfile(d); return
         case 'serial': if (await connectSerialHost(d.host, d.port, d.baud) && saveAfter) await saveDraftProfile(d); return
-        case 'rdp': void askInput(setAsk, 'RDP 直连暂禁用（native 崩溃待修）：可先用 VNC 替代'); return
+        case 'rdp': void askNotice(setAsk, { title: 'RDP 直连暂不可用', body: '可以改用 VNC（vnc://）连接。' }); return
       }
     })()
-  }, [connectSsh, connectVnc, connectTelnetHost, connectSerialHost, saveDraftProfile])
+  }, [connectSsh, connectVnc, connectTelnetHost, connectSerialHost, saveDraftProfile, resolveJump])
 
   /* 仅保存 = 必存；连接 = 连接成功后，按勾选保存 */
   const handleSessMgr = useCallback((d: SessionDraft, mode: 'connect' | 'save'): void => {
@@ -799,9 +824,16 @@ export default function App(): JSX.Element {
       .catch(() => setSmProfiles([]))
   }, [sessMgr])
 
+  /* 删除档案：标题写明删的是哪一个；密码随档案一起从 vault 删除 */
   const deleteProfile = useCallback((id: string): void => {
     void (async () => {
-      if (!(await askConfirm(setAsk, '删除该会话档案（含 vault 凭证）？'))) return
+      let name = '这个档案'
+      try {
+        const all = (await window.terminal.sessList()) as { profiles: SessProfile[] }
+        const p = all.profiles.find((x) => x.id === id)
+        if (p) name = `档案「${p.name}」`
+      } catch { /* 取不到档案名称时用通称 */ }
+      if (!(await askConfirm(setAsk, { title: `删除${name}？`, body: '档案里保存的密码会一起删除，删除后无法恢复。' }))) return
       window.terminal.sessDeleteProfile(id)
       setSessRev((n) => n + 1)
     })()
@@ -867,7 +899,7 @@ export default function App(): JSX.Element {
   const renameSession = useCallback((ptyId: number): void => {
     const cur = sessionNames.current.get(ptyId) || tabs.find((t) => t.ptyId === ptyId)?.title || ''
     void (async () => {
-      const nn = await askInput(setAsk, `重命名会话（当前 ${cur}）：`, cur)
+      const nn = await askInput(setAsk, { title: '重命名会话', label: '名称', value: cur })
       if (!nn || nn === cur) return
       sessionNames.current.set(ptyId, nn)
       setTabs((ts) => ts.map((t) => {
@@ -1503,7 +1535,7 @@ export default function App(): JSX.Element {
               void window.terminal.fileListNotes().then((r) => {
                 const names = ((r.files || []).map((f) => f.name)).slice(0, 5)
                 setZmHint(null)
-                if (!names.length) { void askInput(setAsk, '笔记目录为空：先在「笔记」面板创建要发送的文件'); return }
+                if (!names.length) { void askNotice(setAsk, { title: '笔记目录为空', body: '请先在「笔记」面板创建要发送的文件。' }); return }
                 void window.terminal.zmSend(zmHint.ptyId, 'notes', names)
               }).catch(() => setZmHint(null))
             }}
@@ -1514,28 +1546,35 @@ export default function App(): JSX.Element {
           <button onClick={() => setZmHint(null)} className="dlg-btn" style={{ height: 24, padding: '0 10px', fontSize: 10 }}>忽略</button>
         </div>
       )}
-      {/* 首次连接时这个确认框和 SSH 密码框同时出现：层级要高于密码框（.overlay 是 1000），低于各类提示和菜单（1400 起） */}
+      {/* 首次连接时这个确认框和 SSH 密码框同时打开。两个都是原生 <dialog>，后打开的这个在上面。
+          按 Esc、点关闭按钮、点「取消」都按「不信任」应答；点遮罩不作应答 */}
       {hostkeyReq && (
-        <div className="overlay" style={{ zIndex: 1100 }}>
-          <div className="dialog" style={{ minWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-            {/* 文字全部显式令牌色（用户实测曾有不可见——不依赖继承链，弹窗级自洽） */}
-            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 12, color: 'var(--text-primary)' }}>主机密钥确认</div>
-            <div style={{ fontSize: 11, lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: 8 }}>
-              首次连接 <b style={{ color: 'var(--text-primary)' }}>{hostkeyReq.host}:{hostkeyReq.port}</b>
-            </div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, background: 'var(--bg-muted)', color: 'var(--text-primary)', borderRadius: 8, padding: '8px 10px', marginBottom: 14, wordBreak: 'break-all' }}>
-              {hostkeyReq.fp}
-            </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button className="dlg-btn danger" onClick={() => { window.terminal.sshHostkeyAnswer(hostkeyReq.reqId, false); setHostkeyReq(null) }}>拒绝</button>
-              <button className="dlg-btn primary" onClick={() => { window.terminal.sshHostkeyAnswer(hostkeyReq.reqId, true); setHostkeyReq(null) }}>信任并连接</button>
+        <Dialog title="确认主机密钥" width={480} dismiss="none"
+          onClose={() => { window.terminal.sshHostkeyAnswer(hostkeyReq.reqId, false); setHostkeyReq(null) }}
+          onSubmit={() => { window.terminal.sshHostkeyAnswer(hostkeyReq.reqId, true); setHostkeyReq(null) }}>
+          <div className="dlg-body">
+            <p className="dlg-text">首次连接 <span className="dlg-mono">{hostkeyReq.host}:{hostkeyReq.port}</span>。请核对下面的密钥指纹，与主机管理员提供的不一致时不要继续。</p>
+            <div className="dlg-field">
+              <span className="dlg-label">SHA256 指纹</span>
+              <code className="dlg-code">{hostkeyReq.fp}</code>
             </div>
           </div>
-        </div>
+          <div className="dlg-actions">
+            <button className="dlg-btn" type="button" onClick={() => { window.terminal.sshHostkeyAnswer(hostkeyReq.reqId, false); setHostkeyReq(null) }}>取消</button>
+            <button className="dlg-btn primary" type="submit" data-autofocus="true">信任并连接</button>
+          </div>
+        </Dialog>
       )}
       {sshTarget && (
-        <SshDialog target={sshTarget} onConnect={handleSshConnect}
-          onCancel={() => { sshAttemptSeq.current += 1; pendingSaveDraft.current = null; setSshConnecting(false); setSshTarget(null) }} connecting={sshConnecting} error={sshError} />
+        <SshDialog target={sshTarget} name={sshTargetName} onConnect={handleSshConnect}
+          onCancel={() => { sshAttemptSeq.current += 1; pendingSaveDraft.current = null; sshJump.current = undefined; setSshConnecting(false); setSshTarget(null) }}
+          connecting={sshConnecting} waitingHostkey={hostkeyReq !== null} error={sshError} />
+      )}
+      {jumpAsk && (
+        <JumpDialog targetName={jumpAsk.targetName} jump={jumpAsk.jump}
+          onConnect={(password) => jumpAsk.resolve(password)}
+          onDirect={() => jumpAsk.resolve('direct')}
+          onCancel={() => jumpAsk.resolve('cancel')} />
       )}
       {ask && (
         <AskDialog ask={ask} onDone={(v) => { ask.resolve(v); setAsk(null) }} />

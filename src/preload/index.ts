@@ -593,9 +593,19 @@ const api = {
     return () => { ipcRenderer.removeListener('acp:update', l) }
   },
   onAcpPermission: (
-    cb: (handleId: string, reqId: number, question: string, options: Array<{ id: string; name: string }>) => void
+    cb: (
+      handleId: string,
+      reqId: number,
+      /** Agent 给的这项请求的标题；没给时是「Agent 请求权限」 */
+      question: string,
+      /** 应答选项：编号、显示的文字、种类（allow_once / allow_always / reject_once / reject_always） */
+      options: Array<{ id: string; name: string; kind: string }>,
+      /** 请求的内容，权限框里显示给用户 */
+      detail?: { title: string; kind: string; content: string; cwd: string },
+    ) => void
   ): (() => void) => {
-    const l = (_e: Electron.IpcRendererEvent, h: string, r: number, q: string, o: Array<{ id: string; name: string }>): void => cb(h, r, q, o)
+    const l = (_e: Electron.IpcRendererEvent, h: string, r: number, q: string, o: Array<{ id: string; name: string; kind: string }>,
+      d?: { title: string; kind: string; content: string; cwd: string }): void => cb(h, r, q, o, d)
     ipcRenderer.on('acp:permission', l)
     return () => { ipcRenderer.removeListener('acp:permission', l) }
   },

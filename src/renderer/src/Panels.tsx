@@ -14,6 +14,8 @@ import FwdPanel from './FwdPanel'
 import KeysPanel from './KeysPanel'
 import NotesPanel from './NotesPanel'
 import DevEnvPanel from './DevEnvPanel'
+import { AcpPermissionDialog } from './AcpPermissionDialog'
+import type { PermissionDetail, PermissionOption } from './acpPermission'
 
 /* ===== 面板类型 ===== */
 export type PanelId = 'ai' | 'sftp' | 'ftp' | 'network' | 'hue' | 'sesslog' | 'fwd' | 'appd' | 'devenv' | 'plugin' | 'keys' | 'notes' | null
@@ -62,7 +64,7 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
   const [handleId, setHandleId] = useState('')
   const [profileName, setProfileName] = useState('echo')
   const [acpErr, setAcpErr] = useState('')
-  const [permReq, setPermReq] = useState<{ reqId: number; question: string; options: Array<{ id: string; name: string }> } | null>(null)
+  const [permReq, setPermReq] = useState<{ reqId: number; options: PermissionOption[]; detail?: PermissionDetail } | null>(null)
   const [mode, setMode] = useState('default')
   const [agentProfiles, setAgentProfiles] = useState<Array<{ id: string; name: string }>>([])
   const [sessions, setSessions] = useState<AgentSession[]>([
@@ -115,8 +117,8 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
       setHandleId('')
       setAcpErr('ACP 连接已断开')
     })
-    const offPerm = window.terminal.onAcpPermission?.((_h, reqId, question, options) => {
-      setPermReq({ reqId, question, options })
+    const offPerm = window.terminal.onAcpPermission?.((_h, reqId, _question, options, detail) => {
+      setPermReq({ reqId, options, detail })
     })
     const offStop = window.terminal.onAcpStop?.((_h, _sid, reason) => {
       setSessions((ss) => ss.map((x) => ({ ...x, busy: false })))
@@ -248,21 +250,10 @@ export function AIPanel({ onClose }: { onClose: () => void }): JSX.Element {
         ))}
       </div>
 
-      {/* ACP 权限请求弹窗。点对话框外面不关闭、也不发送应答：应答只来自用户点的那个选项 */}
+      {/* Agent 权限请求：原生 <dialog>，显示在所有面板之上；应答只来自用户点的那个按钮 */}
       {permReq && (
-        <div className="overlay" style={{ zIndex: 880 }}>
-          <div className="dialog" style={{ minWidth: 360 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 10 }}>ACP 权限请求</div>
-            <div style={{ fontSize: 11, lineHeight: 1.6, color: 'var(--text-secondary)', marginBottom: 14 }}>{permReq.question}</div>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {permReq.options.map((o) => (
-                <button key={o.id} className="dlg-btn" onClick={() => { window.terminal.acpPermissionResponse(handleId, permReq.reqId, o.id); setPermReq(null) }}>
-                  {o.name}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
+        <AcpPermissionDialog detail={permReq.detail} options={permReq.options}
+          onAnswer={(optionId) => { window.terminal.acpPermissionResponse(handleId, permReq.reqId, optionId); setPermReq(null) }} />
       )}
 
       {/* 输入区 */}

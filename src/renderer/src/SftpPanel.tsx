@@ -7,7 +7,8 @@ import {
   X, ArrowUp, RefreshCw, FolderPlus, Pencil, Trash2, ArrowRight, ArrowLeft, Upload, Download, Plug, RotateCcw,
   Folder, FileText, Pause, Play, XCircle, HardDrive, Server,
 } from 'lucide-react'
-import { AskDialog, askConfirm, askInput, type AskState } from './Ask'
+import { AskDialog, askConfirm, askInput, askNotice, type AskState } from './Ask'
+import { Dialog } from './Dialog'
 
 type Entry = { name: string; dir: boolean; size: number }
 
@@ -92,28 +93,42 @@ function SftpGuide({ onClose, onConnect }: {
   )
 }
 
-function RemoteEditor({ path, initial, onClose, onSave }: {
+function RemoteEditor({ path, initial, connected, onClose, onSave, onDirtyChange }: {
   path: string
   initial: string
+  /** 编辑的文件所在的那条连接是否还是当前连接；不是时保存不了 */
+  connected: boolean
+  /** 关闭编辑器。有没保存的修改时先由编辑器询问，用户确认放弃后才调用 */
   onClose: () => void
   onSave: (content: string) => Promise<string | undefined>  // 返回错误文本（成功为 undefined）
+  onDirtyChange: (dirty: boolean) => void
 }): JSX.Element {
   const [val, setVal] = useState(initial)
+  /* 最近一次保存（或打开时）的内容：当前内容与它不同就是有没保存的修改 */
+  const [savedText, setSavedText] = useState(initial)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(0)
   const [err, setErr] = useState('')
-  const dirty = val !== initial
+  const [confirmDiscard, setConfirmDiscard] = useState(false)
+  const dirty = val !== savedText
+  useEffect(() => { onDirtyChange(dirty) }, [dirty, onDirtyChange])
   const save = (): void => {
     if (!dirty || saving) return
     setSaving(true); setErr('')
     void onSave(val).then((e) => {
       setSaving(false)
       if (e) setErr(e)
-      else setSaved(Date.now())
+      else { setSavedText(val); setSaved(Date.now()) }
     })
   }
+  /* 右上角的关闭、底部的「关闭」、点编辑器外面，都走这里 */
+  const requestClose = (): void => {
+    if (dirty) setConfirmDiscard(true)
+    else onClose()
+  }
   return (
-    <div className="overlay" style={{ zIndex: 850 }} onClick={onClose}>
+    <>
+    <div className="overlay" style={{ zIndex: 850 }} onClick={requestClose}>
       <div className="dialog" style={{ width: 640, maxWidth: '90vw' }} onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <FileText size={13} strokeWidth={1.5} color="var(--status-info)" />
@@ -121,7 +136,8 @@ function RemoteEditor({ path, initial, onClose, onSave }: {
           {saving && <span style={{ fontSize: 9, color: 'var(--status-info)' }}>保存中…</span>}
           {!saving && dirty && <span style={{ fontSize: 9, color: 'var(--status-warning)' }}>已修改</span>}
           {!saving && !dirty && saved > 0 && <span style={{ fontSize: 9, color: 'var(--status-success)' }}>已保存</span>}
-          <div className="menubar-ctrl" style={{ width: 22, height: 22 }} onClick={onClose}><X size={12} /></div>
+          {!connected && <span style={{ fontSize: 9, color: 'var(--status-danger)' }}>连接已断开</span>}
+          <div className="menubar-ctrl" style={{ width: 22, height: 22 }} onClick={requestClose}><X size={12} /></div>
         </div>
         <textarea
           value={val}
@@ -138,7 +154,7 @@ function RemoteEditor({ path, initial, onClose, onSave }: {
         />
         {err && <div style={{ marginTop: 8, fontSize: 10, color: 'var(--status-danger)' }}>{err}</div>}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 10 }}>
-          <button className="dlg-btn" onClick={onClose}>关闭</button>
+          <button className="dlg-btn" onClick={requestClose}>关闭</button>
           <button
             className="dlg-btn primary"
             disabled={!dirty || saving}
@@ -149,6 +165,20 @@ function RemoteEditor({ path, initial, onClose, onSave }: {
         </div>
       </div>
     </div>
+    {/* 询问框放在编辑器的遮罩之外：点它的遮罩等同「继续编辑」，不会连带触发编辑器的关闭 */}
+    {confirmDiscard && (
+      <Dialog title="放弃未保存的修改？" width={360}
+        onClose={() => setConfirmDiscard(false)} onSubmit={onClose}>
+        <div className="dlg-body">
+          <p className="dlg-text dlg-text--secondary">{path.split('/').pop()} 里的修改还没有保存，关闭后将丢掉。</p>
+        </div>
+        <div className="dlg-actions">
+          <button className="dlg-btn" type="button" onClick={() => setConfirmDiscard(false)} data-autofocus="true">继续编辑</button>
+          <button className="dlg-btn primary danger" type="submit">放弃修改</button>
+        </div>
+      </Dialog>
+    )}
+    </>
   )
 }
 
@@ -306,9 +336,12 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
   }, [sshId])
   /* 队列分类 TAB（迅雷式）：传输中 / 已完成 / 失败 */
   const [qtab, setQtab] = useState<'active' | 'done' | 'fail'>('active')
-  const [editor, setEditor] = useState<{ path: string; content: string } | null>(null)
-  /* 换了连接，或连接关闭：打开着的编辑器编辑的是原来那条连接上的文件，一并关闭 */
-  useEffect(() => { setEditor(null) }, [sshId])
+  /* 打开着的远程文件编辑器：路径、打开时的内容、编辑的是哪条连接（sid）上的文件 */
+  const [editor, setEditor] = useState<{ path: string; content: string; sid: number } | null>(null)
+  /* 编辑器里有没有未保存的修改（RemoteEditor 报上来的最新值） */
+  const editorDirtyRef = useRef(false)
+  /* 换了连接，或连接关闭：没有未保存修改的编辑器一并关闭；有修改的留着，让用户先复制走或确认放弃 */
+  useEffect(() => { if (!editorDirtyRef.current) setEditor(null) }, [sshId])
   const jobsRef = useRef<XferJob[]>([])
   const setJobsBoth = (js: XferJob[]): void => { jobsRef.current = js; setJobs(js) }
 
@@ -525,10 +558,11 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
       const p = joinPath(remotePath, [...remoteSel][0])
       const r = await window.terminal.sfxEditFetch(sshId, p)
       if (!r.ok || r.content === undefined) {
-        void askI(r.error || '读取失败')
+        void askNotice(setAsk, { title: '无法打开文件', body: `读取 ${[...remoteSel][0]} 失败。`, detail: r.error })
         return
       }
-      setEditor({ path: p, content: r.content })
+      editorDirtyRef.current = false
+      setEditor({ path: p, content: r.content, sid: sshId })
     })()
   }
 
@@ -721,12 +755,16 @@ export default function SftpPanel({ sshId: propSshId, sshHost, sshSessions = [],
           onDone={(v) => { ask.resolve(v); setAsk(null) }}
         />
       )}
-      {editor && sshId !== null && (
+      {editor && (
         <RemoteEditor
           path={editor.path}
           initial={editor.content}
+          connected={sshId !== null && sshId === editor.sid}
           onClose={() => setEditor(null)}
+          onDirtyChange={(d) => { editorDirtyRef.current = d }}
           onSave={async (content): Promise<string | undefined> => {
+            /* 连接换了或断了：内容留在编辑器里，可以复制走，但存不回去 */
+            if (sshId === null || sshId !== editor.sid) return '连接已断开，无法保存。需要保留的内容请先复制出去。'
             const r = await window.terminal.sfxEditSave(sshId, editor.path, content)
             if (!r.ok) return r.error || '保存失败'
             void reloadRemote(remotePath)
