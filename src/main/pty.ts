@@ -55,6 +55,14 @@ function flushLogBuf(): void {
 }
 setInterval(flushLogBuf, 300).unref?.()
 
+/** 退出流程开始之后：缓冲里的日志立即写进文件，之后的每一行也直接写文件。
+ *  进程可能在下一次定时写出之前结束，退出时的那几行日志会留在文件里。 */
+let logDirect = false
+export function ptyDebugLogWriteDirect(): void {
+  logDirect = true
+  flushLogBuf()
+}
+
 export function ptyDebugLog(tag: string, detail?: unknown): void {
   try {
     const line = `[${new Date().toISOString()}] [${tag}] ${
@@ -63,7 +71,7 @@ export function ptyDebugLog(tag: string, detail?: unknown): void {
     /* crash-sensitive tags bypass the 300ms buffer: these paths can segfault
      * before the flush timer fires, losing the last log lines (the RDP
      * connect crash investigation, 2026-10-08) */
-    if (tag === 'rdp' || tag === 'rdp-crash') {
+    if (logDirect || tag === 'rdp' || tag === 'rdp-crash') {
       fs.appendFileSync(path.join(os.tmpdir(), 'pty-debug.log'), line)
       return
     }

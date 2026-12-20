@@ -6,6 +6,9 @@ export function ptyDebugLog(tag, detail) {
   debugLines.push(`${tag}: ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`)
 }
 
+/* 退出流程开始之后日志直接写文件：替身里没有缓冲，什么都不用做 */
+export function ptyDebugLogWriteDirect() {}
+
 export function dvHome() {
   return { home: '' }
 }

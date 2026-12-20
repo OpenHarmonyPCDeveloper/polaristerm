@@ -51,7 +51,7 @@ import { spawn, execFile, type ChildProcess } from 'child_process'
 import * as fs from 'fs'
 import { hostname as osHostname } from 'os'
 import * as path from 'path'
-import { ptyDebugLog } from './pty'
+import { ptyDebugLog, ptyDebugLogWriteDirect } from './pty'
 import { dvHome } from './devenv'
 import {
   decideIdentityOrigin, fileOnlyConfigKeys, isDevBuild, parseControlPlaneUrl, publicConfig, RUNNER_DIR_NAME,
@@ -540,6 +540,8 @@ class RunnerHost {
     /* 用户显式停止：区别于配置停用/内部重启——置 stoppedByUser，不再退避拉起 */
     ipcMain.handle('runner:user-stop', async () => { await this.userStop(); return this.statusForPanel() })
     app.on('before-quit', (e) => {
+      /* 从这里起日志直接写文件：进程退出之前，Runner 退出的那一行要留在文件里 */
+      ptyDebugLogWriteDirect()
       if (this.quitWaited) return
       /* Runner 还在（正常运行，或者正在停、还没退）：等它停下来再退；强杀之后事件要是还不来，到时间也照常退出 */
       if (!this.child) return

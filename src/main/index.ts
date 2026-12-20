@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import * as fs from 'fs'
 import * as os from 'os'
 import * as path from 'path'
-import { createPty, ptyDebugLog, type PtySession } from './pty'
+import { createPty, ptyDebugLog, ptyDebugLogWriteDirect, type PtySession } from './pty'
 import { isDevBuild } from './runner-policy'
 import { acpStart, acpSessionNew, acpPrompt, acpCancel, acpClose, acpPermissionResponse, acpAuthenticate, acpSetMode, acpSetModel } from './acp'
 import {
@@ -145,8 +145,11 @@ function createWindow(): void {
   })
 
   /* 这里不拦 close 事件：到达这里的关闭请求（系统发起的关闭、「文件 → 退出」）都表示退出应用，见 window-all-closed。
-   * 应用自己的关闭按钮不走 close（下面的 win:close） */
-  mainWindow.on('close', () => { ptyDebugLog('window', 'closing the window in order to quit the app') })
+   * 应用自己的关闭按钮不走 close（下面的 win:close）。从这一刻起日志直接写文件，退出时的几行才会留在文件里 */
+  mainWindow.on('close', () => {
+    ptyDebugLogWriteDirect()
+    ptyDebugLog('window', 'closing the window in order to quit the app')
+  })
 
   /* 窗口关掉之后不再留着一个已经销毁的窗口：之后往窗口发消息的地方按「没有窗口」处理 */
   mainWindow.on('closed', () => { mainWindow = null })
@@ -1671,6 +1674,7 @@ app.whenReady().then(() => {
    一个窗口之后系统会结束应用的进程）：应用自己的关闭按钮只收起窗口，见上面的 win:close。
    退出之前先让 Runner 停下来（runner-host.ts 的 before-quit） */
 app.on('window-all-closed', () => {
+  ptyDebugLogWriteDirect()
   ptyDebugLog('window', 'all windows are closed: quitting the app')
   endWindowSessions()
   app.quit()
