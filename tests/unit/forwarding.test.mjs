@@ -19,8 +19,11 @@ test('远程转发：服务端收到请求后开始监听，连到这个端口�
   assert.equal(r.error, undefined)
   assert.match(r.remoteAdd, / radd port=\d+ -> /)
   assert.equal(r.remoteRoundtrip, 'R-FWD-OK\r\n')
-  assert.deepEqual(Object.keys(r.remoteRule).sort(), ['conns', 'destPort', 'id', 'remotePort'])
+  assert.deepEqual(Object.keys(r.remoteRule).sort(), ['bytes', 'conns', 'destPort', 'id', 'remotePort'])
   assert.equal(r.remoteRule.destPort, r.echoPort)
+  /* 这一条连接来回各传了一次内容：连接数记 1，字节数记两个方向的总和 */
+  assert.equal(r.remoteRule.conns, 1)
+  assert.equal(r.remoteRule.bytes, 'R-FWD-OK\r\n'.length * 2)
 })
 
 test('删除远程转发规则之后，那个端口不再接受连接', () => {

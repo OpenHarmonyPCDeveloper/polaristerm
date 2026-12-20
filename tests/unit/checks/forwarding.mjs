@@ -102,7 +102,7 @@ export async function check({ fwd, ssh }) {
     const payload = 'R-FWD-OK\r\n'
     out.remoteRoundtrip = await roundtrip(remotePort, payload)
     const rule = fwd.fwdList().find((r) => r.kind === 'remote' && r.remotePort === remotePort)
-    out.remoteRule = rule && { id: rule.id, remotePort: rule.remotePort, destPort: rule.destPort, conns: rule.conns }
+    out.remoteRule = rule && { id: rule.id, remotePort: rule.remotePort, destPort: rule.destPort, conns: rule.conns, bytes: rule.bytes }
     out.echoPort = echo.address().port
 
     /* 删除走的是界面删除按钮用的那一个函数（按规则的编号） */

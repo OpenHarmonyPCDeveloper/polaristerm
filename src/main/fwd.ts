@@ -114,8 +114,10 @@ export function fwdAddRemote(client: Client, remotePort: number, destHost: strin
     per = new Map()
     remoteFwds.set(client, per)
   }
+  /* 连接数与字节数记在规则本身上（转发列表里显示的就是规则上的这两个数） */
+  const rule: FwdRule = { id: nextId++, localPort: 0, remotePort, destHost, destPort, kind: 'remote', enabled: true, conns: 0, bytes: 0 }
   fwdRemoveRemote(client, remotePort)
-  per.set(remotePort, { destHost, destPort, conns: 0, bytes: 0 })
+  per.set(remotePort, rule)
   const c = client as unknown as {
     forwardIn?: (bindAddr: string, remotePort: number, cb: (err?: Error) => void) => void
     on: (ev: string, fn: (info: { destIP?: string; destPort?: number; srcIP?: string; srcPort?: number }, accept: () => import('ssh2').ClientChannel, reject: (r?: string) => void) => void) => Client
@@ -150,7 +152,6 @@ export function fwdAddRemote(client: Client, remotePort: number, destHost: strin
     else log(`radd port=${remotePort} -> ${destHost}:${destPort}`)
   })
   /* 入册使其可列出/可移除（server 字段复用为假服务器：close 即 unforward） */
-  const rule: FwdRule = { id: nextId++, localPort: 0, remotePort, destHost, destPort, kind: 'remote', enabled: true, conns: 0, bytes: 0 }
   rules.set(rule.id, {
     rule,
     server: {
