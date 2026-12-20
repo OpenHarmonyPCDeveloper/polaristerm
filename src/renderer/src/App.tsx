@@ -567,20 +567,21 @@ export default function App(): JSX.Element {
   }, [settings.defaultKeepalive])
 
   /* SSH 流程 */
-  /* VNC：主进程建 ws 桥 → 视图标签（CV1） */
-  const connectVnc = useCallback(async (host: string, port: number): Promise<void> => {
+  /* VNC：主进程建 ws 桥 → 视图标签（CV1）；返回是否连上 */
+  const connectVnc = useCallback(async (host: string, port: number): Promise<boolean> => {
     try {
       const r = await window.terminal.vncConnect(host, port)
       const wsPort = r.ok ? r.wsPort : undefined
       const bridgeId = r.ok ? r.bridgeId : undefined
       if (wsPort === undefined || bridgeId === undefined) {
         setSshError(r.error || 'VNC 连接失败'); setSshTarget(null)
-        return
+        return false
       }
       const tid = -Date.now()
       setTabs((t) => [...t, { ptyId: tid, title: `VNC ${host}:${port}`, alive: true, kind: 'local', host, view: { kind: 'vnc', host, port, wsPort, bridgeId } }])
       setActiveId(tid)
-    } catch (e) { setSshError((e as Error).message) }
+      return true
+    } catch (e) { setSshError((e as Error).message); return false }
   }, [])
 
   /* RDP：视图标签（CV2），凭据经表单可后补 */
@@ -590,28 +591,32 @@ export default function App(): JSX.Element {
     setActiveId(tid)
   }, [])
 
-  /* 串口：TCP 串口桥 → pty 流标签（30 向导串口卡） */
-  const connectSerialHost = useCallback(async (host: string, port: number, baud: number): Promise<void> => {
+  /* 串口：TCP 串口桥 → pty 流标签（30 向导串口卡）；返回是否连上 */
+  const connectSerialHost = useCallback(async (host: string, port: number, baud: number): Promise<boolean> => {
     try {
       const r = await window.terminal.serialCreate({ host, port, serial: { baud, dataSize: 8, parity: 0, stopBits: 1 } })
-      if (r.id < 0) { void askInput(setAsk, '串口连接失败：' + String(r.shell)); return }
+      if (r.id < 0) { void askInput(setAsk, '串口连接失败：' + String(r.shell)); return false }
       setTabs((t) => [...t, { ptyId: r.id, title: `串口 ${host}:${port} @${baud}`, alive: true, kind: 'local' }])
       setActiveId(r.id)
-    } catch (e) { setSshError((e as Error).message) }
+      return true
+    } catch (e) { setSshError((e as Error).message); return false }
   }, [])
 
-  /* Telnet：telnet://host:port 直连（无认证，pty 流与本地一致） */
-  const connectTelnetHost = useCallback((host: string, port: number): void => {
-    void window.terminal.telnetCreate({ host, port, cols: 80, rows: 24 }).then((r) => {
+  /* Telnet：telnet://host:port 直连（无认证，pty 流与本地一致）；返回是否连上 */
+  const connectTelnetHost = useCallback(async (host: string, port: number): Promise<boolean> => {
+    try {
+      const r = await window.terminal.telnetCreate({ host, port, cols: 80, rows: 24 })
+      if (r.id < 0) { void askInput(setAsk, 'Telnet 连接失败：' + String(r.shell)); return false }
       setTabs((t) => [...t, { ptyId: r.id, title: `${host}:${port}`, alive: true, kind: 'local' }])
       setActiveId(r.id)
-    }).catch((e: Error) => setSshError(e.message))
+      return true
+    } catch (e) { setSshError((e as Error).message); return false }
   }, [])
 
   const handleQuickConnect = useCallback((input: string): void => {
     if (!input.trim()) return
     const tm = input.trim().match(/^telnet:\/\/([^:]+):(\d+)$/)
-    if (tm) { connectTelnetHost(tm[1], Number(tm[2])); return }
+    if (tm) { void connectTelnetHost(tm[1], Number(tm[2])); return }
     const vm = input.trim().match(/^vnc:\/\/([^:]+):(\d+)$/)
     if (vm) { void connectVnc(vm[1], Number(vm[2])); return }
     const rm = input.trim().match(/^rdp:\/\/([^:]+)(?::(\d+))?(?:@([\w.-]+))?$/)
@@ -630,6 +635,17 @@ export default function App(): JSX.Element {
   }, [settings.defaultPort, connectTelnetHost, connectVnc, openRdpTab, connectSerialHost])
 
   const [sshTargetName, setSshTargetName] = useState<string | undefined>(undefined)
+  /* 档案保存（密码经主进程入 vault） */
+  const saveDraftProfile = useCallback(async (d: SessionDraft): Promise<void> => {
+    await window.terminal.sessSaveProfile({
+      name: d.name || d.host, proto: d.proto, host: d.host, port: d.port,
+      username: d.username || 'root', auth: d.auth, keepalive: d.keepalive,
+      jumpProfileId: d.jumpProfileId || null, encoding: d.encoding, baud: d.baud,
+    }, d.password || undefined)
+    setSessRev((n) => n + 1)
+  }, [])
+  /* 从新建连接窗口来、勾选了保存、要先问密码或改密码的连接：密码框里连接成功后保存这份草稿 */
+  const pendingSaveDraft = useRef<SessionDraft | null>(null)
   /* 密码框里每一次点「连接」的序号：取消或再点一次都会使上一次的序号作废 */
   const sshAttemptSeq = useRef(0)
   const handleSshConnect = useCallback(async (password: string, keyName?: string): Promise<void> => {
@@ -638,10 +654,15 @@ export default function App(): JSX.Element {
     setSshConnecting(true)
     try {
       await connectSsh(sshTarget, password, keyName, undefined, undefined, sshTargetName, () => sshAttemptSeq.current === seq)
+      if (sshAttemptSeq.current !== seq) return
+      const draft = pendingSaveDraft.current
+      pendingSaveDraft.current = null
+      /* 密码用密码框里填的，只填密钥名称时沿用草稿里的密码；认证方式跟着这次用的走 */
+      if (draft) await saveDraftProfile({ ...draft, password: password || draft.password, auth: keyName ? 'key' : draft.auth, keyName: keyName || draft.keyName })
     } catch { /* 错误已入 state */ } finally {
       if (sshAttemptSeq.current === seq) setSshConnecting(false)
     }
-  }, [sshTarget, connectSsh, sshTargetName])
+  }, [sshTarget, connectSsh, sshTargetName, saveDraftProfile])
 
   /* 档案直连：vault 有密则免密，否则弹密码框；跳板档案凭证从 vault 复用；7 协议分发 */
   const connectProfile = useCallback((p: SessProfile): void => {
@@ -714,18 +735,8 @@ export default function App(): JSX.Element {
   }, [tabs, activeId])
 
   /* ===== 新建连接引导窗（统一入口，7 协议） ===== */
-  /* 档案保存（密码经主进程入 vault；仅保存 = 必存，连接 = 按勾选） */
-  const saveDraftProfile = useCallback(async (d: SessionDraft): Promise<void> => {
-    await window.terminal.sessSaveProfile({
-      name: d.name || d.host, proto: d.proto, host: d.host, port: d.port,
-      username: d.username || 'root', auth: d.auth, keepalive: d.keepalive,
-      jumpProfileId: d.jumpProfileId || null, encoding: d.encoding, baud: d.baud,
-    }, d.password || undefined)
-    setSessRev((n) => n + 1)
-  }, [])
-
-  /* 协议分发连接（SSH 缺密时回落 SshDialog 补问） */
-  const connectDraft = useCallback((d: SessionDraft): void => {
+  /* 协议分发连接（SSH 缺密时回落 SshDialog 补问）。saveAfter：连接成功后把草稿保存为档案 */
+  const connectDraft = useCallback((d: SessionDraft, saveAfter: boolean): void => {
     void (async () => {
       let jump: { host: string; port: number; username: string; password: string } | undefined
       if (d.jumpProfileId) {
@@ -741,34 +752,43 @@ export default function App(): JSX.Element {
       switch (d.proto) {
         case 'ssh': case 'sftp': {
           const target: SshTarget = { host: d.host, port: d.port, username: d.username }
-          if (!d.password && d.auth === 'password') { setSshTarget(target); setSshTargetName(d.name || undefined); setSshError(undefined); return }
+          /* 要先问密码，或连接失败后要改密码：档案等密码框里连接成功后再保存（见 handleSshConnect） */
+          const askPassword = (): void => {
+            if (saveAfter) pendingSaveDraft.current = d
+            setSshTarget(target)
+            setSshTargetName(d.name || undefined)
+          }
+          if (!d.password && d.auth === 'password') { askPassword(); setSshError(undefined); return }
           try {
             await connectSsh(target, d.password, d.auth === 'key' ? d.keyName || undefined : undefined, d.keepalive, jump, d.name || undefined)
             if (d.proto === 'sftp') setActivePanel('sftp')
+            if (saveAfter) await saveDraftProfile(d)
           } catch {
             /* 连接失败：打开 SshDialog 展示错误并可改密重试 */
-            setSshTarget(target)
+            askPassword()
           }
           return
         }
         case 'ftp': {
-          /* 有密码直接连；无密码仅预填表单 */
+          /* 有密码直接连；无密码仅预填表单。真正的连接在文件传输面板里完成，档案在打开面板时保存 */
           setFtpInitial({ host: d.host, port: d.port, user: d.username || 'anonymous', password: d.password, nonce: Date.now() })
           setActivePanel('ftp')
+          if (saveAfter) await saveDraftProfile(d)
           return
         }
-        case 'vnc': void connectVnc(d.host, d.port); return
-        case 'telnet': connectTelnetHost(d.host, d.port); return
-        case 'serial': void connectSerialHost(d.host, d.port, d.baud); return
+        case 'vnc': if (await connectVnc(d.host, d.port) && saveAfter) await saveDraftProfile(d); return
+        case 'telnet': if (await connectTelnetHost(d.host, d.port) && saveAfter) await saveDraftProfile(d); return
+        case 'serial': if (await connectSerialHost(d.host, d.port, d.baud) && saveAfter) await saveDraftProfile(d); return
         case 'rdp': void askInput(setAsk, 'RDP 直连暂禁用（native 崩溃待修）：可先用 VNC 替代'); return
       }
     })()
-  }, [connectSsh, connectVnc, connectTelnetHost, connectSerialHost])
+  }, [connectSsh, connectVnc, connectTelnetHost, connectSerialHost, saveDraftProfile])
 
+  /* 仅保存 = 必存；连接 = 连接成功后，按勾选保存 */
   const handleSessMgr = useCallback((d: SessionDraft, mode: 'connect' | 'save'): void => {
-    if (mode === 'save' || d.save) void saveDraftProfile(d)
+    if (mode === 'save') void saveDraftProfile(d)
     setSessMgr(null)
-    if (mode === 'connect') connectDraft(d)
+    if (mode === 'connect') connectDraft(d, !!d.save)
   }, [saveDraftProfile, connectDraft])
 
   /* 引导窗打开时装载档案列表（最近连接 + 跳板候选） */
@@ -1515,7 +1535,7 @@ export default function App(): JSX.Element {
       )}
       {sshTarget && (
         <SshDialog target={sshTarget} onConnect={handleSshConnect}
-          onCancel={() => { sshAttemptSeq.current += 1; setSshConnecting(false); setSshTarget(null) }} connecting={sshConnecting} error={sshError} />
+          onCancel={() => { sshAttemptSeq.current += 1; pendingSaveDraft.current = null; setSshConnecting(false); setSshTarget(null) }} connecting={sshConnecting} error={sshError} />
       )}
       {ask && (
         <AskDialog ask={ask} onDone={(v) => { ask.resolve(v); setAsk(null) }} />

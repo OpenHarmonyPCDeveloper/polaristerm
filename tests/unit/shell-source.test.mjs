@@ -61,3 +61,20 @@ test('A key login without a password does not hand an empty password to the SSH 
   assert.equal(/\n\s+password,\r?\n/.test(config), false, 'the password is no longer passed unconditionally')
   assert.match(config, /\.\.\.\(opts\.keyName && !password \? \{\} : \{ password \}\),/)
 })
+
+test('New connection: the profile is saved after the connection succeeded, never before it', () => {
+  const app = read('src/renderer/src/App.tsx')
+  assert.equal(app.includes("mode === 'save' || d.save"), false, 'connecting no longer saves the profile up front')
+  assert.match(app, /if \(mode === 'connect'\) connectDraft\(d, !!d\.save\)/, 'saving follows the check box')
+  assert.equal((app.match(/\) && saveAfter\) await saveDraftProfile\(d\)/g) || []).length, 3, 'VNC, Telnet and serial save only after they connected')
+  assert.match(app, /if \(sshAttemptSeq\.current !== seq\) return\r?\n\s+const draft = pendingSaveDraft\.current/, 'the password dialog saves the draft only for the attempt that connected')
+  assert.match(app, /onCancel=\{\(\) => \{ sshAttemptSeq\.current \+= 1; pendingSaveDraft\.current = null;/, 'cancelling the password dialog drops the profile to save')
+})
+
+test('Telnet: a failed connection reports its reason and opens no tab', () => {
+  const app = read('src/renderer/src/App.tsx')
+  const at = app.indexOf('const connectTelnetHost')
+  assert.ok(at >= 0, 'App.tsx defines connectTelnetHost')
+  const body = app.slice(at, at + 900)
+  assert.match(body, /if \(r\.id < 0\) \{ void askInput\(setAsk, 'Telnet 连接失败：'/)
+})
