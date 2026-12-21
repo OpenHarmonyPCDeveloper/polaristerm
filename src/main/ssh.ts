@@ -20,6 +20,7 @@ import Zmodem from 'zmodem.js'
 import { keysReadPriv } from './keys'
 import { getVaultAgent } from './ssh-agent'
 import { BaseAgent } from 'ssh2'
+import { sshEndAction } from './sshEnd'
 
 /* minimal structural types for the zmodem.js offer/session surface we use */
 type ZmodemOffer = {
@@ -116,9 +117,8 @@ export interface ConnectOpts {
   onData: (chunk: string) => void
   onEnd: (code: number) => void
   onStatus?: (state: string, attempt: number) => void
-  /* reconnect bookkeeping inherited from the session being retried: without
-     it every retry starts a fresh counter and the 5-attempt cap never trips
-     (observed: 16+ kh-timeout cycles, all "attempt=1") */
+  /* 重连的记录（已试的次数、定时器、是否已停止）：重连的每一次尝试沿用同一份，次数才会在几次之后用完。
+     带着它的连接就是一次重连的尝试（见 sshEnd.ts） */
   reconnectState?: SshSession['reconnect']
 }
 
@@ -640,6 +640,10 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
       let settled = false
       let ended = false
       let askArmed = false
+      /* 连上过（远程开出了终端）；远程的终端自己退出了（exit、Ctrl+D）。会话结束时据此决定要不要重连（sshEnd.ts） */
+      let connected = false
+      let exited = false
+      const retry = !!opts.reconnectState
       const fail = (msg: string): void => {
         if (settled) return
         settled = true
@@ -656,18 +660,16 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
         failTimer = setTimeout(() => fail('ssh connect timeout (65s, hostkey confirm)'), 65000)
       }
       /* single-shot end notification: stream 'close' is unreliable when the
-         client force-drops the socket (sshClose), connection 'close' always fires */
+         client force-drops the socket (sshClose), connection 'close' always fires.
+         连上过之后断线才自动重连；终端自己退出的、第一次连接就没有连上的，不重连（sshEnd.ts） */
       const endOnce = (code: number): void => {
         if (ended) return
         ended = true
         sshLog('[ssh] closed id=' + session.id)
-        /* M4-SSH-03 auto-reconnect: exponential backoff 1/2/4/8s, max 5
-           attempts, only when the drop was NOT a user kill and the session
-           had connected at least once (settled) */
-        if (settled && session.reconnect && !session.reconnect.stopped) {
-          scheduleReconnect(session)
-          return /* keep the session object alive; onEnd is NOT fired yet */
-        }
+        const rc = session.reconnect
+        const action = sshEndAction({ connected, exited, stopped: !rc || rc.stopped, retry })
+        if (action === 'nothing') return
+        if (action === 'reconnect') { scheduleReconnect(session); return /* keep the session object alive; onEnd is NOT fired yet */ }
         session.onEnd(code)
       }
       client
@@ -676,6 +678,7 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
           /* SFTP v3 headless: 不开 shell——会话只作 SFTP 通道（无终端标签） */
           if (opts.headless) {
             clearTimeout(failTimer)
+            connected = true
             if (!settled) { settled = true; resolve(session) }
             return
           }
@@ -717,6 +720,7 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
               stream.stderr?.on('data', (d: Buffer) => {
                 session.onData(sshDecode(session, d))
               })
+              connected = true
               clearTimeout(failTimer)
               if (!settled) { settled = true; resolve(session) }
             })
@@ -729,6 +733,8 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
               return
             }
             session.stream = stream
+            /* 远程的终端报告了退出状态（exit、Ctrl+D）：会话结束了，不是断线。被信号结束的不算 */
+            stream.on('exit', (_code: number | null | undefined, signal: string | null | undefined) => { exited = !signal })
             let first = true
             /* F3: zmodem receive (remote `sz`) - a Sentry inspects every
                chunk; non-zmodem bytes pass through to the terminal as before
@@ -824,6 +830,7 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
               }
             })
             stream.on('close', () => endOnce(0))
+            connected = true
             clearTimeout(failTimer)
             if (!settled) { settled = true; resolve(session) }
           })
@@ -975,7 +982,10 @@ function scheduleReconnect(session: SshSession): void {
   sshLog('[ssh] reconnect id=' + session.id + ' attempt=' + rc.attempts + ' in=' + delay + 'ms')
   session.onStatus?.('reconnecting', rc.attempts)
   rc.timer = setTimeout(() => {
-    void reconnectNow(session)
+    /* 这一次尝试没有连上：失败的原因只记进日志，下一次尝试由这次尝试的连接结束时安排 */
+    void reconnectNow(session).catch((e: unknown) => {
+      sshLog('[ssh] reconnect-attempt-failed id=' + session.id + ' ' + String((e as Error)?.message ?? e))
+    })
   }, delay)
 }
 
