@@ -42,7 +42,7 @@ const ENABLE_GO_RUNTIME = false
 const REPO_NAME: Record<string, string> = {
   'pip-ohpcd': 'OHPCD 社区源', 'pip-official': 'PyPI 官方',
   'npm-mirror': 'npmmirror', 'npm-official': 'npm 官方',
-  'conan-ohpcd': 'OHPCD Conan 源', 'brew-harmony': 'HarmonyBrew',
+  'conan-ohpcd': 'OHPCD Conan 源', 'brew-harmony': 'Harmonybrew',
 }
 
 const PIP_PRESETS = [
@@ -859,7 +859,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
     ] },
     { group: '包与工具', items: [
       { id: 'conan', label: 'Conan', Icon: Boxes },
-      { id: 'brew', label: 'HarmonyBrew', Icon: Package },
+      { id: 'brew', label: 'Harmonybrew', Icon: Package },
     ] },
     { group: '环境', items: [{ id: 'env', label: '环境变量', Icon: Variable }] },
   ]
@@ -974,7 +974,7 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                   <div className="dbx-empty">
                     <go.Icon size={22} strokeWidth={1.2} color="var(--text-muted)" />
                     <div className="dbx-empty-title">制品仓暂暂未提供 Go</div>
-                    <div className="dbx-card-desc">可用 HarmonyBrew 安装。</div>
+                    <div className="dbx-card-desc">可用 Harmonybrew 安装。</div>
                     <button className="dbx-btn primary" disabled={task?.status === 'run'} onClick={() => startTask(go.name + ' 安装', { run: ['brew', 'install', 'go'] })}>
                       <Play size={10} /> brew install go
                     </button>
@@ -1461,8 +1461,8 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
             <>
               <div className="dbx-pagehead">
                 <div>
-                  <div className="dbx-page-title">HarmonyBrew</div>
-                  <div className="dbx-page-sub">软件包管理器（HarmonyBrew 社区源）</div>
+                  <div className="dbx-page-title">Harmonybrew</div>
+                  <div className="dbx-page-sub">软件包管理器（Harmonybrew 社区源）</div>
                 </div>
                 <span className={`dbx-badge ${det?.brewPath ? 'ok' : 'warn'}`}>{det?.brewPath ? (det.brewVersion || '已安装') : '未安装'}</span>
               </div>
@@ -1483,15 +1483,15 @@ export default function DevEnvPanel({ onClose }: { onClose: () => void }): JSX.E
                           </button>
                         )
                       })()}
-                      <span>安装完成后即可安装 HarmonyBrew</span>
+                      <span>安装完成后即可安装 Harmonybrew</span>
                     </div>
                   )}
                   <div className="dbx-empty">
                     <Package size={22} strokeWidth={1.2} color="var(--text-muted)" />
-                    <div className="dbx-empty-title">未安装 HarmonyBrew</div>
+                    <div className="dbx-empty-title">未安装 Harmonybrew</div>
                     <button className="dbx-btn primary" disabled={task?.status === 'run' || !det?.git || !discBrew?.install}
                       title={!det?.git ? '需先安装 git 前置' : !discBrew?.install ? '安装脚本地址未就绪（发现服务不可用）' : undefined}
-                      onClick={() => discBrew?.install && startTask('HarmonyBrew 安装', `sh -c '/usr/bin/curl -fsSL ${discBrew.install} -o /tmp/hb-install.sh && /usr/bin/zsh /tmp/hb-install.sh'`)}>
+                      onClick={() => discBrew?.install && startTask('Harmonybrew 安装', `sh -c '/usr/bin/curl -fsSL ${discBrew.install} -o /tmp/hb-install.sh && /usr/bin/zsh /tmp/hb-install.sh'`)}>
                       <Play size={10} /> 一键安装（流式）
                     </button>
                   </div>

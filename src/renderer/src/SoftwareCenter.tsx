@@ -1,4 +1,4 @@
-/* 软件中心（统一包浏览弹窗）：四生态一窗——Python / Node.js / Conan / HarmonyBrew
+/* 软件中心（统一包浏览弹窗）：四生态一窗——Python / Node.js / Conan / Harmonybrew
    复用 DevEnvEco 的各生态组件（列表/筛选/翻页/已装徽章/安装卸载/auto 反馈），
    开发环境面板各页只留入口按钮。宽版面承载多列信息（名称/描述/版本/徽章/操作）。 */
 
@@ -12,7 +12,7 @@ const ECOS: Array<{ id: CenterEco; label: string; Icon: typeof Code2 }> = [
   { id: 'python', label: 'Python', Icon: Code2 },
   { id: 'node', label: 'Node.js', Icon: Server },
   { id: 'conan', label: 'Conan', Icon: Boxes },
-  { id: 'brew', label: 'HarmonyBrew', Icon: Package },
+  { id: 'brew', label: 'Harmonybrew', Icon: Package },
 ]
 
 export default function SoftwareCenter({ eco, shared, onClose, conanSearchApi }: {

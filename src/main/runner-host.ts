@@ -75,7 +75,7 @@ export interface RunnerConfig {
   taskTypes?: string[]
   capabilities?: string[]
   maxConcurrent?: number
-  /** 任务子进程的 PATH；缺省 = 用户已装的工具链目录（HarmonyBrew、$HOME/usr/local/<name>/current/bin）+ 系统目录 */
+  /** 任务子进程的 PATH；缺省 = 用户已装的工具链目录（Harmonybrew、$HOME/usr/local/<name>/current/bin）+ 系统目录 */
   path?: string
   /** 任务子进程的 HOME；缺省 = 每个任务一次性目录里的 .home（任务之间互不可见） */
   taskHome?: string

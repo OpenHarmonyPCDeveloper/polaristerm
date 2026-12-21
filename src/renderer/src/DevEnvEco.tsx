@@ -763,10 +763,10 @@ export function BrewRepo({ shared, ecoRev }: { shared: EcoShared; ecoRev: number
                 {!rowInstalling(shared, p.name) && (inst
                   ? <button className="sfx-iconbtn" title={`卸载 ${p.name}`} disabled={shared.task?.status === 'run'}
                       onClick={() => shared.startTask(`卸载 ${p.name}`, { run: ['brew', 'uninstall', p.name] }, 'auto')}><Trash2 size={10} /></button>
-                  : <button className="sfx-iconbtn" title={shared.det?.brewPath ? `安装 ${p.name}` : `安装 ${p.name}（需先安装 HarmonyBrew 本体）`}
+                  : <button className="sfx-iconbtn" title={shared.det?.brewPath ? `安装 ${p.name}` : `安装 ${p.name}（需先安装 Harmonybrew 本体）`}
                       disabled={shared.task?.status === 'run'}
                       onClick={() => {
-                        if (!shared.det?.brewPath) { shared.say('目录来自平台在线索引；安装需先装 HarmonyBrew 本体（开发环境 → HarmonyBrew）'); return }
+                        if (!shared.det?.brewPath) { shared.say('目录来自平台在线索引；安装需先装 Harmonybrew 本体（开发环境 → Harmonybrew）'); return }
                         shared.startTask(`安装 ${p.name}`, { run: ['brew', 'install', p.name] }, 'auto')
                       }}><Download size={10} /></button>)}
               </div>
@@ -793,10 +793,10 @@ export function BrewRepo({ shared, ecoRev }: { shared: EcoShared; ecoRev: number
                   : inst ? <span className="dbx-eco-badge">已装</span> : <span className="dbx-eco-badge warn">官方</span>}
                 <span className="dbx-lib-name">{n}</span>
                 {!rowInstalling(shared, n) && (
-                  <button className="sfx-iconbtn" title={shared.det?.brewPath ? `安装 ${n}` : `安装 ${n}（需先安装 HarmonyBrew 本体）`}
+                  <button className="sfx-iconbtn" title={shared.det?.brewPath ? `安装 ${n}` : `安装 ${n}（需先安装 Harmonybrew 本体）`}
                     disabled={shared.task?.status === 'run'}
                     onClick={() => {
-                      if (!shared.det?.brewPath) { shared.say('目录来自平台在线索引；安装需先装 HarmonyBrew 本体（开发环境 → HarmonyBrew）'); return }
+                      if (!shared.det?.brewPath) { shared.say('目录来自平台在线索引；安装需先装 Harmonybrew 本体（开发环境 → Harmonybrew）'); return }
                       shared.startTask(`安装 ${n}`, { run: ['brew', 'install', n] }, 'auto')
                     }}><Download size={10} /></button>
                 )}
