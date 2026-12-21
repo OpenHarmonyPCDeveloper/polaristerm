@@ -11,6 +11,6 @@ export function summarizeConnectError(raw: string): string {
   if (/enotfound|getaddrinfo|not known|eai_again|eai_noname/.test(s)) return '找不到这台主机，请检查地址'
   if (/econnreset|reset by peer|epipe/.test(s)) return '连接被对方中断，请稍后重试'
   if (/unreachable|enetwork|ehostunreach|no route to host|network is down/.test(s)) return '网络不通，请检查这台电脑的网络'
-  if (/host key|fingerprint/.test(s)) return '主机密钥核对没有通过'
+  if (/host key|fingerprint|host denied|verification failed/.test(s)) return '主机密钥核对没有通过'
   return '连接失败'
 }

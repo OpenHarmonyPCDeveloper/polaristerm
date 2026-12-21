@@ -7,6 +7,8 @@
    - 重连的尝试没有连上：交给重连的流程，按间隔接着试，次数用完就放弃；
    - 用户关掉了页签：会话结束。 */
 
+import type { ConnectOpts, SshSession } from './ssh'
+
 export interface SshEndFacts {
   /** 这次连接连上过（远程已经开出了终端，或者只作文件传输的连接已经就绪） */
   connected: boolean
@@ -26,4 +28,16 @@ export function sshEndAction(f: SshEndFacts): SshEndAction {
   if (!f.connected) return f.retry ? 'reconnect' : 'nothing'
   if (f.exited) return 'end'
   return 'reconnect'
+}
+
+/** 重连的一次尝试用的连接选项（ssh.ts 的 reconnectNow 调用）。
+    主机、端口、认证方式照原来的连接；结束、数据、状态三个回调都用被替换的那次连接上的；重连的记录沿用，试过的次数才会累加。
+    状态回调必须一起带上：最初那份连接选项里的状态回调发出去的是主机名，页面只认会话编号。
+    漏掉它时，重连的尝试沿用最初那一份，后面的「重连中」「已重连」页面都收不到，状态栏一直留着上一次的状态 */
+export function reconnectOptions(
+  origin: ConnectOpts,
+  from: SshSession,
+  rc: NonNullable<SshSession['reconnect']>
+): ConnectOpts {
+  return { ...origin, onEnd: from.onEnd, onData: from.onData, onStatus: from.onStatus, reconnectState: rc }
 }

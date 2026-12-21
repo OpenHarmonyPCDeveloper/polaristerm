@@ -20,7 +20,7 @@ import Zmodem from 'zmodem.js'
 import { keysReadPriv } from './keys'
 import { getVaultAgent } from './ssh-agent'
 import { BaseAgent } from 'ssh2'
-import { sshEndAction } from './sshEnd'
+import { reconnectOptions, sshEndAction } from './sshEnd'
 
 /* minimal structural types for the zmodem.js offer/session surface we use */
 type ZmodemOffer = {
@@ -995,7 +995,7 @@ export async function reconnectNow(session: SshSession): Promise<boolean> {
   if (!rc || !origin) return false
   if (rc.timer) { clearTimeout(rc.timer); rc.timer = null }
   try { session.client.end() } catch { /* already dead */ }
-  const fresh = await connectSsh({ ...origin, onEnd: session.onEnd, onData: session.onData, reconnectState: rc })
+  const fresh = await connectSsh(reconnectOptions(origin, session, rc))
   /* adopt the fresh connection into the SAME session id so the renderer's
      ptyId keeps working unchanged */
   session.client = fresh.client

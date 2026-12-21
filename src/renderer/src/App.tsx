@@ -906,8 +906,12 @@ export default function App(): JSX.Element {
       const id = Number(idOrHost)
       if (!Number.isNaN(id) && id >= 100000 && id < 200000) {
         setSshStates((m) => { const n = new Map(m); n.set(id, { state, attempt }); return n })
-        if (state === 'connected') window.setTimeout(() => {
-          setSshStates((m) => { const n = new Map(m); n.delete(id); return n })
+        /* 「已重连」显示 3 秒后收起；这期间又开始重连的，留着重连中的状态 */
+        if (state === 'connected' || state === 'reconnected') window.setTimeout(() => {
+          setSshStates((m) => {
+            if (m.get(id)?.state !== state) return m
+            const n = new Map(m); n.delete(id); return n
+          })
         }, 3000)
         /* 重连放弃之后会话已经结束：可能还开着的主机密钥框一起关掉 */
         if (state === 'failed') setHostkeyReq(null)

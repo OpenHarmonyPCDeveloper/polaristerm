@@ -212,9 +212,18 @@ test('summarizeConnectError: the user gets one sentence that says what to check'
     ['read ECONNRESET', '连接被对方中断，请稍后重试'],
     ['connect EHOSTUNREACH', '网络不通，请检查这台电脑的网络'],
     ['Host key verification failed', '主机密钥核对没有通过'],
+    /* 连接库在主机密钥与以前记录的不同、或者用户没有确认时给出的就是这一句；第三十三个包真机核对时它被归成了「连接失败」 */
+    ['Host denied (verification failed)', '主机密钥核对没有通过'],
     ['something unexpected', '连接失败'],
   ]
   for (const [raw, text] of cases) assert.equal(summarizeConnectError(raw), text, raw)
+})
+
+test('SSH reconnect status: 「已重连」 goes away three seconds after it appears, unless the session is reconnecting again', () => {
+  /* 第三十三个包真机核对时看到：重连成功以后状态栏的「已重连」一直留着，下一次断线时还是它 */
+  const src = read('src/renderer/src/App.tsx')
+  assert.match(src, /if \(state === 'connected' \|\| state === 'reconnected'\) window\.setTimeout\(\(\) => \{/, 'both results are shown for three seconds')
+  assert.match(src, /if \(m\.get\(id\)\?\.state !== state\) return m/, 'a newer state of the same session is kept')
 })
 
 test('summarizeConnectError: a failure at the jump host is told apart from a failure at the target', () => {
