@@ -151,8 +151,8 @@ export default function SessionManager({ initialProto, profiles, onConnect, onSa
             ))}
           </div>
 
-          {/* 右：协议差异化表单 */}
-          <div className="sm-form" onKeyDown={(e) => { if (e.key === 'Enter') submitConnect() }}>
+          {/* 右：协议差异化表单。输入法正在输入时按回车是在选字，不是连接 */}
+          <div className="sm-form" onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) submitConnect() }}>
             {field('名称', <input className="dlg-input" value={name} spellCheck={false}
               placeholder={host.trim() || '连接名称（可选）'} onChange={(e) => setName(e.target.value)} />)}
 

@@ -61,6 +61,25 @@ test('Dialog frame: Esc, the close button and backdrop clicks go through the han
   assert.match(src, /el\.querySelector<HTMLElement>\('\[data-autofocus\]'\)/, 'focus goes to the element marked data-autofocus after the dialog opens')
 })
 
+test('Dialog frame: the key that opened the dialog does not press anything in it until it is released', () => {
+  /* 在快速连接框里按回车打开纯提示，同一次按键余下的字符事件落在「知道了」上，曾经把它当场按掉 */
+  const src = read('src/renderer/src/Dialog.tsx')
+  assert.match(src, /keyGuard\(\)\.opened\(\)/, 'the dialog notes whether Enter or Space is still held once it is open')
+  assert.match(src, /document\.addEventListener\('keydown', \(e\) => guard\.keyDown\(e\.key\), true\)/, 'keydown is tracked for the whole page')
+  assert.match(src, /document\.addEventListener\('keyup', \(e\) => guard\.keyUp\(e\.key\), true\)/, 'so is keyup')
+  assert.match(src, /window\.addEventListener\('blur', \(\) => guard\.release\(\)\)/, 'losing the window ends the wait')
+  assert.match(src, /onClickCapture=\{\(e\) => \{ if \(e\.detail === 0 && keyGuard\(\)\.blocks\(\)\) \{ e\.preventDefault\(\); e\.stopPropagation\(\) \} \}\}/,
+    'a keyboard-triggered click (detail 0) is dropped meanwhile; a mouse click is not')
+  assert.match(src, /onSubmit=\{\(e\) => \{ e\.preventDefault\(\); if \(keyGuard\(\)\.blocks\(\)\) return; onSubmit\?\.\(\) \}\}/, 'so is a submit')
+})
+
+test('Quick connect: the Enter that opens a notice does not go on to press its button, and Enter that picks an input-method candidate does not connect', () => {
+  const src = read('src/renderer/src/App.tsx')
+  assert.match(src, /if \(e\.key !== 'Enter'\) return\s+e\.preventDefault\(\)/, 'the key press that opens the dialog produces no keypress of its own')
+  assert.match(src, /if \(e\.nativeEvent\.isComposing\) return\s+const input = e\.target as HTMLInputElement\s+onQuickConnect\(input\.value\)\s+input\.value = ''/,
+    'Enter while an input method is composing only confirms the candidate')
+})
+
 /* ===== 纯提示 ===== */
 
 test('Notice: title, one line and one button; no input; the narrow width', () => {
@@ -380,4 +399,51 @@ test('Remote editor: closing with unsaved changes asks first; a clean editor clo
   assert.match(src, /summary: '连接失败。请检查主机、端口、用户名和密码。', detail: e === '连接失败' \? undefined : e/, 'the file-transfer guide shows a failed connection the same way')
   assert.equal((src.match(/<DialogError summary=\{err\.summary\} detail=\{err\.detail\} \/>/g) || []).length, 2, 'both places show the error through the shared block')
   assert.equal(/\{err\}<\/div>/.test(src), false, 'no dialog shows the raw error as its only text')
+})
+
+/* ===== 按源码核对：第三十一个包真机核对时看到、只改逻辑的几处 ===== */
+
+test('SSH reconnect: only a session that had connected is reconnected, and not after the remote shell exited by itself', () => {
+  const src = read('src/main/ssh.ts')
+  assert.match(src, /const action = sshEndAction\(\{ connected, exited, stopped: !rc \|\| rc\.stopped, retry \}\)/, 'what to do after the connection ends is decided in one place (sshEnd.ts)')
+  assert.match(src, /const retry = !!opts\.reconnectState/, 'a connection that carries the reconnect bookkeeping is a reconnect attempt')
+  assert.equal((src.match(/\bconnected = true/g) || []).length, 3, 'a session counts as connected once its shell, its command or its file transfer is up')
+  assert.match(src, /stream\.on\('exit', \(_code: number \| null \| undefined, signal: string \| null \| undefined\) => \{ exited = !signal \}\)/, 'an exit status from the remote shell ends the session; a kill by signal does not')
+  assert.match(src, /if \(!settled\) \{ settled = true; reject\(err\) \}\s+\}\)\s+\.on\('close', \(\) => \{\s+clearTimeout\(failTimer\)\s+if \(settled\) endOnce\(0\)/,
+    'a connection that failed before it was ready also ends up there, where a first connection does nothing and a reconnect attempt is tried again')
+  assert.match(src, /void reconnectNow\(session\)\.catch\(/, 'a failed reconnect attempt is logged, not left as an unhandled rejection')
+})
+
+test('Menus: a press outside an open menu only closes the menu; it does not reach what is underneath', () => {
+  /* 页签的关闭按钮就在菜单下面：核对时点菜单外面三次，三次都关掉了页签 */
+  const app = read('src/renderer/src/App.tsx')
+  assert.match(app, /if \(openRef\.current === null \|\| !outside\(e\)\) return\s+swallowed = true\s+setOpenGroup\(null\)\s+e\.preventDefault\(\)\s+e\.stopPropagation\(\)/, 'the press that dismisses the menu is swallowed')
+  assert.match(app, /if \(!swallowed \|\| !outside\(e\)\) return\s+swallowed = false\s+e\.preventDefault\(\)\s+e\.stopPropagation\(\)/, 'so is the click that follows it')
+  assert.match(app, /document\.addEventListener\('mousedown', onDown, true\)/)
+  assert.match(app, /document\.addEventListener\('click', onClick, true\)/)
+})
+
+test('Closing an SSH tab: the confirmation names the user, the host and the port, and never the password', () => {
+  const app = read('src/renderer/src/App.tsx')
+  const at = app.indexOf('const handleCloseTab = useCallback(')
+  const body = app.slice(at, at + 900)
+  assert.match(body, /`关闭 SSH 会话 \$\{cred \? `\$\{cred\.username\}@\$\{t\.host\}:\$\{cred\.port\}` : t\.host\}？`/, 'two tabs of one host are told apart by user and port')
+  assert.equal(body.includes('cred.password'), false, 'the password is not part of the title')
+})
+
+test('New connection window: it stays until the SSH connection is made, so cancelling the password dialog returns to what was filled in', () => {
+  const app = read('src/renderer/src/App.tsx')
+  assert.match(app, /if \(d\.proto !== 'ssh' && d\.proto !== 'sftp'\) setSessMgr\(null\)\s+connectDraft\(d, !!d\.save\)/, 'it closes at once for the other protocols')
+  assert.match(app, /await connectSsh\(target, d\.password,[^\n]*\n\s+setSessMgr\(null\)/, 'it closes once the connection is made')
+  assert.match(app, /if \(sshAttemptSeq\.current !== seq\) return\s+\/\*[^\n]*\*\/\s+setSessMgr\(null\)/, 'also when the password came from the dialog')
+})
+
+test('Host key dialog: it is closed once the connection has ended, so it is not left on screen with nothing to answer', () => {
+  const app = read('src/renderer/src/App.tsx')
+  assert.match(app, /if \(state === 'failed'\) setHostkeyReq\(null\)/, 'reconnecting gave up')
+  assert.match(app, /setHostkeyReq\(null\)\s+setSshError\(\(e as Error\)\.message \|\| '连接失败'\)/, 'the connection failed while the dialog was still open')
+})
+
+test('New connection form: Enter that picks an input-method candidate does not connect', () => {
+  assert.match(read('src/renderer/src/SessionManager.tsx'), /if \(e\.key === 'Enter' && !e\.nativeEvent\.isComposing\) submitConnect\(\)/)
 })

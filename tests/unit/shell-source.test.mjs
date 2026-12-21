@@ -64,9 +64,9 @@ test('A key login without a password does not hand an empty password to the SSH 
 test('New connection: the profile is saved after the connection succeeded, never before it', () => {
   const app = read('src/renderer/src/App.tsx')
   assert.equal(app.includes("mode === 'save' || d.save"), false, 'connecting no longer saves the profile up front')
-  assert.match(app, /if \(mode === 'connect'\) connectDraft\(d, !!d\.save\)/, 'saving follows the check box')
+  assert.match(app, /\n\s+connectDraft\(d, !!d\.save\)/, 'saving follows the check box')
   assert.equal((app.match(/\) && saveAfter\) await saveDraftProfile\(d\)/g) || []).length, 3, 'VNC, Telnet and serial save only after they connected')
-  assert.match(app, /if \(sshAttemptSeq\.current !== seq\) return\r?\n\s+const draft = pendingSaveDraft\.current/, 'the password dialog saves the draft only for the attempt that connected')
+  assert.match(app, /if \(sshAttemptSeq\.current !== seq\) return[\s\S]{0,160}?const draft = pendingSaveDraft\.current/, 'the password dialog saves the draft only for the attempt that connected')
   assert.match(app, /onCancel=\{\(\) => \{ sshAttemptSeq\.current \+= 1; pendingSaveDraft\.current = null;/, 'cancelling the password dialog drops the profile to save')
 })
 

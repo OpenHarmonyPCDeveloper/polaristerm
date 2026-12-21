@@ -7,13 +7,27 @@
    close —— 纯提示、没有未保存的内容时关闭；keep —— 有未保存的输入时不关闭，在对话框里说明原因；
    none —— 授权类对话框不作应答。
    按 Esc 和右上角的关闭按钮，在所有对话框里都等同「取消」。
+   对话框是在回车或空格还按着的时候打开的，这一次按键触发的点击与提交不算（见 dialogKeyGuard.ts）。
    版式照设计稿 ai-terminal/dev/ui-design/dialogs。 */
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { Eye, EyeOff, X } from 'lucide-react'
+import { createOpeningKeyGuard, type OpeningKeyGuard } from './dialogKeyGuard'
 
 export type DialogWidth = 360 | 400 | 480
 export type DialogDismiss = 'close' | 'keep' | 'none'
+
+/* 整个应用共用一份：记着回车、空格是不是还按着 */
+let openingKeyGuard: OpeningKeyGuard | null = null
+function keyGuard(): OpeningKeyGuard {
+  if (openingKeyGuard) return openingKeyGuard
+  openingKeyGuard = createOpeningKeyGuard()
+  const guard = openingKeyGuard
+  document.addEventListener('keydown', (e) => guard.keyDown(e.key), true)
+  document.addEventListener('keyup', (e) => guard.keyUp(e.key), true)
+  window.addEventListener('blur', () => guard.release())
+  return guard
+}
 
 export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false, hint, closeLabel = '关闭', onSubmit, onClose, children }: {
   /** 标题：确认框写「动作 + 对象」，提示写出了什么事，提问写要决定的事 */
@@ -45,6 +59,7 @@ export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false,
     const target = el.querySelector<HTMLElement>('[data-autofocus]')
     target?.focus()
     if (target instanceof HTMLInputElement) target.select()
+    keyGuard().opened()
   }, [])
   const clickBackdrop = (e: React.MouseEvent<HTMLDialogElement>): void => {
     if (e.target !== e.currentTarget) return
@@ -64,11 +79,13 @@ export function Dialog({ title, width = 400, dismiss = 'close', unsaved = false,
       aria-describedby={hint ? hintId : undefined}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onClick={clickBackdrop}
+      /* 对话框是在回车或空格还按着的时候打开的：这一次按键触发的点击不算（键盘触发的点击 detail 为 0） */
+      onClickCapture={(e) => { if (e.detail === 0 && keyGuard().blocks()) { e.preventDefault(); e.stopPropagation() } }}
       onInput={() => setHintOn(false)}
       /* 输入法正在输入时按回车不提交 */
       onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault() }}
     >
-      <form className="dlg-form" onSubmit={(e) => { e.preventDefault(); onSubmit?.() }}>
+      <form className="dlg-form" onSubmit={(e) => { e.preventDefault(); if (keyGuard().blocks()) return; onSubmit?.() }}>
         <div className="dlg-head">
           <h2 className="dlg-title" id={titleId}>{title}</h2>
           <button type="button" className="dlg-close" aria-label={closeLabel} onClick={onClose}><X size={16} strokeWidth={1.5} /></button>

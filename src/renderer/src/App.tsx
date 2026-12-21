@@ -123,17 +123,40 @@ const MENUS: Array<{ group: string; items: MenuItem[] }> = [
 function MenuBar({ onAction }: { onAction: (a: string) => void }): JSX.Element {
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const barRef = useRef<HTMLDivElement | null>(null)
+  /* 打开着的组：文档上的监听里读不到最新的 state，用这一份 */
+  const openRef = useRef<string | null>(null)
+  useEffect(() => { openRef.current = openGroup }, [openGroup])
   useEffect(() => {
-    const onDoc = (e: MouseEvent): void => {
-      if (barRef.current && !barRef.current.contains(e.target as Node)) setOpenGroup(null)
+    /* 菜单打开时按在菜单外面：只收起菜单，这一下按下和随后的点击不再作用到下面的东西。
+       页签的关闭按钮就在菜单下面，这一下点过去曾经把页签关掉 */
+    let swallowed = false
+    const outside = (e: MouseEvent): boolean => !!barRef.current && !barRef.current.contains(e.target as Node)
+    const onDown = (e: MouseEvent): void => {
+      swallowed = false
+      if (openRef.current === null || !outside(e)) return
+      swallowed = true
+      setOpenGroup(null)
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const onClick = (e: MouseEvent): void => {
+      if (!swallowed || !outside(e)) return
+      swallowed = false
+      e.preventDefault()
+      e.stopPropagation()
     }
     // Escape 关闭下拉（与设置窗/搜索条的 Escape 消失行为保持一致；挂 window 与全局快捷键通道一致）
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') setOpenGroup(null)
     }
-    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('mousedown', onDown, true)
+    document.addEventListener('click', onClick, true)
     window.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDoc); window.removeEventListener('keydown', onKey) }
+    return () => {
+      document.removeEventListener('mousedown', onDown, true)
+      document.removeEventListener('click', onClick, true)
+      window.removeEventListener('keydown', onKey)
+    }
   }, [])
   const run = (a: string): void => { setOpenGroup(null); onAction(a) }
   return (
@@ -249,7 +272,15 @@ function TabBar({ tabs, activeId, onSelect, onClose, onNew, shells, onQuickConne
         })}
       </div>
       <input ref={qcRef} className="tabbar-qc" placeholder="ssh://user@host:port ⏎"
-        onKeyDown={(e) => { if (e.key === 'Enter') { onQuickConnect((e.target as HTMLInputElement).value); (e.target as HTMLInputElement).value = '' } }} />
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          /* 输入法正在输入时按回车是在选字，不是连接 */
+          if (e.nativeEvent.isComposing) return
+          const input = e.target as HTMLInputElement
+          onQuickConnect(input.value)
+          input.value = ''
+        }} />
       <button className={`tabbar-sess${sessOpen ? ' active' : ''}`} onClick={onToggleSess}>
         <PanelLeft size={12} strokeWidth={1.5} /><span>会话</span>
       </button>
@@ -520,7 +551,9 @@ export default function App(): JSX.Element {
     const t = tabs.find((x) => x.ptyId === id)
     if (settings.closeConfirm && t && t.kind === 'ssh' && t.alive) {
       void (async () => {
-        if (!(await askConfirm(setAsk, `关闭 SSH 会话 ${t.host}？`, true, '关闭'))) return
+        /* 同一台主机的几个页签靠用户名和端口分清；凭据里只有这三样能写进标题 */
+        const cred = sshCreds.current.get(id)
+        if (!(await askConfirm(setAsk, `关闭 SSH 会话 ${cred ? `${cred.username}@${t.host}:${cred.port}` : t.host}？`, true, '关闭'))) return
         closeTab(id)
       })()
       return
@@ -571,6 +604,8 @@ export default function App(): JSX.Element {
     } catch (e) {
       /* 被取消的连接不是错误：密码框已经关了 */
       if (e instanceof SshAttemptWithdrawn) return
+      /* 连接已经结束：可能还开着的主机密钥框（用户没有理它，等到了超时）一起关掉 */
+      setHostkeyReq(null)
       setSshError((e as Error).message || '连接失败')
       throw e
     }
@@ -675,6 +710,8 @@ export default function App(): JSX.Element {
     try {
       await connectSsh(sshTarget, password, keyName, undefined, sshJump.current, sshTargetName, () => sshAttemptSeq.current === seq)
       if (sshAttemptSeq.current !== seq) return
+      /* 从新建连接窗口来的连接这时才连上：窗口到这一步才关 */
+      setSessMgr(null)
       const draft = pendingSaveDraft.current
       pendingSaveDraft.current = null
       /* 密码用密码框里填的，只填密钥名称时沿用草稿里的密码；认证方式跟着这次用的走 */
@@ -798,6 +835,7 @@ export default function App(): JSX.Element {
           if (!d.password && d.auth === 'password') { askPassword(); setSshError(undefined); return }
           try {
             await connectSsh(target, d.password, d.auth === 'key' ? d.keyName || undefined : undefined, d.keepalive, jump, d.name || undefined)
+            setSessMgr(null)
             if (d.proto === 'sftp') setActivePanel('sftp')
             if (saveAfter) await saveDraftProfile(d)
           } catch {
@@ -821,11 +859,12 @@ export default function App(): JSX.Element {
     })()
   }, [connectSsh, connectVnc, connectTelnetHost, connectSerialHost, saveDraftProfile, resolveJump])
 
-  /* 仅保存 = 必存；连接 = 连接成功后，按勾选保存 */
+  /* 仅保存 = 必存；连接 = 连接成功后，按勾选保存。
+     SSH、SFTP 要先问密码时，新建连接窗口先留着：取消密码框就回到填好的内容，连上之后才关 */
   const handleSessMgr = useCallback((d: SessionDraft, mode: 'connect' | 'save'): void => {
-    if (mode === 'save') void saveDraftProfile(d)
-    setSessMgr(null)
-    if (mode === 'connect') connectDraft(d, !!d.save)
+    if (mode === 'save') { void saveDraftProfile(d); setSessMgr(null); return }
+    if (d.proto !== 'ssh' && d.proto !== 'sftp') setSessMgr(null)
+    connectDraft(d, !!d.save)
   }, [saveDraftProfile, connectDraft])
 
   /* 引导窗打开时装载档案列表（最近连接 + 跳板候选） */
@@ -870,6 +909,8 @@ export default function App(): JSX.Element {
         if (state === 'connected') window.setTimeout(() => {
           setSshStates((m) => { const n = new Map(m); n.delete(id); return n })
         }, 3000)
+        /* 重连放弃之后会话已经结束：可能还开着的主机密钥框一起关掉 */
+        if (state === 'failed') setHostkeyReq(null)
       }
     })
     const offH = window.terminal.onSshHostkey((reqId, host, port, fp) => {
