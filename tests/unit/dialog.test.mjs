@@ -226,6 +226,16 @@ test('SSH reconnect status: 「已重连」 goes away three seconds after it app
   assert.match(src, /if \(m\.get\(id\)\?\.state !== state\) return m/, 'a newer state of the same session is kept')
 })
 
+test('The status bar says 「SFTP 就绪」 only for a session that is connected and is not reconnecting', () => {
+  /* 第三十四个包真机核对时看到：连接断开、状态栏写着「重连中」时，旁边的「SFTP 就绪」还在；
+     重新打开应用后恢复出来的远程页签没有连接，也写着它 */
+  const src = read('src/renderer/src/App.tsx')
+  assert.match(
+    src,
+    /\{active\?\.kind === 'ssh' && active\.alive && sshStates\.get\(activeId\)\?\.state !== 'reconnecting' && <span className="sb-badge">SFTP 就绪<\/span>\}/,
+  )
+})
+
 test('summarizeConnectError: a failure at the jump host is told apart from a failure at the target', () => {
   assert.equal(summarizeConnectError('跳板机连接失败：All configured authentication methods failed'), '跳板机登录失败，请检查跳板机的用户名和密码')
   assert.equal(summarizeConnectError('跳板机连接失败：jumphost connect timeout'), '跳板机连接失败，请检查跳板机的地址和网络')

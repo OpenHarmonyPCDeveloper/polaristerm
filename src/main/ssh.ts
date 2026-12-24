@@ -21,6 +21,7 @@ import { keysReadPriv } from './keys'
 import { getVaultAgent } from './ssh-agent'
 import { BaseAgent } from 'ssh2'
 import { reconnectOptions, sshEndAction } from './sshEnd'
+import { hostKeyAlgo } from './ssh-hostkey'
 
 /* minimal structural types for the zmodem.js offer/session surface we use */
 type ZmodemOffer = {
@@ -513,7 +514,7 @@ function ensureLoopbackServer(): Promise<number> {
 
 export interface KhEntry {
   key: string /* '__loopback__' or 'host' or 'host:port' */
-  algo: string
+  algo: string /* 密钥的类型，取自主机公钥的开头，例如 ssh-ed25519、ssh-rsa */
   fp: string /* SHA256 base64 (no prefix) */
   ts: number
 }
@@ -891,10 +892,15 @@ export function connectSsh(opts: ConnectOpts): Promise<SshSession> {
           hostVerifier: (key: Buffer, verify: (ok: boolean) => void) => {
             const crypto = require('crypto') as typeof import('crypto')
             const fp = crypto.createHash('sha256').update(key).digest('base64')
-            const algo = 'ssh-rsa'
+            const algo = hostKeyAlgo(key)
             const khKey = host === '127.0.0.1' ? '__loopback__' : port === 22 ? host : host + ':' + port
             const entry = khCache.find((e) => e.key === khKey)
             if (entry && entry.fp === fp) {
+              /* 指纹对得上：记录里的算法写成这次看到的密钥类型 */
+              if (algo && entry.algo !== algo) {
+                entry.algo = algo
+                khSave()
+              }
               sshLog('[kh] accept key=' + khKey)
               verify(true)
               return

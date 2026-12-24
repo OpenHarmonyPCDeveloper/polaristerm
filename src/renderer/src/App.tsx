@@ -380,7 +380,7 @@ function StatusBar({ tabs, activeId, mexOn, onToggleMex, onSettings, sshStates, 
       >
         {mexOn ? `广播 ${tabs.length} 终端` : '广播关'}
       </span>
-      {active?.kind === 'ssh' && <span className="sb-badge">SFTP 就绪</span>}
+      {active?.kind === 'ssh' && active.alive && sshStates.get(activeId)?.state !== 'reconnecting' && <span className="sb-badge">SFTP 就绪</span>}
       {active?.kind === 'ssh' && sshStates.get(activeId) && (
         <span
           className={`sb-badge${sshStates.get(activeId)?.state === 'reconnecting' ? ' rec' : ''}`}
