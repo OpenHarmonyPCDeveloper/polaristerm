@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置窗口设计稿 · 「通用」分区</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- 设计稿页面：左上角是操作区（字号、缩放、打开时的状态）和「打开设置」，右上是配色切换。
+     打开 settings.html 可以逐个操作；compare.html 是「现在 / 按规范」的对照表；导出图片用 node export.mjs。 -->
+<!-- 图标路径取自 Lucide（ISC 许可），与应用现在用的图标是同一套 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-container" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+</svg>
+
+<div class="stage" id="stage" data-accent="graphite">
+  <aside class="launcher" aria-label="设计稿的操作">
+    <h1>设置窗口设计稿</h1>
+    <p>点「打开设置」。上下键换分区，Tab 在窗口里移动，Esc 关闭。左下角显示发生了什么。</p>
+
+    <div class="field">
+      <label for="ctl-scale">字号</label>
+      <select id="ctl-scale">
+        <option value="spec">规范：13 / 12 / 11</option>
+        <option value="now">现在：11.5 / 9.5 / 10</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ctl-zoom">界面缩放</label>
+      <select id="ctl-zoom">
+        <option value="85">85%</option>
+        <option value="100" selected>100%</option>
+        <option value="150">150%</option>
+      </select>
+    </div>
+    <fieldset class="field">
+      <legend>打开时 SSH 服务的状态</legend>
+      <label><input type="radio" name="ctl-ssh" value="running" checked> 运行中</label>
+      <label><input type="radio" name="ctl-ssh" value="off"> 未运行</label>
+      <label><input type="radio" name="ctl-ssh" value="failed"> 启动失败（端口被占用）</label>
+      <label><input type="radio" name="ctl-ssh" value="loading"> 正在读取</label>
+      <label><input type="radio" name="ctl-ssh" value="error"> 读取失败</label>
+    </fieldset>
+    <div class="field">
+      <label for="ctl-update">检查更新的结果</label>
+      <select id="ctl-update">
+        <option value="latest">已是最新</option>
+        <option value="new">有新版本</option>
+        <option value="failed">检查失败</option>
+      </select>
+    </div>
+    <button type="button" id="ctl-open" class="btn btn--primary btn--lg">打开设置</button>
+  </aside>
+
+  <div class="bar">
+    <div class="picker" role="group" aria-label="配色">
+      <button type="button" data-accent-pick="graphite" aria-pressed="true">石墨灰</button>
+      <button type="button" data-accent-pick="midnight" aria-pressed="false">午夜蓝</button>
+      <button type="button" data-accent-pick="onedark" aria-pressed="false">One Dark</button>
+      <button type="button" data-accent-pick="dracula" aria-pressed="false">Dracula</button>
+      <button type="button" data-accent-pick="nord" aria-pressed="false">Nord</button>
+      <button type="button" data-accent-pick="solarized" aria-pressed="false">Solarized</button>
+      <button type="button" data-accent-pick="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+
+  <p class="logchip" id="log"><b>说明</b> <span id="log-text">还没有打开设置窗口。</span></p>
+</div>
+
+<dialog class="win" id="settings" aria-labelledby="win-title" data-scale="spec">
+  <div class="win-frame">
+    <!-- 分区的列表。「凭证与密钥」「插件」两个分区先不显示（功能做完再加回），所以是十项 -->
+    <nav class="win-nav" id="nav" role="tablist" aria-label="设置分区" aria-orientation="vertical">
+      <h1 class="win-nav-title" id="win-title">设置</h1>
+      <button type="button" class="tab" role="tab" id="tab-general" aria-selected="true" tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg><span>通用</span></button>
+      <button type="button" class="tab" role="tab" id="tab-appearance" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg><span>外观</span></button>
+      <button type="button" class="tab" role="tab" id="tab-terminal" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>终端</span></button>
+      <button type="button" class="tab" role="tab" id="tab-keys" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>快捷键</span></button>
+      <button type="button" class="tab" role="tab" id="tab-ssh" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg><span>SSH 默认</span></button>
+      <button type="button" class="tab" role="tab" id="tab-agent" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg><span>Agent</span></button>
+      <button type="button" class="tab" role="tab" id="tab-network" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span>网络</span></button>
+      <button type="button" class="tab" role="tab" id="tab-hue" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-container"/></svg><span>HUE 容器</span></button>
+      <button type="button" class="tab" role="tab" id="tab-worker" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg><span>OHPCD Runner</span></button>
+      <button type="button" class="tab" role="tab" id="tab-about" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>关于</span></button>
+    </nav>
+
+    <div class="win-main">
+      <header class="win-head">
+        <h2 id="pane-title">通用</h2>
+        <button type="button" class="iconbtn" id="win-close" aria-label="关闭设置" title="关闭（Esc）"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+
+      <div class="win-body" id="pane" role="tabpanel" aria-labelledby="tab-general">
+        <!-- 读屏软件用的播报区：一直留在页面里，文字在变化之后才写入 -->
+        <p class="visually-hidden" id="live" role="status" aria-live="polite"></p>
+
+        <div id="pane-general">
+          <!-- 读取失败：状态条。这时不显示任何开关状态 -->
+          <div class="alert alert--danger" id="load-error" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>
+            <div>
+              读取 SSH 设置失败。<button type="button" class="row-link" id="load-more" aria-expanded="false">详情</button>
+              <p class="row-more" id="load-more-text" hidden>Error invoking remote method 'remote:status': Error: EACCES: permission denied, open 'remote-access.json'</p>
+            </div>
+            <button type="button" class="btn btn--secondary" id="load-retry">重试</button>
+          </div>
+
+          <div class="rows" id="ssh-rows">
+            <!-- SSH 服务：一个开关（打开后立即启动，之后随应用一起启动）；名称下面是真实状态 -->
+            <div class="row">
+              <div class="row-text">
+                <label class="row-name" for="ssh-on">SSH 服务</label>
+                <p class="row-desc" id="ssh-desc"></p>
+              </div>
+              <div class="row-ctrl">
+                <input type="checkbox" class="switch" id="ssh-on" role="switch" aria-describedby="ssh-desc">
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-text">
+                <span class="row-name" id="bind-label">允许连入的设备</span>
+                <p class="row-desc" id="bind-desc">同一局域网内的设备可以连入</p>
+              </div>
+              <div class="row-ctrl">
+                <div class="seg" role="radiogroup" aria-labelledby="bind-label" aria-describedby="bind-desc">
+                  <label class="seg-opt"><input type="radio" name="bind" value="local"><span>仅本机</span></label>
+                  <label class="seg-opt"><input type="radio" name="bind" value="lan" checked><span>局域网</span></label>
+                  <label class="seg-opt"><input type="radio" name="bind" value="all"><span>全部</span></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="row">
+              <div class="row-text">
+                <label class="row-name" for="port">端口</label>
+                <p class="row-desc" id="port-desc">其他设备通过这个端口连入</p>
+                <p class="row-desc row-desc--danger" id="port-error" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>端口在 1 到 65535 之间</p>
+              </div>
+              <div class="row-ctrl">
+                <span class="receipt" id="port-saved" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>已保存</span>
+                <input type="number" class="input" id="port" value="2222" min="1" max="65535" step="1" required inputmode="numeric" aria-describedby="port-desc">
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="row-text">
+              <label class="row-name" for="close-confirm">关闭页签前确认</label>
+              <p class="row-desc" id="close-confirm-desc">页签里还有连接时，关闭前先询问</p>
+            </div>
+            <div class="row-ctrl">
+              <input type="checkbox" class="switch" id="close-confirm" role="switch" aria-describedby="close-confirm-desc" checked>
+            </div>
+          </div>
+
+          <!-- 更新：只读的信息加一个操作。结果固定写在名称下面，按钮不会移动 -->
+          <div class="row row--info">
+            <div class="row-text">
+              <span class="row-name" id="update-label">更新</span>
+              <p class="row-desc" id="update-desc">当前版本 1.0.0</p>
+            </div>
+            <div class="row-ctrl">
+              <button type="button" class="btn btn--secondary" id="update-check" aria-describedby="update-desc">检查更新</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="pane-other" hidden>
+          <p class="pane-note" id="pane-note-text">这个分区还没有画。行、开关、分段选项和各种状态的样子与「通用」分区相同。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="settings.js"></script>
+</body>
+</html>

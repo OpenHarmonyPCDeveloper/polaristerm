@@ -1,0 +1,336 @@
+/* 对话框组件（设计稿）。规定见 design/spec.md 第七节。
+   用网页原生的 <dialog>：置顶、遮罩、焦点留在框里、关闭后焦点回到原处，都由浏览器完成。 */
+
+/* ===== 进出场：淡入加轻微放大，180 毫秒；系统开启「减少动效」时直接出现 ===== */
+.dlg {
+  opacity: 0;
+  transition: opacity 180ms ease-out, transform 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  /* display 与 overlay 是离散属性，要单独声明才参与过渡（不写进 transition 简写） */
+  transition-behavior: allow-discrete;
+}
+.dlg[open] { opacity: 1; }
+@starting-style {
+  .dlg[open] { opacity: 0; }
+}
+.dlg::backdrop {
+  background: transparent;
+  transition: background-color 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+.dlg[open]::backdrop { background: var(--backdrop); }
+@starting-style {
+  .dlg[open]::backdrop { background: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dlg { transform: scale(0.97); }
+  .dlg[open] { transform: scale(1); }
+  @starting-style {
+    .dlg[open] { transform: scale(0.97); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dlg, .dlg::backdrop { transition: none; }
+}
+.no-motion .dlg, .no-motion .dlg::backdrop { transition: none; }
+
+/* ===== 外框 ===== */
+.dlg {
+  box-sizing: border-box;
+  width: 400px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--dlg-shadow);
+  font: 400 0.8125rem/1.5385 var(--font-ui); /* 正文 13 / 20 */
+}
+.dlg--narrow { width: 360px; } /* 纯提示、删除确认 */
+.dlg--wide { width: 480px; }   /* 带指纹、带请求内容的 */
+.dlg [hidden] { display: none !important; }
+.dlg-mono { font-family: var(--font-mono); }
+
+/* ===== 标题与关闭 ===== */
+.dlg-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dlg-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem; /* 标题 16 / 24 */
+  line-height: 1.5;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.iconbtn:hover { background: var(--bg-muted); color: var(--text-primary); }
+.iconbtn:active { background: var(--surface-raised); }
+.iconbtn svg { width: 16px; height: 16px; }
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===== 内容 ===== */
+.dlg-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.dlg-text { margin: 0; }
+/* 对话框里的段落都很短，两行时长度相近更好读 */
+.dlg-text, .dlg-text--secondary { text-wrap: balance; }
+.dlg-text--secondary {
+  font-size: 0.75rem; /* 次要 12 / 18 */
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.dlg-target {
+  margin: 0;
+  font: 0.75rem/1.5 var(--font-mono);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.dlg-code {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  background: var(--dlg-input-bg);
+  font: 0.75rem/1.5 var(--font-mono);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ===== 输入 ===== */
+.dlg-field { display: grid; gap: 4px; }
+.dlg-label {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.dlg-input-wrap { position: relative; display: flex; align-items: center; }
+.dlg-input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 32px; /* 对话框里的输入框与底部按钮同高 */
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--dlg-input-bg);
+  color: var(--text-primary);
+  font: 0.8125rem/1.5385 var(--font-ui);
+  transition: border-color 120ms ease-out;
+}
+.dlg-input--mono { font-family: var(--font-mono); }
+.dlg-input:hover { border-color: color-mix(in srgb, var(--border-strong), var(--text-primary) 25%); }
+.dlg-input::placeholder { color: var(--text-muted); }
+.dlg-input[aria-invalid='true'] { border-color: var(--status-danger-text); }
+.dlg-input-wrap .iconbtn {
+  position: absolute;
+  right: 4px;
+  margin: 0;
+}
+.dlg-input-wrap .dlg-input { padding-right: 40px; }
+.dlg-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--status-danger-text);
+}
+.dlg-error svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.dlg-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  cursor: pointer;
+}
+.dlg-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary-default);
+  cursor: pointer;
+}
+
+/* ===== 状态条（对话框里的失败与进行中） ===== */
+.dlg-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.dlg-status svg { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.dlg-status > div { flex: 1; min-width: 0; }
+.dlg-status--danger {
+  background: var(--status-danger-soft);
+  border-color: color-mix(in srgb, var(--status-danger-text) 30%, transparent);
+  color: var(--status-danger-text);
+}
+.dlg-status--info {
+  background: var(--status-info-soft);
+  border-color: color-mix(in srgb, var(--status-info-text) 30%, transparent);
+  color: var(--status-info-text);
+}
+.dlg-more { margin-top: 2px; font-size: 0.6875rem; /* 11 / 16 */ line-height: 1.4545; }
+.dlg-more summary {
+  width: fit-content;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dlg-more pre {
+  margin: 4px 0 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg-base) 70%, transparent);
+  font: 0.6875rem/1.4545 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ===== 底部按钮 ===== */
+.dlg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+.dlg-actions .dlg-check { margin-right: auto; }
+/* 放在左侧的另一个选择（如「直接连接」），与右侧的「取消」、主按钮隔开 */
+.dlg-actions .dlg-leading { margin-right: auto; }
+/* 点遮罩而没有关闭时的说明。位置一直留着，说明出现时按钮不移动 */
+.dlg-hint {
+  visibility: hidden;
+  margin: 12px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+.dlg-hint.is-on { visibility: visible; }
+
+.btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 72px;
+  min-height: 32px;
+  padding: 4px 16px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: 500 0.8125rem/1.25 var(--font-ui);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+.btn:active { filter: brightness(0.94); }
+.btn--primary {
+  background: var(--primary-default);
+  border-color: var(--primary-default);
+  color: var(--primary-foreground);
+}
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary-default) 86%, var(--primary-foreground));
+  border-color: color-mix(in srgb, var(--primary-default) 86%, var(--primary-foreground));
+}
+.btn--secondary {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.btn--secondary:hover:not(:disabled) { background: var(--bg-muted); }
+.btn--danger {
+  background: var(--btn-danger-bg);
+  border-color: var(--btn-danger-bg);
+  color: #FFFFFF;
+}
+.btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--btn-danger-bg) 86%, #000000);
+  border-color: color-mix(in srgb, var(--btn-danger-bg) 86%, #000000);
+}
+.btn:disabled {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.btn--busy:disabled { cursor: progress; }
+.dlg-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 0.75rem/1.5 var(--font-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.dlg-link:hover { color: var(--text-secondary); }
+
+.spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: dlg-spin 800ms linear infinite;
+}
+@keyframes dlg-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation-duration: 1600ms; }
+}
+
+/* ===== 焦点：只在键盘操作时出现，2 像素主色环、偏移 2 像素 ===== */
+.btn:focus-visible,
+.iconbtn:focus-visible,
+.dlg-input:focus-visible,
+.dlg-link:focus-visible,
+.dlg-check input:focus-visible,
+.dlg-more summary:focus-visible {
+  outline: 2px solid var(--primary-default);
+  outline-offset: 2px;
+}
+.dlg-check input:focus-visible { outline-offset: 1px; }
+.btn:focus:not(:focus-visible), .iconbtn:focus:not(:focus-visible) { outline: none; }

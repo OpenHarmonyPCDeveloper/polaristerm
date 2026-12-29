@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>没有画的状态 · PolarisTerm 设计稿</title>
+<link rel="stylesheet" href="../panels/tokens.css">
+<link rel="stylesheet" href="../panels/dialog.css">
+<link rel="stylesheet" href="../panels/panels.css">
+<link rel="stylesheet" href="../panels/mockup.css">
+<link rel="stylesheet" href="states.css">
+</head>
+<body>
+<!-- 设计稿页面：补五块设计稿里「没有画的状态」——窗口很窄与很宽时的布局、浅色配色下的出错与进行中、只用键盘操作时的焦点位置。
+     最上面一行选画面、窗口宽度、配色和状态；中间是应用的窗口，按选定的宽度画。
+     对照表是 compare.html；导出图片用 node export.mjs。图里的地址、文件名、报错原文都是示例。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.2 8.2l2 2 3.6-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.8v4.2M8 11.2h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.2v3.6M8 4.9h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <symbol id="i-term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4.5 6l2.5 2-2.5 2M8.5 10.5h3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.5a.5.5 0 0 1 .5-.5h3.5l1.5 1.5h6a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2.5h5l3.5 3.5v7.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5z"/><path d="M9 2.5v3.5h3.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M4 9.5l4-4 4 4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v9M4 8.5l4 4 4-4"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 16 16"><path d="M3 12.5h10M8 11V3.5M4.5 7l3.5-3.5L11.5 7"/></symbol>
+  <symbol id="i-download" viewBox="0 0 16 16"><path d="M3 12.5h10M8 3.5V11M4.5 7.5l3.5 3.5 3.5-3.5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M2.5 4.5h11M6.5 2.5h3M4 4.5l.7 8a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8M6.5 7v4M9.5 7v4"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 16 16"><path d="M9.5 3.5l3 3L5 14H2v-3zM8 5l3 3"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V6H9.5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 16 16"><path d="M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 16 16"><path d="M6 2.5h4v2H6zM5 4H3.5v9.5h9V4H11"/><path d="M5.5 7.5h5M5.5 10h3"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 16 16"><path d="M5.5 3.5h5l1 1.5h2v8h-11v-8h2z"/><circle cx="8" cy="8.5" r="2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5l7 4.5-7 4.5z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/></symbol>
+  <symbol id="i-rec" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path d="M13.5 2.5L2 7l4.5 2L8.5 13.5zM13.5 2.5L6.5 9"/></symbol>
+  <symbol id="i-route" viewBox="0 0 16 16"><circle cx="4" cy="12" r="2"/><path d="M6 12h4a3 3 0 0 0 0-6H7"/><circle cx="12" cy="4" r="2"/></symbol>
+  <symbol id="i-net" viewBox="0 0 16 16"><rect x="1.5" y="10" width="5" height="4.5" rx="1"/><rect x="9.5" y="10" width="5" height="4.5" rx="1"/><rect x="5.5" y="1.5" width="5" height="4.5" rx="1"/><path d="M4 10V8.5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1V10M8 7.5V6"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 16 16"><path d="M8.5 1.5L3 9h4l-1 5.5L12 7H8z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 1.5l5.5 2v4.5c0 3.3-2.2 5.4-5.5 6.5-3.3-1.1-5.5-3.2-5.5-6.5V3.5z"/><path d="M5.5 8l1.8 1.8L10.8 6"/></symbol>
+  <symbol id="i-unplug" viewBox="0 0 16 16"><path d="M6 3v4M10 3v4M4 7h8v1.5a4 4 0 0 1-8 0zM8 12.5V14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M3 10.5h-.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1V4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 16 16"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5V5.5h3M8 5v3l2 1.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M13.5 13.5l-3-3"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8.5" rx="1.5"/><path d="M6 13.5h4M8 11.5v2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 16 16"><path d="M8 1.5l6 3.2v6.6l-6 3.2-6-3.2V4.7z"/><path d="M2 4.7l6 3.3 6-3.3M8 8v6.5"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 16 16"><rect x="3.5" y="5.5" width="9" height="7" rx="1.5"/><path d="M8 5.5V3M1.5 8.5v2M14.5 8.5v2M6.3 9h.01M9.7 9h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 16 16"><path d="M2 4.5h12M2 11.5h12"/><circle cx="6" cy="4.5" r="1.5" fill="var(--surface-raised)"/><circle cx="10" cy="11.5" r="1.5" fill="var(--surface-raised)"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.6 1.8c-.6.3-.8.6-.8 1.2M8 11.3h.01"/></symbol>
+</svg>
+
+<div class="bar lw-bar">
+  <div class="grp">
+    <span>画面</span>
+    <div class="picker" id="pick-surface" role="group" aria-label="画面">
+      <button type="button" data-surface="files" aria-pressed="true">主窗口与面板</button>
+      <button type="button" data-surface="dev" aria-pressed="false">开发环境面板</button>
+      <button type="button" data-surface="runner" aria-pressed="false">Runner 工作台</button>
+      <button type="button" data-surface="settings" aria-pressed="false">设置窗口</button>
+      <button type="button" data-surface="connect" aria-pressed="false">新建连接</button>
+      <button type="button" data-surface="center" aria-pressed="false">软件中心</button>
+    </div>
+  </div>
+  <div class="grp">
+    <span>窗口</span>
+    <div class="picker" id="pick-width" role="group" aria-label="窗口宽度">
+      <button type="button" data-width="narrow" aria-pressed="false" data-label="720 × 480" data-center="640 × 440">最窄</button>
+      <button type="button" data-width="mid" aria-pressed="true" data-label="1560 × 978" data-center="1040 × 700">常见</button>
+      <button type="button" data-width="wide" aria-pressed="false" data-label="2560 × 1440" data-center="最大化">很宽</button>
+    </div>
+  </div>
+  <div class="grp">
+    <span>配色</span>
+    <div class="picker" id="pick-scheme" role="group" aria-label="配色">
+      <button type="button" data-scheme="dark" aria-pressed="true">深色</button>
+      <button type="button" data-scheme="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+  <div class="grp" id="grp-state">
+    <span>状态</span>
+    <div class="picker" id="pick-state" role="group" aria-label="状态"></div>
+  </div>
+</div>
+
+<main class="stage">
+  <p class="lw-caption" id="caption">窗口 1560 × 978</p>
+  <div class="lw-zoom">
+    <div class="lw-app" id="app" data-surface="files" data-width="mid" data-panel="open" data-sb="closed" data-side="closed" data-state="default">
+
+      <!-- ===== 主窗口：标题栏、页签栏 ===== -->
+      <div class="lw-title">
+        <span class="lw-logo" aria-hidden="true">P</span><b>PolarisTerm</b>
+        <span class="lw-menu" aria-hidden="true"><span>文件</span><span>编辑</span><span>视图</span><span>会话</span><span>传输</span><span>远程</span><span>工具</span><span>帮助</span></span>
+        <span class="spacer"></span>
+        <span class="lw-win" aria-hidden="true"><span>—</span><span>□</span><span>×</span></span>
+      </div>
+      <div class="lw-tabs">
+        <span class="lw-tab" aria-hidden="true">＋⌄</span>
+        <span class="lw-tab is-on" id="tab-session"><span class="lw-dot"></span>example.com</span>
+        <span class="lw-tab" id="tab-runner"><span class="lw-dot lw-dot--busy"></span>Runner</span>
+        <button class="lw-panelbtn" id="panel-btn" type="button" aria-controls="pnl" aria-expanded="true" data-focus="panel-btn"><svg class="icon" aria-hidden="true"><use id="panel-btn-icon" href="#i-folder"/></svg><span id="panel-btn-text">文件传输</span></button>
+        <input class="lw-quick" id="quick" type="text" aria-label="快速连接" placeholder="输入地址，如 user@host" autocomplete="off" spellcheck="false" data-focus="quick">
+        <button class="lw-sessbtn" id="sess-btn" type="button" aria-controls="sb" aria-expanded="false" data-focus="sess-btn"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>会话</button>
+      </div>
+
+      <!-- ===== 主区：会话侧栏、终端、面板 ===== -->
+      <div class="lw-body">
+        <div class="lw-main">
+          <aside class="lw-sb" id="sb" aria-label="会话">
+            <div class="lw-sb-head">
+              <h2>会话 <span class="muted" id="sb-count">7</span></h2>
+              <button class="btn btn--secondary" type="button" aria-haspopup="menu" aria-expanded="false">分组<svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+            </div>
+            <div class="lw-sb-search"><input type="search" id="sb-filter" aria-label="筛选档案" placeholder="筛选名称、地址或用户名" autocomplete="off" data-focus="sb-search"></div>
+            <div class="lw-sb-list" id="sb-list">
+              <div class="lw-grp">收藏</div>
+              <div class="lw-item"><span class="lw-dot"></span><b>跳板机</b><small>deploy@jump.example.com</small></div>
+              <div class="lw-grp">生产环境</div>
+              <div class="lw-item is-on"><span class="lw-dot"></span><b>文件服务器</b><small>ftp.example.com</small></div>
+              <div class="lw-item"><span class="lw-dot"></span><b>数据库主库</b><small>dba@db1.example.com</small></div>
+              <div class="lw-item"><span class="lw-dot"></span><b>备份机</b><small>ops@backup.example.com</small></div>
+              <div class="lw-grp">开发环境</div>
+              <div class="lw-item"><span class="lw-dot"></span><b>构建服务器</b><small>ci@build.example.com</small></div>
+              <div class="lw-item"><span class="lw-dot"></span><b>示例主机</b><small>deploy@example.com</small></div>
+            </div>
+            <div class="lw-sb-foot">
+              <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建连接</button>
+              <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>保存为档案</button>
+            </div>
+          </aside>
+
+          <div class="lw-view">
+            <div class="lw-term" aria-hidden="true"><pre id="term">Last login: Mon Dec 21 15:02:11 2026
+<b>deploy@example.com</b> ~ $ ls -la projects
+total 0
+drwxr-xr-x  2 deploy deploy 4096 Dec 21 15:02 .
+<b>deploy@example.com</b> ~ $ █</pre></div>
+            <div class="lw-veil" id="sb-veil" hidden></div>
+
+            <!-- 面板：文件传输。宽度不到 980 时占满主区，标题栏左边多一个「收起」 -->
+            <section class="pnl pnl--wide lw-pnl" id="pnl" aria-label="文件传输" tabindex="-1">
+              <div class="pnl-head">
+                <button class="iconbtn lw-collapse" id="panel-collapse" type="button" aria-label="收起面板" data-focus="panel-collapse"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+                <svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><h2>文件传输</h2>
+                <div class="itabs" role="tablist" aria-label="连接">
+                  <div class="itab is-on" role="tab" aria-selected="true" tabindex="0" title="example.com（跟随 SSH 页签）"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg><span class="host">example.com</span><span class="tag">SSH</span><button class="iconbtn" type="button" aria-label="关闭 example.com 的传输"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+                  <div class="itab" role="tab" aria-selected="false" tabindex="0" title="archive.example.com"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><span class="host">archive.example.com</span><button class="iconbtn" type="button" aria-label="关闭 archive.example.com 的传输"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+                </div>
+                <button class="iconbtn inew" type="button" aria-label="新建连接" title="新建连接"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+              </div>
+
+              <div class="dlg-status dlg-status--danger" id="pnl-error" role="alert" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+                <div>远程目录读取失败，没有切换目录。<details class="dlg-more"><summary>详情</summary><pre>sftp: realpath /srv/www/conf: permission denied</pre></details></div>
+                <button class="btn btn--secondary" type="button">重试</button>
+              </div>
+
+              <div class="ft-cols">
+                <div class="ft-col">
+                  <div class="ft-path"><span title="~/projects/release">~/projects/release</span><button class="iconbtn" type="button" aria-label="上级目录"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+                  <div class="ft-list" aria-label="本地文件">
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg><i>app</i></span><span class="sz">—</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>notes.md</i></span><span class="sz">2 KB</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>deploy.sh</i></span><span class="sz">1 KB</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span><i>PolarisTerm-1.0.0-dbg-nochannel-74bb1f9</i><b>.hap</b></span></span><span class="sz">285 MB</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>checksums.txt</i></span><span class="sz">1 KB</span></div>
+                  </div>
+                </div>
+                <div class="ft-col">
+                  <div class="ft-path"><span title="/srv/www/conf">/srv/www/conf</span><button class="iconbtn" type="button" aria-label="上级目录"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></button></div>
+                  <div class="ft-list" aria-label="远程文件">
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>nginx.conf</i></span><span class="sz">3 KB</span></div>
+                    <div class="frow is-sel"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>app.conf</i></span><span class="sz">2 KB</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><i>mime.types</i></span><span class="sz">4 KB</span></div>
+                    <div class="frow"><span class="nm"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span><i>release-2026-12-21-build-7</i><b>-signed.hap</b></span></span><span class="sz">471 KB</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ft-ops">
+                <button class="btn btn--primary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button>
+                <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>上传</button>
+                <button class="btn btn--secondary" type="button">新建目录</button>
+                <button class="btn btn--secondary" type="button">权限</button>
+                <button class="btn btn--secondary" type="button">重命名</button>
+                <button class="btn btn--secondary" type="button">删除</button>
+                <button class="btn btn--secondary" type="button">编辑</button>
+                <button class="btn btn--secondary lw-more" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="更多操作"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+              </div>
+
+              <div class="tasks">
+                <div class="tasks-head">
+                  <div class="tabs" role="tablist" aria-label="传输">
+                    <button class="tabbtn" role="tab" type="button" aria-selected="true">传输中 <span class="cnt">2</span></button>
+                    <button class="tabbtn" role="tab" type="button" aria-selected="false">已完成 <span class="cnt">3</span></button>
+                    <button class="tabbtn" role="tab" type="button" aria-selected="false">失败 <span class="cnt">1</span></button>
+                  </div>
+                  <span class="small muted">限速</span><select class="sel" aria-label="限速"><option>不限</option></select>
+                  <button class="textbtn" type="button">清空已结束的任务</button>
+                </div>
+                <div class="tasklist">
+                  <div class="trow" data-when="default"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span class="name">PolarisTerm-1.0.0-dbg-nochannel-74bb1f9.hap</span><span class="st st--busy">传输中</span><span class="rowact"><button class="btn btn--secondary rowbtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg>暂停</button><button class="btn btn--secondary rowbtn" type="button">取消</button></span><progress max="100" value="50" aria-label="已完成 50%"></progress><span class="meta">142 MB / 285 MB · 12.4 MB/s</span></div>
+                  <div class="trow" data-when="default"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg><span class="name">notes.md</span><span class="st">排队中</span><span class="rowact"><button class="btn btn--secondary rowbtn" type="button">取消</button></span></div>
+                  <div class="trow trow--fail" data-when="failed"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span class="name">backup.sql</span><span class="st st--fail">失败</span><span class="rowact"><button class="btn btn--secondary rowbtn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg>重试</button><button class="btn btn--secondary rowbtn" type="button">移除</button></span><span class="why">没有权限读取这个文件。<details class="dlg-more"><summary>详情</summary><pre>sftp: read /var/backups/backup.sql: permission denied</pre></details></span></div>
+                </div>
+                <div class="lw-queue-summary"><span class="st st--busy">传输中 1</span><span class="st">排队 1</span><span class="st st--ok">已完成 3</span><span class="st st--fail" data-when="failed" hidden>失败 1</span><button class="textbtn" type="button">查看队列</button></div>
+              </div>
+            </section>
+
+            <!-- 面板：开发环境（内容与「其余面板」设计稿相同）。面板自己的宽度不到 480 时，左边的分类改成顶部的一行 -->
+            <section class="pnl pnl--de lw-pnl" id="devpnl" aria-label="开发环境" tabindex="-1" hidden>
+              <div class="pnl-head">
+                <button class="iconbtn lw-collapse" type="button" aria-label="收起面板" data-focus="dev-collapse"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+                <svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><h2>开发环境</h2>
+                <button class="iconbtn" type="button" aria-label="关闭面板"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+              </div>
+              <div class="de">
+                <nav class="de-nav" aria-label="开发环境"><button type="button" aria-current="page"><span class="dot" aria-hidden="true"></span>基础工具</button><button type="button"><span class="dot" aria-hidden="true"></span>Harmonybrew</button><button type="button"><span class="dot" aria-hidden="true"></span>Node.js</button><button type="button">环境变量</button></nav>
+                <div class="de-main">
+                  <div class="de-head"><h3>基础工具</h3><span class="cnt">共 10 个工具</span><button class="textbtn" type="button">批量</button><button class="iconbtn" type="button" aria-label="刷新" title="刷新"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg></button></div>
+                  <div class="de-body">
+                    <h4 class="grp">已安装 · 2</h4>
+                    <div class="tool"><span class="nm">git</span><span class="meta">2.47.0</span><span class="rowact"><span class="st st--ok">已安装</span><button class="iconbtn" type="button" aria-label="卸载 git" title="卸载"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></span></div>
+                    <div class="tool"><span class="nm">zsh</span><span class="meta">5.9</span><span class="rowact"><span class="st st--ok">已安装</span><button class="iconbtn" type="button" aria-label="卸载 zsh" title="卸载"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button></span></div>
+                    <h4 class="grp">可安装 · 8</h4>
+                    <div class="tool"><span class="nm">jq</span><span class="meta">1.7.1 · 1.9 MB · 处理 JSON 的命令行工具</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                    <div class="tool is-bad"><span class="nm">curl</span><span class="meta">8.11.0 · 2.1 MB · 命令行的 HTTP 客户端</span><span class="rowact"><button class="textbtn" type="button">重试</button><button class="textbtn" type="button">关闭</button></span><span class="why">启动失败：没有权限写入安装目录</span></div>
+                    <div class="tool"><span class="nm">ripgrep</span><span class="meta">14.1.0 · 1.6 MB · 快速的文本搜索，命令 rg</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                    <div class="tool"><span class="nm">fd</span><span class="meta">10.2.0 · 1.2 MB · 快速的文件查找，命令 fd</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                    <div class="tool"><span class="nm">tmux</span><span class="meta">3.5a · 640 KB · 在一个窗口里开多个终端</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                    <div class="tool"><span class="nm">make</span><span class="meta">4.4 · 1.4 MB · 按规则编译工程</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                    <div class="tool"><span class="nm">cmake</span><span class="meta">3.31.4 · 12 MB · 生成构建脚本</span><span class="rowact"><button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>下载</button></span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ===== Runner 工作台 ===== -->
+            <section class="lw-rw" id="rw" aria-label="Runner 工作台" hidden>
+              <div class="lw-rw-top">
+                <span class="lw-rw-name"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg>Runner</span>
+                <span class="lw-rw-badge" id="rw-badge"><span class="dot"></span><span id="rw-badge-text">执行任务中</span></span>
+                <span class="lw-rw-sub">polaris-1897 · 控制面 ci.example.com</span>
+                <div class="lw-rw-actions">
+                  <button class="btn btn--secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span id="rw-stop">停止</span></button>
+                  <button class="btn btn--secondary hide-narrow" type="button"><svg class="icon" aria-hidden="true"><use href="#i-redo"/></svg>重启</button>
+                  <button class="iconbtn lw-rw-more" type="button" aria-label="更多"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+                </div>
+              </div>
+              <div class="lw-rw-notice" id="rw-notice" role="alert" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+                <span>上一次任务没有通过：测试步骤退出码 1。</span>
+                <button class="btn btn--secondary" type="button">定位到失败步骤</button>
+              </div>
+              <div class="lw-rw-job">
+                <b>build #7f5a9c21</b><span class="step" id="rw-step">步骤 4/5 · 正在执行 测试</span>
+                <span class="time">已运行 3:56</span>
+                <div class="lw-rw-prog"></div>
+              </div>
+              <div class="lw-rw-body">
+                <div class="lw-rw-out">
+                  <div class="lw-rw-outtabs">
+                    <span class="on">输出</span><span>事件 <span class="lw-rw-sub">8</span></span><span>日志</span><span>设置</span>
+                    <span class="lw-rw-cw" aria-hidden="true"><svg class="icon"><use href="#i-search"/></svg>查找　Ctrl+F</span>
+                    <button class="iconbtn lw-rw-sidebtn" id="rw-side-btn" type="button" aria-controls="rw-side" aria-expanded="false" aria-label="任务详情" data-focus="rw-side-btn"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+                  </div>
+                  <pre class="lw-rw-lines" id="rw-lines" aria-hidden="true"><b>17:39:15  步骤 1/5 · 检出</b>
+17:39:16  已检出 9a1f2c3
+<b>17:39:16  步骤 2/5 · 安装依赖</b>
+17:39:21  依赖已是最新，用时 4.2 秒
+<b>17:39:21  步骤 3/5 · 编译</b>
+17:42:03  <span class="ok">编译完成：用时 2 分 42 秒</span>
+<b>17:42:03  步骤 4/5 · 测试</b>
+17:42:04  ✓ src/api/user.test.ts (8 tests) 7ms
+17:42:04  ✓ src/api/group.test.ts (9 tests) 12ms
+17:42:04  ✓ src/api/role.test.ts (10 tests) 15ms
+17:42:04  ✓ src/api/token.test.ts (11 tests) 18ms
+17:42:05  ✓ src/api/session.test.ts (12 tests) 11ms
+17:42:05  ✓ src/api/webhook.test.ts (14 tests) 7ms
+17:42:06  ✓ src/cli/build.test.ts (15 tests) 10ms
+17:42:06  ✓ src/cli/check.test.ts (16 tests) 13ms
+17:42:06  ✓ src/cli/run.test.ts (17 tests) 16ms
+17:42:07  ✓ src/cli/sign.test.ts (18 tests) 19ms
+17:42:07  ✓ src/pack/sign.test.ts (19 tests) 5ms
+17:42:07  ✓ src/pack/pack.test.ts (20 tests) 5ms
+17:42:08  ✓ src/pack/verify.test.ts (21 tests) 6ms
+17:42:08  ✓ src/pack/manifest.test.ts (22 tests) 4ms
+17:42:09  ✓ src/util/fs.test.ts (23 tests) 3ms
+17:42:09  <span id="rw-fail-lines" hidden>✕ src/util/net.test.ts (24 tests) 41ms
+  expected 1500 to be 2000
+  at net.test.ts:42:18</span></pre>
+                </div>
+                <aside class="lw-rw-side" id="rw-side" aria-label="任务详情">
+                  <h3 tabindex="-1" data-focus="rw-side">当前任务</h3>
+                  <dl class="lw-kv"><dt>来源</dt><dd>控制面</dd><dt>工作流</dt><dd>build</dd><dt>运行</dt><dd>#7f5a9c21</dd><dt>结果</dt><dd id="rw-result">执行中</dd><dt>开始</dt><dd>17:39:15</dd><dt>已运行</dt><dd>3:56</dd></dl>
+                  <h3>步骤</h3>
+                  <ul class="lw-steps">
+                    <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>检出<span>1 秒</span></li>
+                    <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>安装依赖<span>4 秒</span></li>
+                    <li><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>编译<span>2 分 42 秒</span></li>
+                    <li class="cur" id="rw-step-test"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>测试<span>3:56</span></li>
+                    <li class="todo"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>打包</li>
+                  </ul>
+                </aside>
+              </div>
+              <footer class="lw-rw-foot"><span class="lw-rw-recent"><svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg>最近运行 <span class="lw-rw-sub">6</span></span><span class="hide-narrow">#a1b2c3d4 lint</span><span class="hide-narrow">#9e18c2b3 build</span><span class="ok hide-narrow">最近一次：build · 成功</span></footer>
+              <div class="lw-veil" id="rw-veil" hidden></div>
+            </section>
+          </div>
+        </div>
+        <div class="lw-act" aria-hidden="true">
+          <svg class="icon"><use href="#i-down"/></svg><svg class="icon"><use href="#i-up"/></svg><svg class="icon"><use href="#i-net"/></svg><svg class="icon"><use href="#i-route"/></svg><svg class="icon"><use href="#i-box"/></svg><svg class="icon"><use href="#i-zap"/></svg><svg class="icon"><use href="#i-sliders"/></svg><svg class="icon"><use href="#i-rec"/></svg>
+        </div>
+      </div>
+
+      <div class="lw-status"><span class="lw-dot"></span>本地 · 1 页签<span class="spacer"></span><span id="lw-status-right">SSH example.com · 1 页签</span></div>
+
+      <!-- ===== 设置窗口：大小不超过窗口减 24；窗口不够高时导航和内容各自滚动 ===== -->
+      <div class="lw-layer" id="set-layer" hidden>
+        <div class="dlg lw-set" role="dialog" aria-modal="true" aria-labelledby="set-title" id="set">
+          <nav class="lw-set-nav" aria-label="设置分区">
+            <h2><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>设置</h2>
+            <ul>
+              <li tabindex="0" aria-current="page" data-focus="set-nav">通用</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg>外观</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>终端</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-clip"/></svg>快捷键</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>SSH</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg>默认 Agent</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-net"/></svg>网络</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>HUE 容器</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg>OHPCD Runner</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>凭据与密钥</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg>插件</li>
+              <li tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>关于</li>
+            </ul>
+          </nav>
+          <div class="lw-set-main">
+            <div class="lw-set-head"><h3 id="set-title">通用</h3><span class="spacer"></span><button class="iconbtn" type="button" aria-label="关闭设置" data-focus="set-close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="lw-set-body">
+              <div class="dlg-status dlg-status--danger" id="set-error" role="alert" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+                <div>读取设置失败，下面显示的是上一次读到的内容。<details class="dlg-more"><summary>详情</summary><pre>settings: read: database is locked (SQLITE_BUSY)</pre></details></div>
+                <button class="btn btn--secondary" type="button">重试</button>
+              </div>
+              <h4>SSH 服务</h4><p>由系统的 SSH 服务提供连接，关闭后其他电脑无法连接此设备。</p>
+              <h4>SSH 随应用启动</h4><p>应用启动时如果 SSH 服务没有运行，会请求验证后启动（需要管理员凭据）。</p>
+              <h4>SSH 监听地址</h4><p>只接受来自本机的连接，或来自局域网的连接。</p>
+              <h4>SSH 端口</h4><p>默认 22。</p>
+              <h4>关闭标志前确认</h4><p>存在远程 SSH 连接时关闭应用前先确认。</p>
+              <h4>检查更新</h4><p>每天检查一次有没有新版本。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 新建连接窗口：内容区滚动，底部的按钮始终可见 ===== -->
+      <div class="lw-layer" id="nc-layer" hidden>
+        <div class="dlg lw-nc" role="dialog" aria-modal="true" aria-labelledby="nc-title">
+          <div class="lw-nc-side" aria-label="协议">
+            <button class="lw-nc-proto" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>SSH</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>SFTP</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>FTP</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>VNC</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false" disabled><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>远程桌面</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-unplug"/></svg>串口</button>
+            <button class="lw-nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>Telnet</button>
+          </div>
+          <div class="lw-nc-main">
+            <div class="dlg-head"><h2 class="dlg-title" id="nc-title">新建连接</h2><button class="iconbtn" type="button" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+            <div class="dlg-status dlg-status--danger" id="nc-error" role="alert" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+              <div>保存失败，档案还没有写入。<details class="dlg-more"><summary>详情</summary><pre>写入档案失败：磁盘已满</pre></details></div>
+            </div>
+            <div class="lw-nc-form">
+              <p class="dlg-hint"><b>*</b> 必填</p>
+              <div class="dlg-field"><label class="dlg-label" for="nc-name">名称</label><input class="dlg-input" id="nc-name" type="text" placeholder="留空时使用地址" autocomplete="off"></div>
+              <div class="dlg-field"><label class="dlg-label" for="nc-host"><span aria-hidden="true">*</span>主机</label><input class="dlg-input dlg-input--mono" id="nc-host" type="text" autocomplete="off" spellcheck="false" data-focus="nc-host"></div>
+              <div class="dlg-field"><label class="dlg-label" for="nc-port">端口</label><input class="dlg-input dlg-input--mono" id="nc-port" type="text" value="22" inputmode="numeric"></div>
+              <div class="dlg-field"><label class="dlg-label" for="nc-user">用户名</label><input class="dlg-input dlg-input--mono" id="nc-user" type="text" autocomplete="off" spellcheck="false"></div>
+              <div class="dlg-field"><label class="dlg-label" for="nc-auth">认证方式</label><select class="dlg-input" id="nc-auth"><option>密码</option><option>密钥</option></select></div>
+              <div class="dlg-field"><label class="dlg-label" for="nc-pass">密码</label><input class="dlg-input" id="nc-pass" type="password" autocomplete="new-password"></div>
+              <label class="dlg-check"><input type="checkbox" checked>连接后保存为档案</label>
+            </div>
+            <div class="dlg-actions"><button class="btn btn--secondary" type="button" data-focus="nc-cancel">取消</button><button class="btn btn--primary" type="button">连接</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== 软件中心：单独的窗口，最小 640 × 440；很宽时列表限宽居中 ===== -->
+      <div class="lw-center" id="center" aria-label="软件中心" hidden>
+        <div class="lw-center-title"><span class="lw-logo" aria-hidden="true">P</span><b>软件中心</b><span>安装　更新　构建配置</span><span class="spacer"></span><span class="lw-win" aria-hidden="true"><span>—</span><span>□</span><span>×</span></span></div>
+        <div class="lw-center-cats">
+          <div class="on"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Node.js</div>
+          <div><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Python</div>
+          <div><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Conan</div>
+          <div><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg>Harmonybrew</div>
+        </div>
+        <div class="lw-center-list">
+          <div class="lw-center-inner">
+            <div class="lw-center-bar"><b>已安装 2</b><span class="spacer"></span><span>安装 npm 包</span><span>热门排行</span></div>
+            <div class="lw-center-search" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>搜索已安装</div>
+            <div class="lw-center-row" tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg><span class="lic">npm</span><span>typescript</span><span class="ver">5.5.3</span><button class="btn btn--secondary rowbtn" type="button">卸载</button></div>
+            <div class="lw-center-row" tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg><span class="lic">npm</span><span>@ohos/ports/sharp</span><span class="ver">0.32.6</span><button class="btn btn--secondary rowbtn" type="button">卸载</button></div>
+            <div class="lw-center-row" tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg><span class="lic">npm</span><span>pnpm</span><span class="ver">—</span><button class="btn btn--primary rowbtn" type="button">安装</button></div>
+            <div class="lw-center-row" tabindex="0"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg><span class="lic">npm</span><span>yarn</span><span class="ver">—</span><button class="btn btn--primary rowbtn" type="button">安装</button></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="layout.js"></script>
+</body>
+</html>

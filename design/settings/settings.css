@@ -1,0 +1,529 @@
+/* 设置窗口（设计稿）。规定见 design/spec.md 第四、五、九节。
+   窗口用网页原生的模态对话框 <dialog>：置顶、遮罩、焦点留在窗口里、关闭后焦点回到原处，都由浏览器完成。
+   样式里的尺寸都用相对单位，改根元素的字号（设置里的「界面缩放」）时窗口和内容一起放大或缩小。 */
+
+/* ===== 进出场：淡入加轻微放大，180 毫秒；系统开启「减少动效」时直接出现 ===== */
+.win {
+  opacity: 0;
+  transition: opacity 180ms ease-out, transform 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  /* display 与 overlay 是离散属性，要单独声明才参与过渡（不写进 transition 简写） */
+  transition-behavior: allow-discrete;
+}
+.win[open] { opacity: 1; }
+@starting-style {
+  .win[open] { opacity: 0; }
+}
+.win::backdrop {
+  background: transparent;
+  transition: background-color 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+.win[open]::backdrop { background: var(--backdrop); }
+@starting-style {
+  .win[open]::backdrop { background: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .win { transform: scale(0.98); }
+  .win[open] { transform: scale(1); }
+  @starting-style {
+    .win[open] { transform: scale(0.98); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .win, .win::backdrop { transition: none; }
+}
+.no-motion .win, .no-motion .win::backdrop { transition: none; }
+
+/* ===== 窗口与字号 ===== */
+.win {
+  /* 规范第二节的四级里，设置窗口用到三级的取值 */
+  --fs-head: 0.8125rem;   /* 分区标题：正文 13 */
+  --fs-name: 0.8125rem;   /* 设置项名称：正文 13 */
+  --fs-desc: 0.75rem;     /* 说明：次要 12 */
+  --fs-nav: 0.75rem;      /* 导航：次要 12 */
+  --fs-ctrl: 0.75rem;     /* 分段选项与按钮：次要 12 */
+  --fs-input: 0.8125rem;  /* 输入框里的文字：正文 13 */
+  --fs-state: 0.6875rem;  /* 操作回执：说明 11 */
+  --skeleton-tone: color-mix(in oklab, var(--text-primary) 12%, var(--surface-raised));
+  color-scheme: dark;
+  box-sizing: border-box;
+  width: 45rem;   /* 720 */
+  height: 30rem;  /* 480 */
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--dlg-shadow);
+  font: 400 var(--fs-name)/1.5 var(--font-ui);
+  overflow: hidden;
+}
+[data-accent='light'] .win { color-scheme: light; }
+/* 应用现在的字号，只用来对比：标题 13、名称 11.5、说明 9.5、导航 10.5、分段选项 10 */
+.win[data-scale='now'] {
+  --fs-name: 0.71875rem;
+  --fs-desc: 0.59375rem;
+  --fs-nav: 0.65625rem;
+  --fs-ctrl: 0.625rem;
+  --fs-input: 0.71875rem;
+  --fs-state: 0.625rem;
+}
+.win [hidden] { display: none !important; }
+
+.win *,
+.win *::before,
+.win *::after { box-sizing: border-box; }
+
+/* ===== 左侧导航：分区的列表（页签列表，上下键移动，选中跟随焦点） ===== */
+.win-frame {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.win-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  width: 10.5rem; /* 168 */
+  padding: 12px 8px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  overflow-y: auto;
+}
+.win-nav-title {
+  margin: 0;
+  padding: 0 8px 8px;
+  font-size: var(--fs-head);
+  line-height: 1.5;
+  font-weight: 600;
+}
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  font: 400 var(--fs-nav)/1.5 var(--font-ui);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.tab svg { flex: none; width: 16px; height: 16px; }
+.tab:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); color: var(--text-primary); }
+.tab:active { background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
+/* 选中的分区：稍亮的底色加左侧一道竖条。竖条用边框画，高对比度模式下也还在 */
+.tab[aria-selected='true'] { background: color-mix(in srgb, var(--text-primary) 12%, transparent); color: var(--text-primary); }
+.tab[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  border-left: 3px solid var(--text-primary);
+  border-radius: 2px;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* ===== 右侧：标题行与内容区（左右内边距相同，标题与内容沿同一条线对齐） ===== */
+.win-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.win-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 3rem; /* 48 */
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.win-head h2 {
+  margin: 0;
+  font-size: var(--fs-head);
+  line-height: 1.5;
+  font-weight: 600;
+}
+.win-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 20px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.iconbtn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.iconbtn:hover { background: var(--bg-muted); color: var(--text-primary); }
+.iconbtn:active { background: var(--bg-subtle); }
+.iconbtn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ===== 设置行：名称、名称下的说明、右侧的控件 ===== */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.row:last-child { border-bottom: 0; }
+.row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.row-name {
+  margin: 0;
+  font-size: var(--fs-name);
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.row-desc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: var(--fs-desc);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.row-desc--danger { color: var(--status-danger-text); }
+.row-desc--warning { color: var(--status-warning-text); }
+.row-desc--info { color: var(--status-info-text); }
+.row-desc svg { width: 16px; height: 16px; }
+.row-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* 只读的信息与说明两种行：右侧没有控件时，名称占满 */
+.row--info .row-ctrl { gap: 8px; }
+
+/* 状态：圆点加文字，不只靠颜色 */
+.state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-primary); }
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--status-success);
+}
+.spin {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: win-spin 800ms linear infinite;
+}
+@keyframes win-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation-duration: 1600ms; }
+}
+
+/* 行内的小链接：「详情」「重试」 */
+.row-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.row-link:hover { color: var(--text-secondary); }
+.row-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 2px; }
+.row-more {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  font: 0.6875rem/1.4545 var(--font-mono);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ===== 开关：带 role="switch" 的复选框（网页内核 132 还不支持 <input type="checkbox" switch>） =====
+   可点的范围是 36×28，里面的轨道是 36×20。圆钮带一圈深色细边：打开时圆钮与主色轨道、浅色配色下圆钮与灰色轨道的对比度都不低于 3:1。
+   轨道的边框用较深的一档：关闭时轨道与窗口底色的对比度也不低于 3:1 */
+.switch {
+  appearance: none;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 36px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 0;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-muted);
+  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 1px;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgb(24 24 27);
+  transition: transform 150ms ease-out;
+}
+.switch:hover::before { background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-muted)); }
+.switch:checked::before { background: var(--primary-default); border-color: var(--primary-default); }
+.switch:checked::after { transform: translateX(16px); }
+.switch:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 0; border-radius: 999px; }
+.switch:disabled { cursor: not-allowed; }
+.switch:disabled::before { background: var(--bg-subtle); border-color: var(--border-subtle); }
+.switch:disabled::after { background: var(--text-muted); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .switch::after { transition: none; }
+}
+
+/* ===== 分段选项：一组单选按钮 =====
+   选中项的底色比轨道亮，再描一圈浅色边：七套配色里选中项与轨道的对比度都不低于 3:1 */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.seg-opt { position: relative; display: inline-flex; }
+.seg-opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.seg-opt > span {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-ctrl);
+  line-height: 1.5;
+  white-space: nowrap;
+  transition: color 120ms ease-out;
+}
+.seg-opt input:hover + span { color: var(--text-primary); }
+.seg-opt input:checked + span {
+  background: color-mix(in srgb, var(--text-primary) 12%, var(--surface-raised));
+  border-color: var(--text-tertiary);
+  color: var(--text-primary);
+}
+.seg-opt input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.seg-opt input:disabled { cursor: not-allowed; }
+.seg-opt input:disabled + span { color: var(--text-muted); }
+.seg-opt input:disabled:checked + span { border-color: var(--border-default); color: var(--text-muted); }
+
+/* ===== 输入框（设置里的高度是 28） ===== */
+.input {
+  box-sizing: border-box;
+  min-height: 28px;
+  width: 6rem;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--dlg-input-bg);
+  color: var(--text-primary);
+  font: 400 var(--fs-input)/1.5 var(--font-ui);
+  transition: border-color 120ms ease-out;
+}
+.input:hover { border-color: color-mix(in srgb, var(--border-strong), var(--text-primary) 25%); }
+.input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* 离开输入框或提交之后才显示出错 */
+.input:user-invalid { border-color: var(--status-danger-text); }
+.input:disabled { color: var(--text-muted); border-color: var(--border-subtle); cursor: not-allowed; }
+.row-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--status-danger-text);
+}
+
+/* ===== 操作回执：出现在触发它的控件旁边，不改变控件的位置 ===== */
+.receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--status-success-text);
+  font-size: var(--fs-state);
+  line-height: 1.4545;
+}
+.receipt svg { width: 16px; height: 16px; }
+
+/* ===== 按钮（设置里的按钮高 28） ===== */
+.btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: 500 var(--fs-ctrl)/1.3333 var(--font-ui);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+}
+.btn:active { filter: brightness(0.94); }
+.btn--primary {
+  background: var(--primary-default);
+  border-color: var(--primary-default);
+  color: var(--primary-foreground);
+}
+.btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary-default) 86%, var(--primary-foreground));
+  border-color: color-mix(in srgb, var(--primary-default) 86%, var(--primary-foreground));
+}
+.btn--secondary {
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+.btn--secondary:hover:not(:disabled) { background: var(--bg-muted); }
+.btn:disabled {
+  background: transparent;
+  border-color: var(--border-default);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.btn--busy:disabled { cursor: progress; }
+.btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.btn .spin { width: 12px; height: 12px; }
+.btn svg { width: 16px; height: 16px; }
+
+/* ===== 状态条：读取失败 ===== */
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 4px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: var(--fs-desc);
+  line-height: 1.5;
+}
+.alert svg { flex: none; width: 16px; height: 16px; }
+.alert > div { flex: 1; min-width: 0; }
+.alert--danger {
+  background: var(--status-danger-soft);
+  border-color: color-mix(in srgb, var(--status-danger-text) 30%, transparent);
+  color: var(--status-danger-text);
+}
+
+/* ===== 读取中：保留位置，文字换成色条，控件保持形状；这期间不能操作 ===== */
+.rows[aria-busy='true'] :is(.row-name, .row-desc) {
+  width: fit-content;
+  max-width: 100%;
+  color: transparent;
+  user-select: none;
+  background: linear-gradient(transparent 30%, var(--skeleton-tone) 30%, var(--skeleton-tone) 72%, transparent 72%);
+  border-radius: 4px;
+}
+.rows[aria-busy='true'] .row-desc { pointer-events: none; }
+.rows[aria-busy='true'] .switch::before,
+.rows[aria-busy='true'] .seg,
+.rows[aria-busy='true'] .input {
+  background: var(--skeleton-tone);
+  border-color: transparent;
+}
+.rows[aria-busy='true'] .switch::after,
+.rows[aria-busy='true'] .seg-opt > span { visibility: hidden; }
+.rows[aria-busy='true'] .input { color: transparent; }
+
+/* 读不到设置时（读取失败以后）：控件不能点，不显示任何状态 */
+.rows.is-unavailable .row-desc { color: var(--text-muted); }
+.rows.is-unavailable .switch::after { transform: translateX(9px); }
+.rows.is-unavailable .seg-opt input:checked + span { background: none; border-color: transparent; }
+
+/* ===== 读屏软件用的隐藏文字 ===== */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* 没有画的分区 */
+.pane-note {
+  margin: 12px 0 0;
+  font-size: var(--fs-name);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}

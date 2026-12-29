@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连接状态设计稿 · 现在 / 按规范</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul, .notes ol { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; padding: 16px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; max-width: 100%; height: auto; zoom: 0.5; }
+  .shot--window img { zoom: 0.3; }
+  .shot--now img { zoom: 0.108; }
+  .shot--wide img { zoom: 0.42; }
+  .full { grid-column: 1 / -1; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .row--7 { grid-template-columns: repeat(7, 1fr); }
+  .row figure { min-width: 0; }
+  .row .shot { padding: 8px; }
+  .row .shot img { zoom: 0.25; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) { .pair, .notes { grid-template-columns: 1fr; } .row, .row--7 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>连接状态设计稿</h1>
+  <p>界面审视第 (2) 步之后补充的一块设计稿。规定见 <a href="../spec.md">设计规范草稿</a> 第五、六、七、九、十节和第十九节；可以逐个操作的版本是 <a href="connstate.html">connstate.html</a>（用浏览器打开，左上角选一种状态，右上角切换七套配色，左下角显示每次关闭对话框返回的结果）。</p>
+  <p>这一块画的是 SSH 连接从断开到重新连上的几种样子：页签圆点的四种状态、重连中、连接已断开并写明原因、重新连上、恢复出来的远程页签、「主机密钥已更改」对话框、已信任的主机的管理入口。对应审视报告 H-04、H-05，以及术语改写稿第九节第 8 点的前两件。图里的主机、指纹和终端内容都是示例。</p>
+</header>
+
+<main>
+  <section id="dots">
+    <h2>1. 页签圆点的四种状态</h2>
+    <p class="lead">对应审视报告 H-04、H-05。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>圆点有三种样子：绿色实心表示连接过，重连中也是绿色；灰色实心表示恢复出来、还没有连接的远程页签；空心表示本地终端。</li>
+          <li>圆点没有文字说明，读屏软件读不到它表示什么。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>已连接：绿色实心。正在重连：注意色的实心圆点，缓慢地明暗变化，系统开启「减少动效」时不变化。连接已断开：故障色的空心圆环。未连接：灰色的空心圆环，恢复出来的远程页签与本地终端相同。</li>
+          <li>页签的读屏名称写明状态，例如「example.com，正在重连」；鼠标停在页签上时显示同样的文字。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　从左起：本地终端、连接过的远程主机、恢复出来的远程页签</figcaption><div class="shot"><img src="images/now/shell-restored-tabs.png" alt="现在的页签栏：本地终端是空心圆点，远程主机是绿色或灰色的实心圆点"></div></figure>
+      <figure><figcaption><b>按规范</b>　从左起：已连接、正在重连、连接已断开、未连接</figcaption><div class="shot"><img src="images/dots.png" alt="新的页签栏：绿色实心、注意色实心、故障色空心圆环、灰色空心圆环四种圆点"></div></figure>
+    </div>
+  </section>
+
+  <section id="reconnecting">
+    <h2>2. 重连中</h2>
+    <p class="lead">对应审视报告 H-05。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>只有窗口底部最右边一个 8.5 号的红字「重连中…第2次」，离页签和终端都很远。</li>
+          <li>页签上的圆点仍是绿色，底部仍显示「SFTP 就绪」，看起来一切正常。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>页签里的终端上方出现注意色的状态条：「连接已断开，正在重连（第 3 次）」，第二行「最多重试 5 次，连上后自动继续」，右边是「立即重连」「放弃」。</li>
+          <li>页签圆点变成注意色，底部不显示「SFTP 就绪」。终端里已有的内容保持不动，可以继续翻看。</li>
+          <li>点「放弃」停止重连，状态条变成第 3 节里「已停止重连」的样子。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　底部状态栏的左右两段（中间省略），最右边是「重连中…第2次」</figcaption><div class="shot"><img src="images/now/shell-reconnecting-statusbar.png" alt="现在的底部状态栏：左边是 SSH 主机名，右边有 SFTP 就绪和红字的「重连中…第2次」"></div></figure>
+      <figure><figcaption><b>按规范</b>　页签栏与状态条</figcaption><div class="shot"><img src="images/reconnecting-crop.png" alt="新的页签栏与状态条：页签圆点是注意色，终端上方一条注意色的状态条，写「连接已断开，正在重连（第 3 次）」，带「立即重连」「放弃」"></div></figure>
+      <figure><figcaption><b>现在</b>　整个窗口</figcaption><div class="shot shot--window shot--now"><img src="images/now/shell-reconnecting.png" alt="现在重连时的整个窗口"></div></figure>
+      <figure><figcaption><b>按规范</b>　整个窗口</figcaption><div class="shot shot--window"><img src="images/reconnecting.png" alt="新的重连中的整个窗口"></div></figure>
+    </div>
+  </section>
+
+  <section id="ended">
+    <h2>3. 连接已断开：页签留着，写明原因</h2>
+    <p class="lead">对应术语改写稿第九节第 8 点的第一件。状态条的说法按规范第五、六节：第一句现状，第二句原因，只放一个主按钮。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>重连 5 次都没有成功以后，页签在约 0.3 秒后关闭，终端里最后的输出看不到，也没有说明为什么断开。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>页签留着，终端上方是故障色的状态条：第一行「连接已断开」，第二行写原因，右边只有一个主按钮。终端里的内容不变。</li>
+          <li>四种原因见下面的四张图。前两种和最后一种的按钮是「重新连接」；最后一种点下去先出现输入密码的对话框。</li>
+          <li>主机密钥与之前信任的不一致时，按钮是「核对主机密钥」，打开第 6 节的对话框。</li>
+          <li>重连过程中遇到主机密钥变化或登录没有通过，立刻停止重连，不再试满 5 次。现在这两种情况也要试满 5 次。</li>
+          <li>页签圆点是故障色的空心圆环。要关掉页签用它自己的关闭按钮，状态条里不再放一个。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>按规范</b>　重试用完</figcaption><div class="shot"><img src="images/ended-retry-crop.png" alt="故障色的状态条：「连接已断开」「已重试 5 次，都没有连上：连接超时」，带「详情」和「重新连接」"></div></figure>
+      <figure><figcaption><b>按规范</b>　用户点了「放弃」</figcaption><div class="shot"><img src="images/ended-stop-crop.png" alt="故障色的状态条：「连接已断开」「已停止重连」，带「重新连接」"></div></figure>
+      <figure><figcaption><b>按规范</b>　主机密钥与之前信任的不一致</figcaption><div class="shot"><img src="images/ended-key-crop.png" alt="故障色的状态条：「连接已断开」「主机密钥与之前信任的不一致，连接已停止」，带「核对主机密钥」"></div></figure>
+      <figure><figcaption><b>按规范</b>　登录没有通过</figcaption><div class="shot"><img src="images/ended-auth-crop.png" alt="故障色的状态条：「连接已断开」「登录没有通过：用户名或密码可能已更改」，带「详情」和「重新连接」"></div></figure>
+      <figure class="full"><figcaption><b>按规范</b>　整个窗口：页签留着，终端里的内容不变</figcaption><div class="shot"><img src="images/ended-retry.png" alt="重连失败以后的整个窗口：页签还在，终端上方是故障色的状态条"></div></figure>
+    </div>
+  </section>
+
+  <section id="reconnected">
+    <h2>4. 重新连上</h2>
+    <p class="lead">对应审视报告 H-05（连上时显示英文原词）。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>重连成功以后，底部最右边显示英文「connected」或「reconnected」，3 秒后消失。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>状态条消失，页签圆点恢复绿色，底部重新显示「SFTP 就绪」。</li>
+          <li>窗口底部出现回执「已重新连接」，3 秒后消失，也可以直接关掉。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　底部状态栏的左右两段（中间省略）</figcaption><div class="shot"><img src="images/now/shell-reconnected-statusbar.png" alt="现在重连成功后的底部状态栏：右边有英文的 connected"></div></figure>
+      <figure><figcaption><b>按规范</b>　窗口底部的回执</figcaption><div class="shot"><img src="images/reconnected-toast.png" alt="窗口底部居中的回执「已重新连接」，可以关闭"></div></figure>
+      <figure class="full"><figcaption><b>按规范</b>　整个窗口</figcaption><div class="shot shot--window"><img src="images/reconnected.png" alt="新的重新连上以后的整个窗口：页签圆点是绿色，窗口底部有回执「已重新连接」"></div></figure>
+    </div>
+  </section>
+
+  <section id="restored">
+    <h2>5. 恢复出来的远程页签</h2>
+    <p class="lead">对应审视报告 H-04。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>重新打开应用以后，上次开着的远程页签恢复了，但没有连接：圆点是灰色的，没有说明。</li>
+          <li>点开以后，页签里是通用的「新窗格 · 选择要开启的会话」和「本地终端」「远程连接」两个按钮。要重新连接这台主机，得再选一次。</li>
+          <li>底部状态栏显示「SSH build.example.com」「SFTP 就绪」「UTF-8」，像是已经连上。其中「SFTP 就绪」一处已在应用提交 5e8a570 改掉，等下一个包在真机上核对。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>页签圆点是灰色的空心圆环，表示未连接。</li>
+          <li>点开以后，页签里居中写「还没有连接到 build.example.com」「连接后在这里继续上次的操作」，下面是「连接」（主按钮）和「本地终端」。</li>
+          <li>点「连接」：需要密码时先出现输入密码的对话框；连接期间页签顶部显示「正在连接 build.example.com…」和「取消」。</li>
+          <li>底部状态栏的圆点与页签一致，不显示「SFTP 就绪」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　从上到下：页签栏、页签里的引导、底部状态栏的左右两段</figcaption><div class="shot"><img src="images/now/shell-restored-tabs.png" alt="现在的页签栏：恢复出来的远程页签是灰色的实心圆点"><img src="images/now/shell-restored-guide.png" alt="现在的页签里写着「新窗格 · 选择要开启的会话」，下面是本地终端和远程连接两个按钮"><img src="images/now/shell-restored-statusbar.png" alt="现在的底部状态栏：显示 SSH 主机名、SFTP 就绪和 UTF-8"></div></figure>
+      <figure><figcaption><b>按规范</b>　页签里居中的引导</figcaption><div class="shot"><img src="images/restored-pane.png" alt="新的页签里居中写「还没有连接到 example.com」「连接后在这里继续上次的操作」，下面是「连接」和「本地终端」"></div></figure>
+      <figure class="full"><figcaption><b>按规范</b>　整个窗口</figcaption><div class="shot shot--window"><img src="images/restored.png" alt="新的恢复出来的远程页签：页签圆点是灰色空心圆环，页签里是居中的引导"></div></figure>
+    </div>
+  </section>
+
+  <section id="keychanged">
+    <h2>6. 「主机密钥已更改」对话框</h2>
+    <p class="lead">对应术语改写稿第九节第 8 点的第二件。对话框的做法按规范第七节：授权类对话框点外面不作应答，危险操作先落在「取消」。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>主机密钥与之前信任的记录不一致时，应用拒绝连接，只提示「主机密钥核对没有通过」，没有说明是密钥变了。</li>
+          <li>界面上没有重新信任的办法，也看不到以前信任过的指纹。现在的对话框只有「首次连接」一种。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>标题「主机密钥已更改」。正文：「example.com:22 的主机密钥与之前信任的不一致。可能是主机重装了系统，也可能是有人冒充这台主机。请向主机管理员核对新指纹，核对无误后再信任。」</li>
+          <li>上下并列两段指纹：「之前信任的」带算法和信任的日期，「现在的」用注意色描边。</li>
+          <li>按钮是「取消」和红色的「信任新的密钥」，焦点先落在「取消」上。按 Esc、点关闭图标都按「取消」处理；点对话框外面不作应答。</li>
+          <li>两种情况会出现它：连接时，压在输入密码的对话框上面，密码框里显示「等待确认主机密钥」；在第 3 节点了「核对主机密钥」。</li>
+          <li>点「信任新的密钥」：原来的记录换成新的指纹和今天的日期（第 7 节），然后继续连接。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　首次连接时的对话框；密钥变化时没有专门的对话框</figcaption><div class="shot"><img src="images/now/hostkey-dialog.png" alt="现在的「主机密钥确认」对话框：首次连接、一段指纹、拒绝与信任并连接"></div></figure>
+      <figure><figcaption><b>按规范</b>　连接时：压在输入密码的对话框上面</figcaption><div class="shot"><img src="images/key-first.png" alt="新的「主机密钥已更改」对话框，后面是输入 SSH 密码的对话框"></div></figure>
+      <figure><figcaption><b>按规范</b>　连接已断开后点「核对主机密钥」</figcaption><div class="shot"><img src="images/key-reconnect.png" alt="新的「主机密钥已更改」对话框：正文、之前信任的指纹、现在的指纹、取消与信任新的密钥"></div></figure>
+    </div>
+  </section>
+
+  <section id="hosts">
+    <h2>7. 已信任的主机</h2>
+    <p class="lead">第 6 节里「之前信任的」指纹来自这里的记录。设置行的做法按规范第十四节，右侧面板按第十五节。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>设置「SSH 默认」分区只有一项只读的「主机密钥策略 · 询问」。</li>
+          <li>应用里看不到信任过哪些主机，也不能取消信任。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>设置「SSH 默认」分区加一行「已信任的主机 · 3 台」，右边是「管理…」。点它关闭设置窗口，在主窗口右侧打开「已信任的主机」面板。</li>
+          <li>面板里每台主机一张卡片：地址、算法、指纹、信任的日期和「移除」。没有主机时写「还没有信任的主机」和下一步。</li>
+          <li>点「移除」不弹确认框，窗口底部出现回执「已移除 example.com:22」，带「撤销」，保留 10 秒。移除以后，下一次连接这台主机会重新询问指纹。</li>
+          <li>入口先放在「SSH 默认」。会话侧栏设计稿末尾「密钥管理的入口」一件（「凭据与密钥」分区是否加回设置）定下来以后，如果加回，入口可以挪到那个分区。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　设置「SSH 默认」分区</figcaption><div class="shot shot--wide"><img src="images/now/settings-window-ssh.png" alt="现在的设置窗口「SSH 默认」分区：默认端口、Keepalive 秒、主机密钥策略"></div></figure>
+      <figure><figcaption><b>按规范</b>　设置「SSH 默认」分区</figcaption><div class="shot"><img src="images/settings.png" alt="新的设置窗口「SSH 默认」分区：多了「已信任的主机 3 台」和「管理…」"></div></figure>
+      <figure><figcaption><b>按规范</b>　「已信任的主机」面板</figcaption><div class="shot"><img src="images/hosts-panel.png" alt="主窗口右侧的「已信任的主机」面板：三台主机的卡片，各有地址、算法、指纹、信任的日期和「移除」"></div></figure>
+      <figure><figcaption><b>按规范</b>　面板在主窗口的右侧</figcaption><div class="shot shot--window"><img src="images/hosts.png" alt="主窗口右侧打开「已信任的主机」面板"></div></figure>
+      <figure><figcaption><b>按规范</b>　没有信任过的主机</figcaption><div class="shot shot--window"><img src="images/hosts-empty.png" alt="「已信任的主机」面板：写「还没有信任的主机」和下一步"></div></figure>
+      <figure><figcaption><b>按规范</b>　移除一台主机以后的回执</figcaption><div class="shot"><img src="images/removed-toast.png" alt="移除一台主机以后，窗口底部出现回执「已移除 example.com:22」，带「撤销」"></div></figure>
+    </div>
+  </section>
+
+  <section id="accents">
+    <h2>8. 浅色配色与七套配色</h2>
+    <p class="lead">取值与应用现在的七套配色相同，另加规范第三节写明的调整值。浅色配色下出错用浅红的底色，提醒用浅黄，进行中用浅蓝，都带图标和一句说明。</p>
+    <div class="pair">
+      <figure><figcaption><b>按规范</b>　浅色配色：重连中</figcaption><div class="shot"><img src="images/light-reconnecting-crop.png" alt="浅色配色下的重连中：浅黄的状态条"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色：连接已断开</figcaption><div class="shot"><img src="images/light-ended-key.png" alt="浅色配色下的连接已断开：浅红的状态条"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色：「主机密钥已更改」对话框</figcaption><div class="shot"><img src="images/light-key-reconnect.png" alt="浅色配色下的「主机密钥已更改」对话框"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色：「已信任的主机」面板</figcaption><div class="shot shot--window"><img src="images/light-hosts.png" alt="浅色配色下的「已信任的主机」面板"></div></figure>
+    </div>
+    <div class="row row--7">
+      <figure><figcaption>石墨灰</figcaption><div class="shot"><img src="images/accent-graphite.png" alt="石墨灰配色下的连接已断开"></div></figure>
+      <figure><figcaption>午夜蓝</figcaption><div class="shot"><img src="images/accent-midnight.png" alt="午夜蓝配色下的连接已断开"></div></figure>
+      <figure><figcaption>One Dark</figcaption><div class="shot"><img src="images/accent-onedark.png" alt="One Dark 配色下的连接已断开"></div></figure>
+      <figure><figcaption>Dracula</figcaption><div class="shot"><img src="images/accent-dracula.png" alt="Dracula 配色下的连接已断开"></div></figure>
+      <figure><figcaption>Nord</figcaption><div class="shot"><img src="images/accent-nord.png" alt="Nord 配色下的连接已断开"></div></figure>
+      <figure><figcaption>Solarized</figcaption><div class="shot"><img src="images/accent-solarized.png" alt="Solarized 配色下的连接已断开"></div></figure>
+      <figure><figcaption>浅色</figcaption><div class="shot"><img src="images/accent-light.png" alt="浅色配色下的连接已断开"></div></figure>
+    </div>
+  </section>
+
+  <section id="asks">
+    <h2>看这块设计稿时请知会的事</h2>
+    <p class="lead">这一块没有待定的事。下面五件是按规范或审视报告做的，其中前两件会改变应用现在的做法。</p>
+    <div class="asks">
+      <ol>
+        <li><b>正常退出时页签照旧自动关闭</b>（第 3 节）：在远程终端里输入 exit 或按 Ctrl+D 退出，页签像现在一样自动关闭，这一块不改。只有意外断开、重连没有成功时页签才留着，并写明原因。</li>
+        <li><b>两种情况不再重试</b>（第 3 节）：重连过程中遇到主机密钥与之前信任的不一致，或者登录没有通过，立刻停止重连并说明原因。现在这两种情况也要试满 5 次。</li>
+        <li><b>底部不再显示「重连中…第 N 次」</b>（第 2 节）：同一件事改在页签里说明。术语改写稿第 3 组第 9、10 条改写的就是这两处文字，实现这一块以后不用再改。</li>
+        <li><b>恢复出来的远程页签里直接有「连接」</b>（第 5 节）：恢复布局的提示只写「已恢复上次布局：本地 N 个 · 远程 N 个」，括号里说明去哪里重连的那一句不再需要（现在写的是「远程请在会话列表重连」，术语改写稿第 3 组第 23 条把它改写成「未连接，请在会话侧栏重连」）。</li>
+        <li><b>已信任的主机的入口放在设置「SSH 默认」分区</b>（第 7 节）：「凭据与密钥」分区如果按会话侧栏设计稿末尾「密钥管理的入口」一件加回设置，入口可以挪过去。</li>
+      </ol>
+      <p>没有画的状态：同时有多个页签在重连（每个页签各有一条状态条，底部显示当前页签的状态）、窗口很窄时状态条的排法（按钮换到第二行，交互稿里把窗口拉窄可以看到）、触屏下的样子。</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

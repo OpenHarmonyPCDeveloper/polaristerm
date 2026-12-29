@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会话侧栏设计稿 · 现在 / 按规范</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .pair--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; max-width: 100%; height: auto; zoom: 0.5; }
+  .shot--window img { zoom: 0.3; }
+  .shot--wide img { zoom: 0.42; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .row--7 { grid-template-columns: repeat(7, 1fr); }
+  .row figure { min-width: 0; }
+  .row .shot { padding: 8px; }
+  .row .shot img { zoom: 0.25; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) { .pair, .pair--three, .notes { grid-template-columns: 1fr; } .row, .row--7 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>会话侧栏设计稿</h1>
+  <p>界面审视第 (2) 步四块设计稿中的第三块。规定见 <a href="../spec.md">设计规范草稿</a> 第四至九节、第十五节；可以逐个操作的版本是 <a href="sidebar.html">sidebar.html</a>（用浏览器打开，右上角切换七套配色，左上角选一种状态或打开一个窗口）。</p>
+  <p>每一节左边是审视时截下的现在的样子，右边是按规范画的样子。图里的档案、地址、文件内容都是示例。这一块还顺带画了页签栏上的快速连接框和远程文件编辑器：前者不在侧栏上，但问题列在同一个分区；后者一并处理。第 9、10 节是真机核对之后补充的两件：打开远程文件时的提示，密钥管理的入口。</p>
+</header>
+
+<main>
+  <section id="list">
+    <h2>1. 侧栏的样子</h2>
+    <p class="lead">对应审视报告 S-03、S-04、S-05、S-06、S-27。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>名称 10.5 号、地址 9 号、时间 8.5 号；地址几乎每条都被截断，端口看不到。</li>
+          <li>收藏的档案只显示星标，看不出是否在线。</li>
+          <li>删除图标只在鼠标停上去时出现，点击范围 14×14，点偏了就发起连接。</li>
+          <li>底部的按钮写「新建」「存当前」，与术语表不一致。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>侧栏默认 240 像素宽（现在 172）。名称 12 号，地址单独一行 11 号等宽字体，时间挪到名称右边。</li>
+          <li>地址显示不全时用省略号，鼠标停上去或用键盘选到时显示完整地址。</li>
+          <li>圆点表示在线，星标表示收藏，两者并排。</li>
+          <li>每行右边是始终可见的「⋯」按钮（24×24），点它或右键打开菜单；删除在菜单里。</li>
+          <li>底部按钮改为「新建连接」「保存为档案」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　有档案时</figcaption><div class="shot"><img src="images/now/sessions-sidebar-list.png" alt="现在的侧栏：名称、地址和时间挤在两行里，地址被截断，看不到端口"></div></figure>
+      <figure><figcaption><b>按规范</b>　有档案时（石墨灰）</figcaption><div class="shot"><img src="images/sidebar-normal.png" alt="新的侧栏：分组可以收起，每行是圆点、名称和时间、完整一行地址、星标和「⋯」按钮"></div></figure>
+      <figure><figcaption><b>现在</b>　浅色主题</figcaption><div class="shot"><img src="images/now/sessions-light-sidebar.png" alt="现在浅色主题下的侧栏"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot"><img src="images/sidebar-normal-light.png" alt="浅色配色下的新侧栏"></div></figure>
+    </div>
+  </section>
+
+  <section id="states">
+    <h2>2. 加载中、读取失败、没有档案、筛选没有结果</h2>
+    <p class="lead">对应审视报告 S-01、S-02、S-09。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>读取出错和读取中都显示成「没有档案」，没有原因，也没有「重试」。</li>
+          <li>筛选没有结果时列表区一片空白；档案数不随筛选变化。</li>
+          <li>没有档案时的引导文字以逗号结尾硬折行，只提到「存当前」一个入口。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>加载中显示「正在读取档案…」和保留位置的骨架。</li>
+          <li>读取失败时在列表顶部显示故障色的状态条：第一句现状、第二句原因、「重试」，原始错误收在「详情」里。</li>
+          <li>筛选没有结果时列表里一行字「没有符合的档案」和「清除筛选」；标题旁的数变成「符合的条数 / 总数」。</li>
+          <li>没有档案时居中一句说明，同时提到「新建连接」和「保存为档案」，下面是「新建连接」按钮。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　读取中（与没有档案时一样）</figcaption><div class="shot"><img src="images/now/sessions-loading-sidebar-loading.png" alt="现在的侧栏读取中时显示「没有档案」"></div></figure>
+      <figure><figcaption><b>按规范</b>　加载中</figcaption><div class="shot"><img src="images/sidebar-loading.png" alt="新的侧栏加载中：一行「正在读取档案…」和骨架条"></div></figure>
+      <figure><figcaption><b>现在</b>　读取失败（与没有档案时一样）</figcaption><div class="shot"><img src="images/now/sessions-error-sidebar-error.png" alt="现在的侧栏读取失败时显示「没有档案」，没有原因"></div></figure>
+      <figure><figcaption><b>按规范</b>　读取失败</figcaption><div class="shot"><img src="images/sidebar-error.png" alt="新的侧栏读取失败：红色状态条写「档案读取失败」和原因，带「详情」与「重试」"></div></figure>
+      <figure><figcaption><b>现在</b>　没有档案</figcaption><div class="shot"><img src="images/now/sessions-empty-sidebar.png" alt="现在的侧栏没有档案时的引导文字"></div></figure>
+      <figure><figcaption><b>按规范</b>　没有档案</figcaption><div class="shot"><img src="images/sidebar-empty.png" alt="新的侧栏没有档案时：一句说明和「新建连接」按钮"></div></figure>
+      <figure><figcaption><b>现在</b>　筛选没有结果</figcaption><div class="shot"><img src="images/now/sessions-sidebar-sidebar-search-miss.png" alt="现在的侧栏筛选没有结果时一片空白"></div></figure>
+      <figure><figcaption><b>按规范</b>　筛选没有结果</figcaption><div class="shot"><img src="images/sidebar-filter.png" alt="新的侧栏筛选没有结果时：一行「没有符合的档案」和「清除筛选」，标题旁的数是 0 / 9"></div></figure>
+    </div>
+  </section>
+
+  <section id="menu">
+    <h2>3. 档案的菜单</h2>
+    <p class="lead">对应审视报告 S-06、S-07、S-10、S-11、S-12、S-13。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>右键菜单只有「SSH 终端」「SFTP 文件」「FTP 文件」「转发规则」四项，不随协议变化；档案、收藏、分组都不能修改，只能删除后重建，存好的密码一起删掉。</li>
+          <li>对列表靠下的档案右键，菜单被列表区裁掉。</li>
+          <li>按 Esc、点别处都不关闭；点另一条档案会关掉菜单，但同时也发起连接。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>菜单的第一项是「连接」，与单击档案相同；下面依次是「SFTP 文件」（只有 SSH 档案有）、「编辑…」「重命名…」「收藏」或「取消收藏」、「移动到分组」，最后单独一组是「删除…」。</li>
+          <li>菜单画在列表之外，按鼠标的位置弹出；下方放不下时向上展开；不出窗口边缘。</li>
+          <li>打开后焦点进入第一项，上下键移动，回车执行，Esc 关闭并把焦点送回「⋯」按钮；按 Tab 离开菜单。点别处、滚动、切到别的窗口都关闭。</li>
+          <li>「移动到分组」有子菜单，列出各个分组（当前分组打勾）和「新建分组…」；左右键进出子菜单。</li>
+          <li>「转发规则」在面板与档案联动做好之前不列出。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　右键菜单</figcaption><div class="shot"><img src="images/now/sessions-sidebar-list-ctx.png" alt="现在的右键菜单：四项，画在档案下方"></div></figure>
+      <figure><figcaption><b>按规范</b>　在靠近底部的档案上右键：向上展开</figcaption><div class="shot"><img src="images/menu-bottom.png" alt="新的档案菜单：连接、SFTP 文件、编辑、重命名、收藏、移动到分组、删除，向上展开"></div></figure>
+      <figure><figcaption><b>现在</b>　对靠下的档案右键：菜单被裁掉</figcaption><div class="shot"><img src="images/now/sessions-sidebar-more-ctx-bottom.png" alt="现在对列表底部的档案右键时菜单被裁掉"></div></figure>
+      <figure><figcaption><b>按规范</b>　FTP 档案的菜单：没有「SFTP 文件」</figcaption><div class="shot"><img src="images/menu-ftp.png" alt="FTP 档案的菜单：连接、编辑、重命名、收藏、移动到分组、删除"></div></figure>
+      <figure><figcaption><b>按规范</b>　「移动到分组」的子菜单</figcaption><div class="shot"><img src="images/menu-move.png" alt="档案菜单和右侧的子菜单：未分组、生产环境、开发环境（打勾）、新建分组"></div></figure>
+      <figure><figcaption><b>按规范</b>　标题旁的「分组」菜单</figcaption><div class="shot"><img src="images/menu-groups.png" alt="「分组」菜单：新建分组、重命名和删除各个分组"></div></figure>
+    </div>
+  </section>
+
+  <section id="new">
+    <h2>4. 新建连接与编辑档案</h2>
+    <p class="lead">对应审视报告 S-14、S-16 至 S-27。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>必填项没有标记；必填项为空时按钮变灰，不说明原因。不能点的「连接」是一块实心灰色，比「取消」还显眼。</li>
+          <li>填了内容后点窗口外面，窗口关闭，内容全部丢失。</li>
+          <li>底栏的复选框「连接后保存为档案」默认勾选；按钮是「取消」「仅保存」「连接」。</li>
+          <li>端口框没有标签；「跳板」的候选里有 FTP 档案；「密钥名」的占位文字指向一个现在打不开的面板；「最近连接」里每条前面的绿点与侧栏里「在线」的含义不同。</li>
+          <li>没有编辑档案的入口。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>必填项的名称后面加红色星号；没填时「保存」「连接」不能点，按钮行下面一行写明缺什么（「请填写主机地址」）。</li>
+          <li>有没保存的输入时点窗口外面不关闭，下面写明「填写的内容还没有保存，窗口保持打开」；按 Esc 等同「取消」。</li>
+          <li>复选框改名「同时保存为档案」，默认不勾选；按钮是「取消」「保存」「连接」。</li>
+          <li>端口有标签；跳板机只列 SSH 档案；「密钥名称」下面说明填什么；「最近连接」显示时间，不显示圆点。</li>
+          <li>同一个窗口用作编辑档案：标题写明档案名称，密码框不显示已保存的密码，输入新密码即替换，另有「清除已保存的密码」；按钮只有「取消」「保存」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　新建连接（空）</figcaption><div class="shot shot--wide"><img src="images/now/sessions-manager-ssh-dialog.png" alt="现在的新建连接窗口"></div></figure>
+      <figure><figcaption><b>按规范</b>　新建连接（空）：写明缺什么</figcaption><div class="shot shot--wide"><img src="images/new-empty.png" alt="新的新建连接窗口：必填项带星号，下面一行「请填写主机地址」"></div></figure>
+      <figure><figcaption><b>现在</b>　填好之后</figcaption><div class="shot shot--wide"><img src="images/now/sessions-manager-ssh-filled.png" alt="现在的新建连接窗口填好之后的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　填好之后，高级设置展开</figcaption><div class="shot shot--wide"><img src="images/new-filled.png" alt="新的新建连接窗口填好之后：主机、端口、用户名、认证方式、高级设置"></div></figure>
+      <figure><figcaption><b>现在</b>　高级设置</figcaption><div class="shot shot--wide"><img src="images/now/sessions-manager-ssh-adv-dialog.png" alt="现在的新建连接窗口展开高级设置的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　编辑档案</figcaption><div class="shot shot--wide"><img src="images/edit.png" alt="编辑档案窗口：标题「编辑档案「跳板机」」，各字段已填好，有清除已保存的密码"></div></figure>
+      <figure><figcaption><b>现在</b>　保存失败：没有任何说明</figcaption><div class="shot shot--wide"><img src="images/now/sessions-manager-save-error-save-failed.png" alt="现在保存失败时窗口里没有任何说明"></div></figure>
+      <figure><figcaption><b>按规范</b>　保存失败</figcaption><div class="shot shot--wide"><img src="images/new-error.png" alt="新的新建连接窗口保存失败：顶部红色状态条「保存失败，档案还没有写入」，带详情"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot shot--wide"><img src="images/new-light.png" alt="浅色配色下的新建连接窗口"></div></figure>
+    </div>
+  </section>
+
+  <section id="save">
+    <h2>5. 保存为档案</h2>
+    <p class="lead">对应审视报告 S-24、S-35、S-37，以及六处还没有改写的文字里的三处。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「保存为档案」的对话框没有说明这次连接输入的密码会一起保存；按钮是「确定」。</li>
+          <li>没有已连接的 SSH 页签时，提示写「无法保存」「当前标签页不是已连接的 SSH 会话」，「取消」和「确定」的作用相同。</li>
+          <li>保存后窗口直接关闭，没有提示；底部的入口叫「存当前」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>对话框里写明连接地址，复选框「同时保存密码，下次连接不再询问」可以取消勾选；按钮是「取消」「保存」。</li>
+          <li>当前页签不是 SSH 连接时，用只有「知道了」的提示框，正文写明下一步：「请切换到已连接的 SSH 页签，再点「保存为档案」」。</li>
+          <li>保存后窗口底部出现回执「已保存为档案「…」」，带「撤销」；侧栏里新档案短暂高亮。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　没有已连接的 SSH 页签时</figcaption><div class="shot"><img src="images/now/sessions-empty-save-current-nossh-dialog.png" alt="现在的「无法保存」对话框：带输入框，取消和确定的作用相同"></div></figure>
+      <figure><figcaption><b>按规范</b>　当前页签不是 SSH 连接</figcaption><div class="shot"><img src="images/cannot-save.png" alt="新的提示框「当前页签不是 SSH 连接」，只有「知道了」"></div></figure>
+      <figure><figcaption><b>现在</b>　保存为档案</figcaption><div class="shot"><img src="images/now/sessions-ask-save-current-dialog.png" alt="现在的保存为档案对话框：只有名称输入框，按钮是取消和确定"></div></figure>
+      <figure><figcaption><b>按规范</b>　保存为档案</figcaption><div class="shot"><img src="images/save-profile.png" alt="新的保存为档案对话框：连接地址、说明、档案名称、保存密码的复选框，取消与保存"></div></figure>
+      <figure><figcaption><b>按规范</b>　保存之后：回执与侧栏里的新档案（整个窗口）</figcaption><div class="shot shot--window" style="grid-column: 1 / -1"><img src="images/sidebar-saved.png" alt="保存之后的整个窗口：侧栏底部多了一条高亮的档案，窗口底部有回执「已保存为档案「数据库 db1」」和「撤销」"></div></figure>
+    </div>
+  </section>
+
+  <section id="prompts">
+    <h2>6. 关闭 SSH 页签、Telnet 连接失败</h2>
+    <p class="lead">对应六处还没有改写的文字里的两处（关闭 SSH 会话、Telnet 连接失败）。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「关闭 SSH 会话 主机？」只有标题，没有正文说明后果。</li>
+          <li>「Telnet 连接失败」的正文以句号结尾，「串口桥」这样的词没有解释。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>正文写明后果：「连接会断开，页签里正在运行的命令会中断。」焦点先落在「取消」；「关闭」是红色。</li>
+          <li>正文写明无法连接到哪里、先检查什么；原始错误收在「详情」里；「重试」是主按钮。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>按规范</b>　关闭 SSH 页签</figcaption><div class="shot"><img src="images/close-tab.png" alt="关闭 SSH 页签的确认框：正文写明后果，取消与红色的关闭"></div></figure>
+      <figure><figcaption><b>按规范</b>　Telnet 连接失败</figcaption><div class="shot"><img src="images/telnet-error.png" alt="Telnet 连接失败的提示：写明地址，带详情、关闭与重试"></div></figure>
+    </div>
+  </section>
+
+  <section id="quick">
+    <h2>7. 页签栏上的快速连接框</h2>
+    <p class="lead">对应审视报告 S-39、S-40。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>输入无法识别的内容后回车，输入被清空，没有任何提示。</li>
+          <li>输入的文字与占位文字颜色几乎一样。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>无法识别时保留输入，输入框变红，下面列出支持的写法。</li>
+          <li>输入的文字用主要文字色，12 号等宽字体。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　输入后</figcaption><div class="shot"><img src="images/now/sessions-quick-box-typed.png" alt="现在的快速连接框：输入的文字与占位文字颜色几乎一样"></div></figure>
+      <figure><figcaption><b>按规范</b>　无法识别的地址</figcaption><div class="shot"><img src="images/quick.png" alt="新的快速连接框：输入保留并变红，下面列出 SSH、VNC、Telnet、串口、远程桌面的写法"></div></figure>
+      <figure><figcaption><b>现在</b>　输入无法识别的内容后回车</figcaption><div class="shot"><img src="images/now/sessions-quick-unparsed.png" alt="现在的快速连接框回车后被清空，没有提示"></div></figure>
+    </div>
+  </section>
+
+  <section id="editor">
+    <h2>8. 远程文件编辑器</h2>
+    <p class="lead">对应文件传输分区的审视条目 F-08、F-30、F-35、F-36。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>标题只有路径，没有主机名；正文没有行号。</li>
+          <li>保存中只有一行 9 号的「保存中…」；保存失败只有一行 10 号红字，「保存」可以反复点。</li>
+          <li>文件超过 1 MB 时，弹出一个带输入框的对话框。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>标题写成「文件名 · 主机」；正文有行号；左下角显示「已更改」「正在保存…」或「已保存」。</li>
+          <li>保存中「保存」不能点并显示进度；保存失败时顶部出现红色状态条，原始错误在「详情」里。</li>
+          <li>有未保存的更改时点「关闭」、右上角的关闭图标或按 Esc，先出现「保存对「文件」的更改？」：放弃更改（红色，最左边）、取消（焦点先在这里）、保存；保存进行中不能关闭。</li>
+          <li>文件过大时用只有「知道了」的提示框。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　编辑器</figcaption><div class="shot shot--wide"><img src="images/now/transfer-sftp-05-editor-dirty.png" alt="现在的编辑器：标题只有路径，没有行号"></div></figure>
+      <figure><figcaption><b>按规范</b>　编辑器</figcaption><div class="shot shot--wide"><img src="images/editor.png" alt="新的编辑器：标题「app.conf · example.com」，正文有行号，左下角「已更改」"></div></figure>
+      <figure><figcaption><b>现在</b>　保存失败</figcaption><div class="shot shot--wide"><img src="images/now/transfer-sftp-05-editor-save-error.png" alt="现在的编辑器保存失败时只有一行红字"></div></figure>
+      <figure><figcaption><b>按规范</b>　保存失败</figcaption><div class="shot shot--wide"><img src="images/editor-error.png" alt="新的编辑器保存失败：顶部红色状态条，带详情"></div></figure>
+      <figure><figcaption><b>现在</b>　文件过大</figcaption><div class="shot shot--wide"><img src="images/now/transfer-sftp-05-editor-open-failed.png" alt="现在的文件过大提示：带输入框的对话框"></div></figure>
+      <figure><figcaption><b>按规范</b>　关闭时有未保存的更改</figcaption><div class="shot shot--wide"><img src="images/editor-close.png" alt="关闭编辑器时的确认框：放弃更改、取消、保存"></div></figure>
+      <figure><figcaption><b>按规范</b>　文件过大</figcaption><div class="shot"><img src="images/editor-large.png" alt="新的文件过大提示，只有「知道了」"></div></figure>
+    </div>
+  </section>
+
+  <section id="opening">
+    <h2>9. 打开远程文件时</h2>
+    <p class="lead">真机核对第 31 个包时发现：在文件传输面板里点「编辑」以后，要等整个文件读完才出现编辑器，等待期间面板上没有任何变化。这一节是第 8 节的补充，不待定。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>点「编辑」后先读取整个文件（不超过 1 MB），读完才打开编辑器。读取期间面板没有变化，「编辑」还能再点，再点一次会再读一遍。</li>
+          <li>网络慢或文件较大时，看起来像是没有反应。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>读取期间，面板顶部有一行进行中的提示「正在打开 app.conf…」，带进度指示和「取消」（规范第五节「进行中」、第六节「状态条」）。</li>
+          <li>读取期间「编辑」不能点；读完以后这一行消失，编辑器打开。</li>
+          <li>点「取消」就放弃读取，编辑器不打开，「编辑」旁边显示回执「已取消」。</li>
+          <li>读取失败时仍然弹出现有的提示框「无法打开文件」，写明原因。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　点「编辑」之后：与点之前相同</figcaption><div class="shot"><img src="images/now/transfer-sftp-02-selected-panel.png" alt="现在的文件传输面板：选中一个文件，点「编辑」以后没有任何变化"></div></figure>
+      <figure><figcaption><b>按规范</b>　读取期间</figcaption><div class="shot"><img src="images/editor-opening.png" alt="文件传输面板顶部一行「正在打开 app.conf…」，带进度指示和「取消」；「编辑」不能点"></div></figure>
+    </div>
+    <p class="lead">面板其余部分的样子在「其余面板」设计稿里画，这里只画这一行。交互稿里点「打开远程文件：加载中」，约 1.5 秒后编辑器打开；在这一行消失前点「取消」，可以看放弃读取的样子。</p>
+  </section>
+
+  <section id="keys">
+    <h2>10. 密钥管理的入口</h2>
+    <p class="lead">真机核对第 31 个包时发现：用密钥连接 SSH，要在「密钥名称」里填写此设备上已有的一把密钥，但应用里没有生成密钥的地方——密钥管理面板的入口按 2026-11-03 的指示隐藏了。这一节待定一件事。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>设置里「凭证与密钥」分区只有一句说明；密钥管理面板的入口全部隐藏，面板打不开。</li>
+          <li>面板本身是有的：能生成 Ed25519 密钥，列出密钥，复制公钥。</li>
+          <li>新建连接窗口里选「密钥」以后，只能填写已经存在的密钥名称。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>「凭据与密钥」分区回到设置里，里面是一项「密钥管理」：名称、一句说明和「打开」按钮（规范第十四节第 3 条）。「插件」分区照旧不显示。</li>
+          <li>点「打开」关闭设置窗口，在主窗口右侧打开「密钥管理」面板。设置里打开 Runner 的做法与此相同。</li>
+          <li>面板：顶部是「生成密钥」，下面是密钥的列表，每把密钥写名称、算法、指纹和「复制公钥」；指纹显示不全时悬停看完整；没有公钥的密钥写「没有公钥」。没有密钥时居中写「还没有密钥」和下一步（规范第五节）。</li>
+          <li>「生成密钥」打开带输入框的对话框，只填「密钥名称」。名称为空时「生成」不能点，下面一行写原因；重名时在输入框下面说明怎么改。生成后新密钥出现在列表里，按钮旁显示回执「已生成 deploy-key」。</li>
+          <li>点「复制公钥」以后按钮自己变成「已复制」，3 秒后恢复。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　设置：凭证与密钥</figcaption><div class="shot"><img src="images/now/settings-vault-zone.png" alt="现在的「凭证与密钥」分区：只有一句说明"></div></figure>
+      <figure><figcaption><b>按规范</b>　设置：凭据与密钥</figcaption><div class="shot"><img src="images/vault.png" alt="新的「凭据与密钥」分区：一项「密钥管理」，带说明和「打开」"></div></figure>
+      <figure><figcaption><b>现在</b>　密钥管理面板（入口已隐藏）</figcaption><div class="shot"><img src="images/now/settings-keys-panel.png" alt="现在的密钥管理面板"></div></figure>
+      <figure><figcaption><b>按规范</b>　密钥管理面板</figcaption><div class="shot shot--window"><img src="images/keys.png" alt="主窗口右侧的密钥管理面板：「生成密钥」和三把密钥"></div></figure>
+      <figure><figcaption><b>现在</b>　没有密钥时</figcaption><div class="shot"><img src="images/now/settings-keys-panel-empty.png" alt="现在的密钥管理面板：没有密钥"></div></figure>
+      <figure><figcaption><b>按规范</b>　没有密钥时</figcaption><div class="shot shot--window"><img src="images/keys-empty.png" alt="没有密钥时的密钥管理面板：居中写「还没有密钥」和下一步"></div></figure>
+      <figure><figcaption><b>按规范</b>　生成密钥</figcaption><div class="shot"><img src="images/keygen.png" alt="生成密钥的对话框：只填密钥名称"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色下的面板</figcaption><div class="shot shot--window"><img src="images/keys-light.png" alt="浅色配色下的密钥管理面板"></div></figure>
+    </div>
+    <p class="lead">没有画的状态：读取密钥列表失败、生成失败。实现时按规范第五节用状态条写原因，带「重试」。</p>
+  </section>
+
+  <section id="accents">
+    <h2>11. 七套配色</h2>
+    <p class="lead">取值与应用现在的七套配色相同，另加规范第三节写明的调整值。</p>
+    <div class="row row--7">
+      <figure><figcaption>石墨灰</figcaption><div class="shot"><img src="images/accent-graphite.png" alt="石墨灰配色下的侧栏"></div></figure>
+      <figure><figcaption>午夜蓝</figcaption><div class="shot"><img src="images/accent-midnight.png" alt="午夜蓝配色下的侧栏"></div></figure>
+      <figure><figcaption>One Dark</figcaption><div class="shot"><img src="images/accent-onedark.png" alt="One Dark 配色下的侧栏"></div></figure>
+      <figure><figcaption>Dracula</figcaption><div class="shot"><img src="images/accent-dracula.png" alt="Dracula 配色下的侧栏"></div></figure>
+      <figure><figcaption>Nord</figcaption><div class="shot"><img src="images/accent-nord.png" alt="Nord 配色下的侧栏"></div></figure>
+      <figure><figcaption>Solarized</figcaption><div class="shot"><img src="images/accent-solarized.png" alt="Solarized 配色下的侧栏"></div></figure>
+      <figure><figcaption>浅色</figcaption><div class="shot"><img src="images/accent-light.png" alt="浅色配色下的侧栏"></div></figure>
+    </div>
+  </section>
+
+  <section id="asks">
+    <h2>看这块设计稿时请定的事</h2>
+    <p class="lead">每条后面是我的建议。没有写「请定」的几条是照规范或审视报告做的，列出来便于核对。</p>
+    <div class="asks">
+      <ol>
+        <li><b>默认字号</b>（规范草稿第十三节第 1 条）：是否采用规范的四级（正文 13、最小 11）。第 1 节的对照图就是按四级画的：名称 12、地址与时间 11。建议采用。</li>
+        <li><b>侧栏宽度</b>：默认从 172 加宽到 240，并可以拖动（200 至 360）。地址一行要放下「用户名@主机:端口」，172 时几乎每条都被截断。建议加宽并可拖动。</li>
+        <li><b>收藏与分组的关系</b>：收藏的档案只列在「收藏」下面，同时记住它原来的分组，取消收藏后回到原分组；分组可以新建、改名、删除，删除分组时里面的档案回到「未分组」。建议照这样做。</li>
+        <li><b>右键菜单的第一项</b>：规范写的是「第一项就是双击的动作」，侧栏里单击档案就发起连接，所以第一项是「连接」。建议照此。</li>
+        <li><b>「同时保存为档案」的默认值</b>：现在是「连接后保存为档案」默认勾选（审视报告 S-14）。建议改成默认不勾选。</li>
+        <li><b>编辑档案时的密码</b>：不显示已保存的密码；输入新密码即替换；另有「清除已保存的密码」。建议照这样做。</li>
+        <li><b>保存失败时要不要提供「另存为本地文件」</b>（审视报告 F-36 的建议）：现在写的是「需要保留的内容请先复制出去」。「另存为本地」要新做一个保存文件的对话框，建议这一轮不做。</li>
+        <li><b>快速连接框与文件编辑器画在这一块里</b>：前者不在侧栏上，后者属于文件传输面板；问题相关，一并画了。知会。</li>
+        <li><b>密钥管理的入口</b>（第 10 节）：把「凭据与密钥」分区放回设置里，里面放「密钥管理」的入口；点「打开」在主窗口右侧打开现有的密钥管理面板。这会改掉 2026-11-03「密钥管理的入口先隐藏」的做法，所以请定。另一种做法是在新建连接窗口的「密钥名称」旁边放一个「管理密钥」的链接。建议采用前一种：入口只有一处，与设置里打开 Runner 的做法一致。</li>
+        <li><b>打开远程文件时显示一行提示</b>（第 9 节）：读取期间面板顶部显示「正在打开 文件名…」，带「取消」。知会。</li>
+      </ol>
+      <p>这一块没有画的状态：删除档案后的撤销、上百条档案或多层分组、窗口很窄时的侧栏、触屏长按。需要的话在实现时按规范第五、六节补上。</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

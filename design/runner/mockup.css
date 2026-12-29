@@ -1,0 +1,104 @@
+/* 设计稿页面自己的部分（入口、配色切换、结果提示）。不属于应用的组件。 */
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font-ui); }
+
+.stage {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 16px 16px 16px 360px;
+  color-scheme: dark;
+  color: var(--text-primary);
+  background: var(--bg-muted);
+}
+[data-accent='light'] .stage { color-scheme: light; }
+.exporting .stage { padding: 0; }
+
+.bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.picker {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+}
+.picker button {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: 12px/1.5 var(--font-ui);
+  cursor: pointer;
+}
+.picker button:hover { color: var(--text-primary); }
+.picker button[aria-pressed='true'] { background: var(--primary-default); color: var(--primary-foreground); }
+.picker button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+.launcher {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 328px;
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  overflow-y: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+}
+.launcher h1 { margin: 0; font-size: 16px; line-height: 1.5; }
+.launcher p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.launcher h2 { margin: 12px 0 4px; color: var(--text-secondary); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.launcher ul { margin: 0; padding: 0; list-style: none; }
+.launcher li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 4px;
+}
+.launcher li:hover { background: var(--bg-muted); }
+.launcher li button {
+  flex: 1;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: 13px/1.5385 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.launcher li button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.launcher li span { flex: none; padding-right: 8px; color: var(--text-tertiary); font-size: 12px; line-height: 1.5; }
+
+.logchip {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: 520px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.logchip b { font-weight: 600; }
+.logchip span { color: var(--text-secondary); }
+
+.exporting .launcher, .exporting .bar, .exporting .logchip { display: none; }

@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话框设计稿 · 现在 / 按规范</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .pair--tight { gap: 16px; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; max-width: 100%; height: auto; zoom: 0.5; }
+  .shot--window img { zoom: 0.3; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .row--7 { grid-template-columns: repeat(7, 1fr); }
+  .row figure { min-width: 0; }
+  .row .shot { padding: 8px; }
+  .row .shot img { zoom: 0.25; }
+  .stack { display: grid; gap: 24px; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) { .pair, .notes { grid-template-columns: 1fr; } .row, .row--7 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>对话框设计稿</h1>
+  <p>界面审视第 (2) 步四块设计稿中的第一块。规定见 <a href="../spec.md">设计规范草稿</a> 第七节；可以逐个操作的版本是 <a href="dialog.html">dialog.html</a>（用浏览器打开，右上角切换七套配色）。</p>
+  <p>每一节左边是审视时截下的现在的样子，右边是按规范画的样子。图里的档案、地址、命令都是示例。</p>
+</header>
+
+<main>
+  <section id="password">
+    <h2>1. 输入 SSH 密码</h2>
+    <p class="lead">对应审视报告 S-28、S-30、S-31、S-32。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>标题「SSH 连接」几乎看不见，对比度 1.1:1。</li>
+          <li>只显示「用户 @ 主机 : 端口」，看不出是哪一个档案。</li>
+          <li>密码不能显示出来看一眼；密码错误后，原来的内容原样留着。</li>
+          <li>「连接」不能点的时候是实心灰色，比能点的时候更显眼。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>标题写要做的事：「输入 SSH 密码」；下面是档案名称和连接地址。</li>
+          <li>密码框右侧可以显示或隐藏密码。</li>
+          <li>登录失败时，输入框变红并自动选中原来的内容；一句话说明怎么办，原始错误收在「详情」里。</li>
+          <li>连接过程中「连接」显示「正在连接」并变淡，「取消」保持可用。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　输入密码</figcaption><div class="shot"><img src="images/now/sessions-ssh-dialog-dialog.png" alt="现在的 SSH 密码框：标题几乎看不见，有密码输入框和两个按钮"></div></figure>
+      <figure><figcaption><b>按规范</b>　输入密码（石墨灰）</figcaption><div class="shot"><img src="images/ssh-idle.png" alt="新的 SSH 密码框：标题「输入 SSH 密码」，档案名称与地址，带显示按钮的密码框，取消与连接按钮"></div></figure>
+      <figure><figcaption><b>现在</b>　登录失败</figcaption><div class="shot"><img src="images/now/sessions-ssh-dialog-dialog-failed.png" alt="现在的密码框登录失败的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　登录失败</figcaption><div class="shot"><img src="images/ssh-failed.png" alt="新的密码框登录失败：红色状态条写「登录失败，请检查用户名和密码」，输入框变红并选中原来的内容"></div></figure>
+      <figure><figcaption><b>现在</b>　正在连接</figcaption><div class="shot"><img src="images/now/sessions-ssh-dialog-dialog-connecting.png" alt="现在的密码框正在连接的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　正在连接</figcaption><div class="shot"><img src="images/ssh-connecting.png" alt="新的密码框正在连接：按钮显示「正在连接」并变淡，带转动的进度指示"></div></figure>
+    </div>
+    <div class="pair" style="margin-top:24px">
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot"><img src="images/ssh-idle-light.png" alt="浅色配色下的新密码框"></div></figure>
+      <figure><figcaption><b>按规范</b>　重命名会话，名称为空时提交（浅色配色）</figcaption><div class="shot"><img src="images/rename-light.png" alt="浅色配色下的重命名会话对话框"></div></figure>
+    </div>
+  </section>
+
+  <section id="jump">
+    <h2>2. 跳板机没有保存密码</h2>
+    <p class="lead">对应审视报告第 11 条、S-08。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>档案设置了经跳板机连接，跳板机没有保存密码时，应用不提示，直接去连目标主机。</li>
+          <li>新开的页签与经跳板机连接时完全一样，看不出走了哪一条路线。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>出现「输入跳板机密码」对话框，写明是哪一个档案、经哪一台跳板机。</li>
+          <li>三个选择：输入密码后点「连接」；「直接连接」不经跳板机，上面的说明写明这样可能连接失败；「取消」。</li>
+          <li>密码为空时不能连接，输入框下面提示「请输入密码」；有还没提交的密码时，点遮罩不关闭。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　单击档案后直接连接，没有任何提示（整个窗口）</figcaption><div class="shot shot--window"><img src="images/now/sessions-jump-skip-direct.png" alt="现在的整个窗口：单击设置了跳板机的档案后直接连上了目标主机，没有任何提示"></div></figure>
+      <figure><figcaption><b>按规范</b>　输入跳板机密码</figcaption><div class="shot"><img src="images/jump.png" alt="新的跳板机密码对话框：标题、档案名称与跳板机地址、一句说明、密码框、直接连接、取消与连接"></div></figure>
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot"><img src="images/jump-light.png" alt="浅色配色下的跳板机密码对话框"></div></figure>
+    </div>
+  </section>
+
+  <section id="hostkey">
+    <h2>3. 确认主机密钥</h2>
+    <p class="lead">对应审视报告 S-33。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>确认框出现在密码框的后面，被遮罩盖住，按钮点不到。</li>
+          <li>点「拒绝」的位置，实际点到的是上面的密码框遮罩。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>后出现的对话框在上层。等用户确认密钥时，密码框显示「等待确认主机密钥」。</li>
+          <li>指纹放在等宽字体的框里，点一下就全部选中，方便复制出来核对。</li>
+          <li>这是授权类的对话框：点遮罩不作应答，只能用按钮回答。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　确认框单独出现时</figcaption><div class="shot"><img src="images/now/sessions-hostkey-dialog.png" alt="现在的主机密钥确认框"></div></figure>
+      <figure><figcaption><b>按规范</b>　确认主机密钥</figcaption><div class="shot"><img src="images/hostkey.png" alt="新的主机密钥确认框：标题、说明、SHA256 指纹、取消与信任并连接"></div></figure>
+    </div>
+    <figure style="margin-top:24px">
+      <figcaption><b>现在</b>　确认框被后出现的密码框压在下面（整个窗口）</figcaption>
+      <div class="shot shot--window"><img src="images/now/hostkey-under-password-window.png" alt="现在的整个窗口：主机密钥确认框在密码框的后面，被遮罩盖住"></div>
+    </figure>
+    <figure style="margin-top:24px">
+      <figcaption><b>按规范</b>　确认框在上层，密码框在后面等待</figcaption>
+      <div class="shot"><img src="images/hostkey-over-ssh.png" alt="新的两个对话框叠放：主机密钥确认框在上层，后面的密码框变暗并显示「等待确认主机密钥」"></div>
+    </figure>
+  </section>
+
+  <section id="delete">
+    <h2>4. 删除档案</h2>
+    <p class="lead">对应审视报告里危险按钮的对比度问题（白字压在浅红底上，2.77:1）。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>只有一句话「删除该会话档案（含 vault 凭证）？」，没有标题，用的是带输入框的对话框。</li>
+          <li>「删除」按钮是白字压在浅红底上。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>标题写明动作和对象：「删除档案「生产服务器」？」；正文写后果。</li>
+          <li>「删除」用红底白字，七套配色里都不低于 4.6:1。</li>
+          <li>打开后焦点先落在「取消」；按 Esc 或点遮罩都是取消。</li>
+          <li>能撤销的删除不弹确认框，改为带「撤销」的操作回执。这里因为密码和密钥会一起删除、无法恢复，所以保留确认框。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b></figcaption><div class="shot"><img src="images/now/sessions-ask-delete-confirm-dialog.png" alt="现在的删除确认：一句话加取消与删除两个按钮"></div></figure>
+      <figure><figcaption><b>按规范</b>　石墨灰</figcaption><div class="shot"><img src="images/delete.png" alt="新的删除确认：标题「删除档案「生产服务器」？」，后果说明，取消与红色的删除按钮"></div></figure>
+    </div>
+    <div class="pair" style="margin-top:24px">
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot"><img src="images/delete-light.png" alt="浅色配色下的删除确认"></div></figure>
+    </div>
+  </section>
+
+  <section id="notice">
+    <h2>5. 纯提示与出错提示</h2>
+    <p class="lead">对应审视报告 S-35。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「远程桌面暂不可用」「串口连接失败」等提示，弹出的都是带输入框的对话框。</li>
+          <li>「取消」和「确定」作用相同，都是关掉对话框。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>纯提示只有标题、一句说明和「知道了」，没有输入框。</li>
+          <li>出错的提示标题写明出了什么事，带「重试」；原始错误收在「详情」里。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　提示「远程桌面暂不可用」</figcaption><div class="shot"><img src="images/now/sessions-empty-save-current-nossh-dialog.png" alt="现在的提示：一行说明、一个空的输入框、取消与确定"></div></figure>
+      <figure><figcaption><b>按规范</b>　纯提示（浅色配色）</figcaption><div class="shot"><img src="images/notice-light.png" alt="新的纯提示框：标题「远程桌面暂不可用」，一句说明，知道了按钮"></div></figure>
+      <figure><figcaption><b>现在</b>　提示「串口连接失败」</figcaption><div class="shot"><img src="images/now/sessions-manager-connect-serial-failed-dialog.png" alt="现在的出错提示：一行说明、一个空的输入框、取消与确定"></div></figure>
+      <figure><figcaption><b>按规范</b>　出错提示</figcaption><div class="shot"><img src="images/error.png" alt="新的出错提示：标题「串口连接失败」，说明原因，详情，关闭与重试"></div></figure>
+    </div>
+  </section>
+
+  <section id="input">
+    <h2>6. 带输入框的对话框（重命名会话、保存为档案）</h2>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「重命名会话（当前 zsh 1）：」整句当作输入框上方的说明，对话框没有标题。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>对话框有标题；输入框上方是名称「名称」，原来的名称已经选中，直接输入即可替换。</li>
+          <li>名称为空时提交：输入框变红，下面一句话说明怎么改，焦点回到输入框。离开输入框时才提示错误，输入过程中不清掉已输入的内容。</li>
+          <li>有没保存的输入时点遮罩不关闭，并在对话框里说明还开着的原因。</li>
+          <li>输入法正在输入时按回车不会提交。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　重命名会话</figcaption><div class="shot"><img src="images/now/sessions-ask-rename-dialog.png" alt="现在的重命名对话框：整句说明、输入框、取消与确定"></div></figure>
+      <figure><figcaption><b>按规范</b>　重命名会话</figcaption><div class="shot"><img src="images/rename.png" alt="新的重命名会话对话框：标题、名称输入框、取消与保存"></div></figure>
+    </div>
+    <div class="pair pair--tight" style="margin-top:24px">
+      <figure><figcaption><b>按规范</b>　名称为空时提交</figcaption><div class="shot"><img src="images/rename-error.png" alt="新的重命名会话对话框的出错状态：输入框变红，下面写「请输入名称」"></div></figure>
+    </div>
+  </section>
+
+  <section id="permission">
+    <h2>7. Agent 请求权限</h2>
+    <p class="lead">对应审视报告 M-20、M-21、M-22。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>正文只有「Agent 请求权限」，看不出 Agent 要做什么。</li>
+          <li>四个按钮是英文，外观完全相同：允许一次、总是允许、拒绝一次、总是拒绝。</li>
+          <li>点对话框外面的遮罩，等于选了「允许一次」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>标题写明要决定的事：「允许 Agent 执行命令？」。Agent 请求的内容（命令或文件）单独显示在框里。</li>
+          <li>选项收成「拒绝」「允许」两个按钮，加一个「本次会话不再询问」，合起来对应原来的四个选项。</li>
+          <li>打开后焦点先落在「拒绝」；点遮罩不作任何应答。</li>
+          <li>需要主进程配合：把 Agent 传来的请求内容交给界面。现在主进程固定只传「Agent 请求权限」这句话。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b></figcaption><div class="shot"><img src="images/now/acp-permission.png" alt="现在的权限询问框：标题几乎看不见，正文「Agent 请求权限」，四个英文按钮"></div></figure>
+      <figure><figcaption><b>按规范</b>　石墨灰</figcaption><div class="shot"><img src="images/perm.png" alt="新的权限对话框：标题「允许 Agent 执行命令？」，命令内容，工作目录，不再询问的勾选框，拒绝与允许"></div></figure>
+    </div>
+    <div class="pair" style="margin-top:24px">
+      <figure><figcaption><b>按规范</b>　浅色配色</figcaption><div class="shot"><img src="images/perm-light.png" alt="浅色配色下的权限对话框"></div></figure>
+    </div>
+  </section>
+
+  <section id="accents">
+    <h2>8. 七套配色</h2>
+    <p class="lead">删除确认在七套配色里的样子，用的是规范第三节调整之后的取值。下面几处是做这块设计稿时补进规范的：</p>
+    <ul>
+      <li>Solarized 的主按钮是蓝底深字，文字对比度只有 4.08:1，底色由 <code>#268BD2</code> 改为 <code>#3794D6</code>。</li>
+      <li>Nord 和 Solarized 的「进行中」文字色在浅底上不到 4.5:1，分别改为 <code>#86A5C3</code> 和 <code>#4CB0A8</code>。</li>
+      <li>输入框与次按钮的边框，在七套配色里与悬停后的底色都不低于 3:1。</li>
+      <li>危险按钮的底色按配色各定一个，白字都不低于 4.6:1。</li>
+      <li>对话框里的输入框高 32，与底部的按钮同高（规范第四节写的输入框最小高度是 28）。</li>
+      <li>对话框里的短段落用均衡换行，分成两行时两行长度相近，不会把一个词拆在两行。</li>
+    </ul>
+    <div class="row row--7">
+      <figure><figcaption>石墨灰</figcaption><div class="shot"><img src="images/accent-graphite.png" alt="石墨灰配色"></div></figure>
+      <figure><figcaption>午夜蓝</figcaption><div class="shot"><img src="images/accent-midnight.png" alt="午夜蓝配色"></div></figure>
+      <figure><figcaption>One Dark</figcaption><div class="shot"><img src="images/accent-onedark.png" alt="One Dark 配色"></div></figure>
+      <figure><figcaption>Dracula</figcaption><div class="shot"><img src="images/accent-dracula.png" alt="Dracula 配色"></div></figure>
+      <figure><figcaption>Nord</figcaption><div class="shot"><img src="images/accent-nord.png" alt="Nord 配色"></div></figure>
+      <figure><figcaption>Solarized Dark</figcaption><div class="shot"><img src="images/accent-solarized.png" alt="Solarized Dark 配色"></div></figure>
+      <figure><figcaption>经典浅色</figcaption><div class="shot"><img src="images/accent-light.png" alt="经典浅色配色"></div></figure>
+    </div>
+  </section>
+
+  <section id="asks">
+    <h2>看这块设计稿时请定的事</h2>
+    <div class="asks">
+      <ol>
+        <li>删除档案保留确认框（密码和密钥一起删除、无法恢复）。以后如果做成能撤销，就改为带「撤销」的回执，不再弹框。</li>
+        <li>Agent 权限框的四个选项收成「拒绝」「允许」加「本次会话不再询问」。</li>
+        <li>对话框的宽度用三档：360（纯提示、删除确认）、400（带输入框）、480（带指纹或请求内容）。</li>
+        <li>出错时原始错误默认收起，点「详情」才展开。</li>
+      <li>跳板机没有保存密码时弹出对话框，让用户在「输入密码后连接」「直接连接」「取消」里选；密码为空不能连接。</li>
+      </ol>
+    </div>
+  </section>
+</main>
+</body>
+</html>

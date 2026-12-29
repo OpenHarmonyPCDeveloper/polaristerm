@@ -1,0 +1,476 @@
+/* 连接状态设计稿的组件样式。规定见 design/spec.md 第三至七节、第九节、第十节和第十九节。
+   对话框的外框、按钮、输入框在 dialog.css（与对话框设计稿相同）；应用窗口和设置窗口的画法与会话侧栏设计稿相同。
+   这里只有页签上的圆点、终端区域顶部的连接状态条、恢复出来的远程页签的空状态、
+   「主机密钥已更改」对话框里的两块指纹、已信任的主机面板，以及设置窗口「SSH 默认」分区里的入口。 */
+
+/* ===== 应用窗口：收起会话侧栏，只画页签、终端区域和状态栏 ===== */
+.app {
+  position: relative; /* 操作回执以窗口为定位基准 */
+  display: grid;
+  grid-template-rows: 36px 36px minmax(0, 1fr) 26px;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-areas:
+    'title title'
+    'tabs tabs'
+    'term act'
+    'status status';
+  width: 1120px;
+  height: 720px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font: 400 0.8125rem/1.5385 var(--font-ui); /* 正文 13 / 20 */
+  box-shadow: var(--dlg-shadow);
+}
+/* 打开「已信任的主机」面板：主窗口右侧多出一栏 */
+.app--hosts {
+  grid-template-columns: minmax(0, 1fr) 380px 40px;
+  grid-template-areas:
+    'title title title'
+    'tabs tabs tabs'
+    'term hosts act'
+    'status status status';
+}
+
+.app-title {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.8125rem;
+}
+.app-logo {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--primary-default);
+  color: var(--primary-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+.app-name { font-weight: 600; margin-right: 8px; }
+.app-menu { display: flex; gap: 4px; color: var(--text-secondary); }
+.app-menu span { padding: 2px 6px; border-radius: 4px; }
+.app-title .spacer { flex: 1; }
+.app-win { display: flex; gap: 20px; color: var(--text-secondary); font-size: 12px; line-height: 1; }
+
+/* ===== 页签栏 ===== */
+.app-tabs {
+  grid-area: tabs;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.app-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  font: 400 12px/1.5 var(--font-ui);
+  cursor: pointer;
+}
+.app-tab:hover { color: var(--text-primary); }
+.app-tab[aria-selected='true'] {
+  border-color: var(--border-subtle);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+}
+.app-tab:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.app-tab:focus:not(:focus-visible) { outline: none; }
+.app-tabs .spacer { flex: 1; }
+/* 页签上的数字是分屏的窗格数 */
+.tab-n { color: var(--text-tertiary); font-size: 11px; line-height: 1; }
+
+/* 页签栏右边的快速连接框：这张稿里只画样子（可以操作的版本在会话侧栏设计稿） */
+.qc-input--static {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 264px;
+  height: 28px;
+  margin-left: 8px;
+  padding: 0 8px 0 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-subtle) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23a1a1aa' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.25'/%3E%3Cpath d='M10.5 10.5L14 14'/%3E%3C/svg%3E") 7px center / 16px no-repeat;
+  color: var(--text-muted);
+  font: 0.75rem/1.5 var(--font-mono);
+}
+
+/* 页签上的圆点表示连接状态。实心表示连接着或正在处理，空心表示没有连接；
+   颜色表示程度（规范第三节）。状态同时写进页签的辅助名称，不只靠颜色区分。 */
+.tab-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: transparent;
+}
+.tab-dot[data-state='online'] { border-color: var(--status-success); background: var(--status-success); }
+.tab-dot[data-state='reconnecting'] { border-color: var(--status-warning); background: var(--status-warning); }
+.tab-dot[data-state='offline'] { border-color: var(--status-danger); background: transparent; }
+.tab-dot[data-state='idle'] { border-color: var(--border-strong); background: transparent; }
+/* 重连时圆点缓慢地明暗交替，表示还在尝试；系统开启「减少动效」时不动 */
+@media (prefers-reduced-motion: no-preference) {
+  .tab-dot[data-state='reconnecting'] { animation: dot-pulse 1.2s ease-in-out infinite alternate; }
+}
+@keyframes dot-pulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+/* ===== 终端区域 ===== */
+.pane {
+  grid-area: term;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+  background: var(--surface-terminal);
+}
+.term {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 16px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font: 0.75rem/1.6 var(--font-mono);
+  white-space: pre;
+}
+.term b { color: var(--text-primary); font-weight: 400; }
+.term:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+/* ===== 连接状态条：在终端区域的最上面，断开期间一直在 =====
+   进行中（重连）用注意色，需要处理（已断开）用故障色。第一行是结论，第二行是原因和下一步。 */
+.conn-bar {
+  display: flex;
+  align-items: flex-start;
+  flex: none;
+  gap: 8px;
+  margin: 8px 8px 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 0.75rem; /* 次要 12 / 18 */
+  line-height: 1.5;
+  transition: opacity 160ms ease-out, translate 160ms ease-out;
+}
+/* 出现时从上面 6 像素处淡入；隐藏是立即的 */
+@starting-style {
+  .conn-bar { opacity: 0; translate: 0 -6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .conn-bar { transition: none; translate: none; }
+}
+.conn-bar--warning {
+  border-color: color-mix(in srgb, var(--status-warning-text) 30%, transparent);
+  background: var(--status-warning-soft);
+  color: var(--status-warning-text);
+}
+.conn-bar--danger {
+  border-color: color-mix(in srgb, var(--status-danger-text) 30%, transparent);
+  background: var(--status-danger-soft);
+  color: var(--status-danger-text);
+}
+.conn-bar--info {
+  border-color: color-mix(in srgb, var(--status-info-text) 30%, transparent);
+  background: var(--status-info-soft);
+  color: var(--status-info-text);
+}
+.conn-bar > .icon { flex: none; width: 16px; height: 16px; margin-top: 1px; }
+.conn-bar > .spin { flex: none; margin-top: 1px; }
+.conn-text { flex: 1; min-width: 0; }
+.conn-text p { margin: 0; }
+.conn-text p + p { color: var(--text-secondary); }
+.conn-bar .dlg-more { margin-top: 2px; }
+.conn-bar .dlg-more summary { color: inherit; }
+.conn-actions { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.conn-bar .btn { min-height: 24px; min-width: 0; padding: 0 10px; font-size: 0.75rem; line-height: 1.5; }
+/* 窗格较窄时按钮换到下一行，与文字左对齐 */
+@container (inline-size < 560px) {
+  .conn-bar { flex-wrap: wrap; }
+  .conn-actions { flex-basis: 100%; justify-content: flex-start; margin-left: 24px; }
+}
+
+/* ===== 恢复出来的远程页签：没有连接，居中写明下一步 ===== */
+.pane-empty {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  text-align: center;
+}
+.pane-empty p { margin: 0; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; text-wrap: balance; }
+.pane-empty p:first-child { color: var(--text-primary); }
+.pane-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+.app-act {
+  grid-area: act;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 8px 0;
+  border-left: 1px solid var(--border-subtle);
+}
+.app-act i {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  opacity: 0.7;
+}
+
+/* ===== 窗口底部的状态栏 ===== */
+.app-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.app-status .spacer { flex: 1; }
+.app-status .tab-dot { margin-right: 2px; }
+.sb-badge { padding: 1px 6px; border-radius: 4px; background: var(--bg-muted); color: var(--text-secondary); font-size: 0.6875rem; /* 说明 11 / 16 */ line-height: 1.4545; }
+
+/* ===== 操作回执：窗口底部居中，不抢焦点 ===== */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 38px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 32px);
+  padding: 6px 8px 6px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--dlg-shadow);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.toast .icon { flex: none; width: 16px; height: 16px; color: var(--status-success-text); }
+.toast .toast-text { min-width: 0; }
+.toast .btn { flex: none; min-height: 24px; min-width: 0; padding: 0 10px; font-size: 0.75rem; line-height: 1.5; }
+
+/* ===== 「主机密钥已更改」对话框里的两块指纹 ===== */
+.key-field { display: grid; gap: 4px; }
+.key-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.key-label span { color: var(--text-secondary); }
+.key-label b { flex: none; font-weight: 400; color: var(--text-tertiary); }
+/* 现在的指纹用注意色的边框，与之前信任的区别开 */
+.dlg-code.is-new { border-color: color-mix(in srgb, var(--status-warning-text) 55%, transparent); }
+/* 压在密码框上面时往下挪 36 像素：设计稿里让两个对话框都看得见（应用里后出现的在上层，居中） */
+.dlg.is-stacked { translate: 0 36px; }
+
+/* ===== 已信任的主机面板：主窗口右侧，宽 380 ===== */
+.hosts {
+  grid-area: hosts;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--surface-raised);
+}
+.hosts-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.hosts-head > svg { flex: none; width: 16px; height: 16px; color: var(--text-secondary); }
+.hosts-title { flex: 1; margin: 0; font-size: 0.8125rem; line-height: 1.5; font-weight: 600; }
+.hosts-body { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 12px; overflow-y: auto; scrollbar-width: thin; }
+.hosts-desc { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); }
+.hosts-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.host-item {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-subtle);
+}
+.host-r1 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.host-name { min-width: 0; overflow: hidden; font: 0.8125rem/1.5 var(--font-mono); color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.host-algo { flex: none; font-size: 0.75rem; color: var(--text-secondary); }
+/* 指纹要完整可见：放不下时折行，不省略 */
+.host-fp { min-width: 0; font: 0.6875rem/1.4545 var(--font-mono); color: var(--text-tertiary); overflow-wrap: anywhere; }
+.host-r2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.host-time { font-size: 0.75rem; line-height: 1.5; color: var(--text-tertiary); }
+.host-item .btn { flex: none; min-height: 24px; min-width: 0; padding: 0 10px; font-size: 0.75rem; line-height: 1.5; }
+.hosts-empty { display: grid; justify-items: center; gap: 4px; margin: auto; padding: 24px 16px; text-align: center; }
+.hosts-empty p { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); }
+.hosts-empty p:first-child { font-size: 0.8125rem; color: var(--text-primary); }
+
+/* ===== 设置窗口的「SSH 默认」分区 =====
+   外框、进出场、导航和设置项的写法与设置设计稿相同（规范第十四节）。这里只画这一个分区。 */
+.sw {
+  box-sizing: border-box;
+  width: 720px;
+  height: 480px;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  box-shadow: var(--dlg-shadow);
+  font: 400 0.8125rem/1.5 var(--font-ui); /* 正文 13 */
+  opacity: 0;
+  transition: opacity 180ms ease-out, transform 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+.sw[open] { opacity: 1; }
+@starting-style {
+  .sw[open] { opacity: 0; }
+}
+.sw::backdrop {
+  background: transparent;
+  transition: background-color 180ms ease-out, display 180ms ease-out, overlay 180ms ease-out;
+  transition-behavior: allow-discrete;
+}
+.sw[open]::backdrop { background: var(--backdrop); }
+@starting-style {
+  .sw[open]::backdrop { background: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sw { transform: scale(0.97); }
+  .sw[open] { transform: scale(1); }
+  @starting-style {
+    .sw[open] { transform: scale(0.97); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw, .sw::backdrop { transition: none; }
+}
+.sw *,
+.sw *::before,
+.sw *::after { box-sizing: border-box; }
+.sw-frame { display: flex; width: 100%; height: 100%; }
+.sw-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: none;
+  width: 168px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  overflow-y: auto;
+}
+.sw-nav-title { margin: 0; padding: 0 8px 8px; font-size: 0.8125rem; font-weight: 600; line-height: 1.5; }
+.sw-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px 4px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-secondary);
+  font: 400 0.75rem/1.5 var(--font-ui); /* 次要 12 */
+  text-align: left;
+  white-space: nowrap;
+}
+.sw-tab svg { flex: none; width: 16px; height: 16px; }
+/* 这张稿只画「SSH 默认」一个分区，其余分区不能切换，文字用最淡的一级 */
+.sw-tab[aria-disabled='true'] { color: var(--text-muted); }
+.sw-tab[aria-selected='true'] { background: color-mix(in srgb, var(--text-primary) 12%, transparent); color: var(--text-primary); }
+.sw-tab[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  border-left: 3px solid var(--text-primary);
+  border-radius: 2px;
+}
+.sw-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.sw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 48px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.sw-head h3 { margin: 0; font-size: 0.8125rem; font-weight: 600; line-height: 1.5; }
+.sw-body { flex: 1; min-height: 0; padding: 4px 20px 16px; overflow-y: auto; scrollbar-width: thin; }
+.sw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  padding: 12px 0;
+}
+.sw-row-text { display: grid; gap: 2px; min-width: 0; }
+.sw-row-name { font-size: 0.8125rem; line-height: 1.5; color: var(--text-primary); }
+.sw-row-desc { margin: 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); text-wrap: pretty; }
+.sw-row-ctrl { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* 分段选择（端口、Keepalive）：这张稿里只画样子 */
+.sw-seg { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--bg-muted); }
+.sw-seg span { min-width: 40px; padding: 2px 10px; border-radius: 4px; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; text-align: center; }
+.sw-seg .is-on { background: var(--bg-subtle); color: var(--text-primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+.sw-value { font-size: 0.8125rem; line-height: 1.5; color: var(--text-secondary); }
+
+/* ===== 焦点与动效的统一处理 ===== */
+.app [hidden] { display: none !important; }
+@media (hover: none) {
+  .app-tab:hover { color: inherit; }
+}
+
+/* 只给读屏软件的文字 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

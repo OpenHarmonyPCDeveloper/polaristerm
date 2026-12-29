@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置窗口设计稿 · 现在 / 按规范</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; justify-content: center; padding: 12px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; width: 100%; max-width: 720px; height: auto; }
+  .shot--natural img { width: auto; max-width: 100%; }
+  .row { display: grid; gap: 16px; margin-top: 24px; }
+  .row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .row--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .row--7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .row figure { min-width: 0; }
+  .row .shot { padding: 8px; }
+  .row figcaption { font-size: 12px; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol, .asks ul { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) { .pair, .notes { grid-template-columns: 1fr; } .row--3, .row--4, .row--7 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>设置窗口设计稿（「通用」分区）</h1>
+  <p>界面审视第 (2) 步四块设计稿中的第二块。规定见 <a href="../spec.md">设计规范草稿</a> 第四、五、九节和第十四节（设置窗口）；可以逐个操作的版本是 <a href="settings.html">settings.html</a>（用浏览器打开：左上角选字号、缩放和打开时的状态，右上角切换七套配色）。</p>
+  <p>每一节左边是审视时截下的现在的样子，右边是按规范画的样子。图里的版本号、端口都是示例。其余九个分区还没有画，行的样子、开关、分段选项和各种状态与「通用」分区相同。</p>
+</header>
+
+<main>
+  <section id="window">
+    <h2>1. 整个窗口</h2>
+    <p class="lead">对应审视报告 T-03、T-05、T-20、T-22、T-24。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>十二个分区。「凭证与密钥」「插件」点进去只有一句话，其余是空白。</li>
+          <li>分区标题比下面的设置项靠左 4 像素；鼠标悬停的分区与当前分区底色相同，只差字重。</li>
+          <li>导航、开关、分段选项、关闭按钮都不能用键盘选到；按 Tab，焦点会跑到被遮住的主界面上。</li>
+          <li>每次打开都停在「外观」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>十个分区。去掉的两个入口等功能做完再加回来（代码不删）。</li>
+          <li>窗口 720×480，导航 168，标题栏 48；标题与设置项沿同一条线对齐。</li>
+          <li>当前分区有左侧竖条和稍亮的底色，悬停用更淡的底色，过渡 120 毫秒。</li>
+          <li>窗口是原生的模态对话框：Esc 和右上角的按钮关闭，关闭后焦点回到打开它的位置；点遮罩不关闭。</li>
+          <li>导航是页签列表：上下键换分区，选中跟着焦点走；打开后焦点落在当前分区上。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　「通用」分区</figcaption><div class="shot"><img src="images/now/settings-zones-zone-general-win.png" alt="现在的设置窗口：左侧十二个分区，右侧是「通用」分区的五行设置"></div></figure>
+      <figure><figcaption><b>按规范</b>　「通用」分区（石墨灰）</figcaption><div class="shot"><img src="images/general.png" alt="新的设置窗口：左侧十个分区，「通用」分区有 SSH 服务、允许连入的设备、端口、关闭页签前确认、更新五行"></div></figure>
+      <figure><figcaption><b>现在</b>　经典浅色</figcaption><div class="shot"><img src="images/now/settings-schemes-light-general-win.png" alt="现在的设置窗口在经典浅色配色下的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　经典浅色</figcaption><div class="shot"><img src="images/general-light.png" alt="新的设置窗口在经典浅色配色下的样子"></div></figure>
+    </div>
+    <div class="pair" style="margin-top:24px">
+      <figure><figcaption><b>现在</b>　鼠标悬停在「外观」上，与当前分区「通用」的底色相同</figcaption><div class="shot"><img src="images/now/settings-window-nav-hover.png" alt="现在的导航：悬停的分区与当前分区看起来一样"></div></figure>
+      <figure><figcaption><b>按规范</b>　鼠标悬停在「网络」上：当前分区「通用」有竖条和较亮的底色，悬停的分区只有淡淡的底色</figcaption><div class="shot"><img src="images/hover-nav.png" alt="新的导航：当前分区带左侧竖条，悬停的分区底色更淡"></div></figure>
+    </div>
+  </section>
+
+  <section id="ssh">
+    <h2>2. SSH 服务：开关、启动失败、读取中与读取失败</h2>
+    <p class="lead">对应审视报告 T-01、T-02。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「SSH 服务」「SSH 随应用启动」是两个开关，显示的是同一个值，关掉一个另一个也关。</li>
+          <li>开关显示「开」，说明却永远是「内置 sshd 未运行」。</li>
+          <li>读取中、读取失败、服务关闭，三种情况的画面完全一样，看起来像「服务已关闭」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>一个开关：打开后立即启动，之后随应用一起启动。名称下面写真实的状态。</li>
+          <li>启动失败时用故障色写明原因和办法，原始错误收在「详情」里；开关保持打开，方便换端口后再试。</li>
+          <li>读取中：这三行显示骨架，标记为忙碌，读完之前不能操作，窗口的其余部分照常可用。</li>
+          <li>读取失败：顶部出现故障色的状态条，带「详情」和「重试」；这三行不显示任何状态。</li>
+          <li>「允许连入的设备」用分段选项；选「全部」时用注意色提醒。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　关掉「SSH 服务」后两个开关都关闭</figcaption><div class="shot"><img src="images/now/settings-general-toggle-off-win.png" alt="现在的「通用」分区：两个 SSH 开关都是关闭"></div></figure>
+      <figure><figcaption><b>按规范</b>　未运行</figcaption><div class="shot"><img src="images/ssh-off.png" alt="新的「通用」分区：SSH 服务关闭，说明写「未运行。打开后，其他设备可以通过 SSH 连入本机」"></div></figure>
+      <figure><figcaption><b>现在</b>　读取状态期间：画面与服务关闭时相同</figcaption><div class="shot"><img src="images/now/settings-general-remote-loading-win.png" alt="现在的「通用」分区读取状态时的样子，与关闭时没有区别"></div></figure>
+      <figure><figcaption><b>按规范</b>　正在读取</figcaption><div class="shot"><img src="images/loading.png" alt="新的「通用」分区读取中：SSH 的三行显示灰色的骨架条，下面两行照常显示"></div></figure>
+      <figure><figcaption><b>按规范</b>　启动失败：端口被占用</figcaption><div class="shot"><img src="images/ssh-failed.png" alt="新的「通用」分区：SSH 服务下方用红色写「启动失败：端口 2222 已被占用。换一个端口，或关闭 SSH 服务后再打开」，后面有「详情」"></div></figure>
+      <figure><figcaption><b>按规范</b>　读取失败</figcaption><div class="shot"><img src="images/load-failed.png" alt="新的「通用」分区：顶部红色状态条「读取 SSH 设置失败。」，带「详情」和「重试」；SSH 的三行变灰，不显示任何状态"></div></figure>
+    </div>
+    <div class="pair" style="margin-top:24px">
+      <figure><figcaption><b>按规范</b>　「允许连入的设备」选「全部」：说明变成注意色</figcaption><div class="shot"><img src="images/bind-all.png" alt="新的「通用」分区：「全部」被选中，下面的说明是橙色的「所有设备都能连入，包括来自公网的连接」"></div></figure>
+      <figure><figcaption><b>按规范</b>　正在启动（打开开关后约 0.7 秒内）</figcaption><div class="shot"><img src="images/ssh-starting.png" alt="新的「通用」分区：SSH 服务下面是转动的进度指示和「正在启动…」"></div></figure>
+    </div>
+  </section>
+
+  <section id="port">
+    <h2>3. 端口：出错与保存</h2>
+    <p class="lead">对应审视报告 T-25。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>改了端口以后，只有行说明里的小字变成「当前 2200」，没有别的反馈。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>离开输入框时才提示错误；输入过程中错误随着修正消失。出错时输入框变红，下面一句话说明范围。</li>
+          <li>保存后在输入框左边出现「已保存」，3 秒后消失；输入框不移动。</li>
+          <li>服务开着的时候改端口，说明变成「新的端口在重新打开 SSH 服务后生效」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>按规范</b>　填了超出范围的数字，离开输入框后</figcaption><div class="shot"><img src="images/port-error.png" alt="新的「通用」分区：端口输入框变红，下面写「端口在 1 到 65535 之间」"></div></figure>
+      <figure><figcaption><b>按规范</b>　改成 2200 以后：左边出现「已保存」，说明写明要重新打开 SSH 服务</figcaption><div class="shot"><img src="images/port-saved.png" alt="新的「通用」分区：端口左边有「已保存」，说明是「新的端口在重新打开 SSH 服务后生效」"></div></figure>
+    </div>
+  </section>
+
+  <section id="update">
+    <h2>4. 更新：四种结果</h2>
+    <p class="lead">对应审视报告 T-08。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>结果是按钮右边的一行 10 号灰字，「已是最新」「发现新版本」「网络不可达」的样子完全相同。</li>
+          <li>文字变长时按钮向左跳 145 像素；发现新版本后没有可点的动作；主进程的英文错误原样显示。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>结果固定写在名称下面，按钮留在原位。</li>
+          <li>已是最新：对勾；发现新版本：注意色，按钮变成「前往下载」，旁边有「重新检查」；检查失败：故障色，写中文原因，原始错误收在「详情」里，按钮变成「重试」。</li>
+          <li>检查过程中按钮显示「正在检查」并变淡，名称下有进度指示。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　发现新版本</figcaption><div class="shot"><img src="images/now/settings-general-update-new-win.png" alt="现在的「通用」分区：按钮右边一行灰色小字写着发现新版本"></div></figure>
+      <figure><figcaption><b>现在</b>　检查失败：显示英文的「timeout」</figcaption><div class="shot"><img src="images/now/settings-general-update-reject-win.png" alt="现在的「通用」分区：按钮右边一行灰色小字只写着 timeout"></div></figure>
+      <figure><figcaption><b>按规范</b>　正在检查</figcaption><div class="shot"><img src="images/update-checking.png" alt="新的「通用」分区：「更新」下面是进度指示和「正在检查…」，按钮显示「正在检查」并变淡"></div></figure>
+      <figure><figcaption><b>按规范</b>　已是最新</figcaption><div class="shot"><img src="images/update-latest.png" alt="新的「通用」分区：「更新」下面是对勾和「已是最新版本」"></div></figure>
+      <figure><figcaption><b>按规范</b>　发现新版本</figcaption><div class="shot"><img src="images/update-new.png" alt="新的「通用」分区：橙色的「发现新版本 1.1.0，当前 1.0.0」和「重新检查」，按钮变成带图标的「前往下载」"></div></figure>
+      <figure><figcaption><b>按规范</b>　检查失败</figcaption><div class="shot"><img src="images/update-failed.png" alt="新的「通用」分区：红色的「检查失败：连接超时，请稍后重试」和「详情」，按钮变成「重试」"></div></figure>
+    </div>
+  </section>
+
+  <section id="type">
+    <h2>5. 字号</h2>
+    <p class="lead">对应审视报告 T-06、T-07。规范定的是三档：正文 13、次要 12、说明 11；现在是名称 11.5、说明 9.5、导航 10.5、分段选项 10。</p>
+    <div class="pair">
+      <figure><figcaption><b>按规范的字号</b>　13 / 12 / 11</figcaption><div class="shot"><img src="images/general.png" alt="新的设置窗口按规范的字号显示"></div></figure>
+      <figure><figcaption><b>同样的布局，换成现在的字号</b>　11.5 / 9.5 / 10.5</figcaption><div class="shot"><img src="images/general-now-fonts.png" alt="新的设置窗口换成现在的字号：说明和导航的文字明显更小"></div></figure>
+      <figure><figcaption><b>现在</b>　界面缩放 85%</figcaption><div class="shot"><img src="images/now/settings-zoom85-settings-general.png" alt="现在的设置窗口在 85% 缩放下：说明文字很小"></div></figure>
+      <figure><figcaption><b>按规范</b>　界面缩放 85%</figcaption><div class="shot"><img src="images/general-zoom85.png" alt="新的设置窗口在 85% 缩放下：说明文字约 10 像素，仍然可读"></div></figure>
+    </div>
+  </section>
+
+  <section id="focus">
+    <h2>6. 键盘焦点</h2>
+    <p class="lead">对应审视报告 T-03。焦点环 2 像素实线，与控件相隔 2 像素（页签画在自己的边上），只在用键盘操作时显示，鼠标点击后不留多余的框。</p>
+    <div class="row row--3">
+      <figure><figcaption>当前分区「通用」</figcaption><div class="shot"><img src="images/focus-nav.png" alt="键盘焦点在「通用」分区上，周围有焦点环"></div></figure>
+      <figure><figcaption>开关（SSH 服务）</figcaption><div class="shot"><img src="images/focus-switch.png" alt="键盘焦点在 SSH 服务的开关上"></div></figure>
+      <figure><figcaption>分段选项（局域网）</figcaption><div class="shot"><img src="images/focus-option.png" alt="键盘焦点在「局域网」选项上"></div></figure>
+      <figure><figcaption>输入框（端口）</figcaption><div class="shot"><img src="images/focus-input.png" alt="键盘焦点在端口输入框上"></div></figure>
+      <figure><figcaption>按钮（检查更新）</figcaption><div class="shot"><img src="images/focus-button.png" alt="键盘焦点在「检查更新」按钮上"></div></figure>
+      <figure><figcaption>关闭按钮</figcaption><div class="shot"><img src="images/focus-close.png" alt="键盘焦点在右上角的关闭按钮上"></div></figure>
+    </div>
+  </section>
+
+  <section id="name">
+    <h2>7. 产品名</h2>
+    <p class="lead">已定：所有地方都叫 PolarisTerm（2026-12-20 决定）。启动器、应用列表、窗口标题、界面文字和文档都用这一个名字；Runner 设置里原来写「在北辰终端中运行 Runner」的一处，随应用改成「在 PolarisTerm 中运行 Runner」。</p>
+    <div class="pair">
+      <figure><figcaption><b>版本一行写</b>　PolarisTerm</figcaption><div class="shot shot--natural"><img src="images/name-polaristerm.png" alt="「更新」一行：PolarisTerm 1.0.0"></div></figure>
+    </div>
+  </section>
+
+  <section id="accents">
+    <h2>8. 七套配色</h2>
+    <p class="lead">做这块设计稿时补进规范的几处：</p>
+    <ul>
+      <li>键盘焦点环单独定一个颜色（<code>--focus-ring</code>）：多数配色下就是主色；「午夜蓝」「Solarized」的主色在选中的分区上不到 3:1，换成同一色相、亮一些的蓝（<code>#5D8BF0</code>、<code>#50A2DB</code>）。</li>
+      <li>开关打开时圆钮带一圈深色细边：石墨灰、One Dark、Dracula、Nord、Solarized 下，白色圆钮与主色轨道只差 2.0 到 2.6:1。关闭时轨道的边框用较深的一档，轨道与窗口底色不低于 3:1。</li>
+      <li>分段选项的选中项除了底色，再描一圈浅色边：只靠底色时，选中项与轨道在多数配色下不到 3:1。</li>
+      <li>未选中的分段选项、导航和说明文字用次要文字色，七套配色里都不低于 4.5:1。</li>
+    </ul>
+    <div class="row row--7">
+      <figure><figcaption>石墨灰</figcaption><div class="shot"><img src="images/accent-graphite.png" alt="石墨灰配色"></div></figure>
+      <figure><figcaption>午夜蓝</figcaption><div class="shot"><img src="images/accent-midnight.png" alt="午夜蓝配色"></div></figure>
+      <figure><figcaption>One Dark</figcaption><div class="shot"><img src="images/accent-onedark.png" alt="One Dark 配色"></div></figure>
+      <figure><figcaption>Dracula</figcaption><div class="shot"><img src="images/accent-dracula.png" alt="Dracula 配色"></div></figure>
+      <figure><figcaption>Nord</figcaption><div class="shot"><img src="images/accent-nord.png" alt="Nord 配色"></div></figure>
+      <figure><figcaption>Solarized Dark</figcaption><div class="shot"><img src="images/accent-solarized.png" alt="Solarized Dark 配色"></div></figure>
+      <figure><figcaption>经典浅色</figcaption><div class="shot"><img src="images/accent-light.png" alt="经典浅色配色"></div></figure>
+    </div>
+  </section>
+
+  <section id="asks">
+    <h2>看这块设计稿时请定的事</h2>
+    <div class="asks">
+      <ol>
+        <li><b>字号</b>：采用规范的三档（正文 13、次要 12、说明 11），还是保持现在的（11.5 / 9.5 / 10）。对照图在第 5 节。建议采用规范：现在的说明文字在 85% 缩放下只有约 8 像素。</li>
+        <li><b>SSH 服务是一个开关，还是两行</b>。现在主进程只有一项设置：打开就启动，关掉就同时取消随应用启动。本稿按一个开关画，名称下写真实状态。审视报告建议把「现在的状态」和「随应用启动」分开，那需要改主进程。建议：一个开关。</li>
+        <li><b>「检查更新」放在「通用」还是「关于」</b>。本稿留在「通用」，与现在相同。建议：留在「通用」，「关于」只列版本和许可证。</li>
+        <li><b>窗口高度固定还是随内容变化</b>。本稿固定为 480，与现在相同：内容少的分区下方留白，内容多的分区在内容区里滚动。建议：先保持固定，等九个分区都画完再看要不要合并内容少的分区。</li>
+        <li><b>产品名</b>：已定，所有地方都用 PolarisTerm，见第 7 节。</li>
+      </ol>
+      <p>这块设计稿没有处理的：设置里的「恢复默认」（T-24）；「SSH 默认」分区里的默认端口只能三选一（T-25）；状态接口返回「监听是否已建立」和「是否设置为打开」两项，启动失败的原因只记在审计日志里（接口返回审计日志的最后 30 行），界面显示「启动失败」时原因取最后一条，或者由主进程带出；主进程返回的错误信息是英文，界面上的中文说明要在界面这一侧按错误类型写，原文收进「详情」。</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

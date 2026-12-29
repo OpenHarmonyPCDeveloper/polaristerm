@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner 工作台设计稿 · 现在 / 按规范</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .pair--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  figure { margin: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; max-width: 100%; height: auto; zoom: 0.5; }
+  .shot--window img { zoom: 0.42; }
+  .shot--wide img { zoom: 0.6; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .row--7 { grid-template-columns: repeat(7, 1fr); }
+  .row figure { min-width: 0; }
+  .row .shot { padding: 8px; }
+  .row .shot img { zoom: 0.25; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 900px) { .pair, .pair--three, .notes { grid-template-columns: 1fr; } .row, .row--7 { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Runner 工作台设计稿</h1>
+  <p>界面审视四块设计稿中的第四块。规定见 <a href="../spec.md">设计规范草稿</a> 第二至七节、第九节、第十节、第十六节；可以逐个操作的版本是 <a href="runner.html">runner.html</a>（用浏览器打开，右上角切换七套配色，左上角选一种状态、一个视图或一个对话框）。</p>
+  <p>每一节左边是审视时截下的现在的样子，右边是按规范画的样子。图里的任务、地址、输出都是示例。工作台的骨架（顶栏、作业条、四个视图、右侧栏、底部信息条）没有动；重画的是状态区、作业区、输出区的空状态、设置视图和三个对话框。</p>
+</header>
+
+<main>
+  <section id="overview">
+    <h2>1. 工作台的样子</h2>
+    <p class="lead">对应审视报告 R-05、R-06、R-08、R-10、R-17、R-19。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>共 13 种字号，几乎全部不超过 12.5 号；状态栏里的「Runner …」只有 8.5 号。</li>
+          <li>次要文字的对比度只有 3.3 至 4.0 比 1，明文连接的安全提示也是灰色。</li>
+          <li>右侧栏的「工位」「位置」常驻，设置表单里又重复一遍；没有内容的行也占一行。</li>
+          <li>底部信息条上有「复制诊断」「打开日志目录」，「更多」菜单里又有一份。</li>
+          <li>关掉 Runner 页签后，状态栏不再显示 Runner。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>四级字号：标题 16、正文 13、次要 12、最小 11。输出和日志 12 号等宽字体。</li>
+          <li>次要文字不低于 4.5 比 1；安全提示用警告色。</li>
+          <li>右侧栏只放任务与步骤：标题随状态变（当前任务、上一次任务、选中的运行），没有内容的行不显示。工位、注册票据和位置都在设置视图里。</li>
+          <li>诊断入口只留「更多」菜单一处；底部信息条只显示信息。</li>
+          <li>只要 Runner 在运行或启用着，状态栏一直显示它的状态，点一下打开页签。</li>
+          <li>状态只用一个圆点表示；上一次运行失败时不再同时出现绿点和「！」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　等待任务</figcaption><div class="shot shot--window"><img src="images/now/runner-idle-idle.png" alt="现在的 Runner 工作台等待任务时的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　等待任务（石墨灰）</figcaption><div class="shot shot--window"><img src="images/runner-idle.png" alt="新的 Runner 工作台等待任务：顶栏、作业条、输出区的说明、右侧栏的上一次任务、底部信息条和状态栏"></div></figure>
+      <figure><figcaption><b>现在</b>　执行任务中</figcaption><div class="shot shot--window"><img src="images/now/runner-job-busy.png" alt="现在的 Runner 工作台执行任务时的样子"></div></figure>
+      <figure><figcaption><b>按规范</b>　执行任务中</figcaption><div class="shot shot--window"><img src="images/runner-running.png" alt="新的 Runner 工作台执行任务时：作业条里是在执行的任务，右侧栏是当前任务的运行信息和步骤"></div></figure>
+    </div>
+  </section>
+
+  <section id="multi">
+    <h2>2. 同时执行两个任务</h2>
+    <p class="lead">对应审视报告 R-03。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>并发大于 1 时只显示最先开始的任务；第二个在「最近运行」里写「未记录到结束」，看起来像坏了一次运行。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>作业条列出所有在执行的任务，各占一个按钮；点哪一个，输出和右侧栏就显示哪一个。</li>
+          <li>顶栏的状态写「执行 2 个任务」；「最近运行」里正在执行的写「执行中」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　并发 2</figcaption><div class="shot shot--window"><img src="images/now/runner-edge-multi-busy.png" alt="现在的 Runner 工作台并发为 2 时只显示一个任务"></div></figure>
+      <figure><figcaption><b>按规范</b>　并发 2</figcaption><div class="shot shot--window"><img src="images/runner-multi.png" alt="新的 Runner 工作台并发为 2：作业条里有两个任务的按钮"></div></figure>
+    </div>
+  </section>
+
+  <section id="banner">
+    <h2>3. 状态条：上一次运行失败、等待重启、无法连接控制面、读取状态失败</h2>
+    <p class="lead">对应审视报告 R-01、R-04，以及规范第六节的状态条。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>上一次运行失败时，提示条是「任务失败：」加英文的错误原文。</li>
+          <li>「等待重启」只有一个红色标签，没有原因、倒计时，也没有可点的按钮。</li>
+          <li>连不上控制面的提示条约 100 个字，「最近错误：」后面是原文。</li>
+          <li>读取状态失败时画面与加载中相同：写「正在读取状态」，底部写「自检 通过」，没有「重试」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>状态条同一时间只有一条：第一句现状，第二句原因或下一步，右边是能做的事；英文原文收在「详情」里。</li>
+          <li>等待重启：写明上一次启动后的退出码和「几秒后进行第几次重试」，带「现在重启」。</li>
+          <li>读取状态失败：保留上一次读到的信息并标出读到的时间，「停止」「重启」暂不可用，底部信息条里读不到的项写「—」，带「重试」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　上一次运行失败</figcaption><div class="shot shot--window"><img src="images/now/runner-job-fail.png" alt="现在的 Runner 工作台上一次运行失败时的提示条"></div></figure>
+      <figure><figcaption><b>按规范</b>　上一次运行失败</figcaption><div class="shot shot--window"><img src="images/runner-failed.png" alt="新的 Runner 工作台上一次运行失败：状态条写现状和原因，右侧是「查看输出」「查看任务页面」"></div></figure>
+      <figure><figcaption><b>现在</b>　「无响应」「等待重启」都只有一个标签</figcaption><div class="shot shot--window"><img src="images/now/runner-job-unresponsive.png" alt="现在的 Runner 工作台无响应时只有一个标签"></div></figure>
+      <figure><figcaption><b>按规范</b>　等待重启</figcaption><div class="shot shot--window"><img src="images/runner-restart.png" alt="新的 Runner 工作台等待重启：警告色状态条写退出码和重试倒计时，带「现在重启」"></div></figure>
+      <figure><figcaption><b>现在</b>　连不上控制面</figcaption><div class="shot shot--window"><img src="images/now/runner-job-unreachable.png" alt="现在的 Runner 工作台连不上控制面时的提示条"></div></figure>
+      <figure><figcaption><b>按规范</b>　无法连接控制面</figcaption><div class="shot shot--window"><img src="images/runner-unreachable.png" alt="新的 Runner 工作台无法连接控制面：状态条第一句现状、第二句下一步，带「立即重试」"></div></figure>
+      <figure><figcaption><b>现在</b>　读取状态失败（与加载中相同）</figcaption><div class="shot shot--window"><img src="images/now/runner-error-error.png" alt="现在的 Runner 工作台读取状态失败时显示「正在读取状态」"></div></figure>
+      <figure><figcaption><b>按规范</b>　读取状态失败</figcaption><div class="shot shot--window"><img src="images/runner-state-error.png" alt="新的 Runner 工作台读取状态失败：故障色状态条带「重试」，副标题旁标出「17:34 读到的信息」，「停止」「重启」不可点，底部信息条写「—」"></div></figure>
+    </div>
+  </section>
+
+  <section id="output">
+    <h2>4. 输出区的空状态、已停止、读不到输出</h2>
+    <p class="lead">对应审视报告 R-02、R-14、R-15。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>「最近运行」展开后高约 290 像素，没有上限，把输出区压掉近一半；等待任务时输出区整块空白。</li>
+          <li>上一次运行的记录读不到时，输出区一直写「正在读取输出…」，「跟随」按钮照常显示。</li>
+          <li>已停止时顶栏有「启动」，空状态里有「启动 Runner」，同一动作两个入口。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>「最近运行」默认收起，展开后最高 160 像素、在表内滚动。等待任务时写「Runner 已就绪，正在等待任务」。</li>
+          <li>记录读不到时写「这次运行的输出没有留下来」；读取出错写「输出读取失败」，带原因和「重试」。</li>
+          <li>「启动 Runner」只留空状态里的一处。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　「最近运行」展开</figcaption><div class="shot shot--window"><img src="images/now/runner-idle-idle-recent.png" alt="现在的 Runner 工作台「最近运行」展开后占掉大半个输出区"></div></figure>
+      <figure><figcaption><b>按规范</b>　选中一条没有输出的运行</figcaption><div class="shot shot--window"><img src="images/runner-no-output.png" alt="新的 Runner 工作台：「最近运行」在表内滚动，选中的运行没有输出时写明原因"></div></figure>
+      <figure><figcaption><b>按规范</b>　输出读取失败</figcaption><div class="shot shot--window"><img src="images/runner-output-error.png" alt="新的 Runner 工作台输出读取失败：输出区里一条故障色的说明和「重试」"></div></figure>
+      <figure><figcaption><b>按规范</b>　已停止</figcaption><div class="shot shot--window"><img src="images/runner-stopped.png" alt="新的 Runner 工作台已停止：输出区写「Runner 已停止」和「启动 Runner」按钮，顶栏的「停止」「重启」不可点"></div></figure>
+    </div>
+  </section>
+
+  <section id="views">
+    <h2>5. 事件视图与日志视图</h2>
+    <p class="lead">对应审视报告 R-09、R-16。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>事件视图第三栏是英文事件名，说明里中英混排；标题和结果重复。</li>
+          <li>日志所有行同一种灰色，<code>INF</code>、<code>WRN</code>、<code>ERR</code> 不分；没有查找、复制、清屏；读取失败时只写「（读取失败）」。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>事件名用中文，英文原名放在鼠标提示和读屏的名字里；说明写成一句完整的话。</li>
+          <li>日志按级别着色；有查找、级别筛选、复制、清屏；底部写「只显示最后 400 行」和「打开完整日志」。</li>
+          <li>读取失败时写原因和「重试」。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　事件</figcaption><div class="shot shot--window"><img src="images/now/runner-idle-events-rich.png" alt="现在的事件视图"></div></figure>
+      <figure><figcaption><b>按规范</b>　事件</figcaption><div class="shot shot--window"><img src="images/runner-events.png" alt="新的事件视图：时间、中文事件名、一句话说明"></div></figure>
+      <figure><figcaption><b>现在</b>　日志</figcaption><div class="shot shot--window"><img src="images/now/runner-idle-idle-log-lines.png" alt="现在的日志视图"></div></figure>
+      <figure><figcaption><b>按规范</b>　日志</figcaption><div class="shot shot--window"><img src="images/runner-log.png" alt="新的日志视图：按级别着色，有查找和级别筛选"></div></figure>
+      <figure><figcaption><b>按规范</b>　日志读取失败</figcaption><div class="shot shot--window"><img src="images/runner-log-error.png" alt="新的日志视图读取失败：原因和「重试」"></div></figure>
+    </div>
+  </section>
+
+  <section id="settings">
+    <h2>6. 设置视图与三处出错文字</h2>
+    <p class="lead">对应审视报告 R-12、R-13、R-20，以及评审补充的「Runner 设置里三处出错文字」。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>表单固定 720 像素靠左，右边空出一大块；「运行」「位置」两节首屏看不到。</li>
+          <li>「来源」的单选框宽 572 像素；开关与它的名称相隔约 450 像素。</li>
+          <li>保存失败时保存栏写「未保存：票据写不进关键资产存储：write failed」；录入票据和登记 GitHub Runner 失败时，输入框下面也直接显示英文的原因。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>内容区居中，宽度不超过 720 像素，与设置窗口一致；保存栏固定在底部。</li>
+          <li>「来源」用分段选项；开关在名称右边的一行里，说明紧跟在下面。</li>
+          <li>出错时界面按类型写一句中文，英文原文收在「详情」里：保存栏写「没有保存，Runner 仍在使用原来的设置」；两个对话框在输入框上面显示一句中文，带「详情」。</li>
+          <li>内容为空时在输入框下面说明；输入过内容后点遮罩不关闭对话框。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　设置表单</figcaption><div class="shot shot--window"><img src="images/now/runner-settings-form.png" alt="现在的 Runner 设置表单"></div></figure>
+      <figure><figcaption><b>按规范</b>　设置表单（控制面来源）</figcaption><div class="shot shot--window"><img src="images/runner-settings.png" alt="新的 Runner 设置表单：内容区居中"></div></figure>
+      <figure><figcaption><b>现在</b>　保存失败</figcaption><div class="shot shot--window"><img src="images/now/runner-settings-save-error.png" alt="现在的设置表单保存失败时显示英文的原因"></div></figure>
+      <figure><figcaption><b>按规范</b>　保存失败</figcaption><div class="shot shot--window"><img src="images/runner-settings-error.png" alt="新的设置表单保存失败：一句中文加「详情」和「重试」"></div></figure>
+      <figure><figcaption><b>按规范</b>　有未保存的更改</figcaption><div class="shot shot--window"><img src="images/runner-settings-dirty.png" alt="新的设置表单有未保存的更改时：页签带标记，保存栏写明保存后重启"></div></figure>
+      <figure><figcaption><b>按规范</b>　GitHub 仓库来源</figcaption><div class="shot shot--window"><img src="images/runner-settings-github.png" alt="新的设置表单选择 GitHub 仓库来源时的样子"></div></figure>
+    </div>
+  </section>
+
+  <section id="dialogs">
+    <h2>7. 对话框与确认框</h2>
+    <p class="lead">规范第七节、第八节；简报第三节 3.1、3.2。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>三个对话框（更换控制面、登记 GitHub Runner、录入注册票据）宽 440，不在规范的三档里；按 Esc 或点对话框外面都会关闭，两个带输入框的会丢掉没提交的内容。</li>
+          <li>登记 GitHub Runner 的说明里有「应用不替你生成」这样的口语；输入框只写「粘贴登记令牌」，没有写明是 GitHub 的。</li>
+          <li>移除 GitHub 登记分两步：点一次后按钮变成「确认移除」。</li>
+          <li>关闭页签前已经有确认框（下面第一张图）。设计稿保留这个做法。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>宽度改为 360、400、480 三档；带输入框的对话框输入过内容后点遮罩不关闭，并说明为什么没有关闭。</li>
+          <li>确认框的标题写明动作和对象，焦点先落在「取消」。</li>
+          <li>移除 GitHub 登记改为确认框。</li>
+          <li>有未保存的更改时离开设置视图，先问要不要放弃。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair pair--three">
+      <figure><figcaption><b>现在</b>　关闭页签前的确认框</figcaption><div class="shot"><img src="images/now/crop-settings-close-confirm.png" alt="现在的关闭页签确认框：一句话加「取消」「关闭页签」"></div></figure>
+      <figure><figcaption><b>现在</b>　登记 GitHub Runner</figcaption><div class="shot"><img src="images/now/crop-gh-settings-gh-dialog.png" alt="现在的登记 GitHub Runner 对话框"></div></figure>
+      <figure><figcaption><b>现在</b>　登记出错</figcaption><div class="shot"><img src="images/now/crop-gh-settings-gh-dialog-error.png" alt="现在的登记 GitHub Runner 对话框出错时的样子"></div></figure>
+    </div>
+    <div class="pair pair--three">
+      <figure><figcaption><b>按规范</b>　更换控制面</figcaption><div class="shot"><img src="images/dlg-change.png" alt="新的更换控制面确认框：标题是问句，正文分三行"></div></figure>
+      <figure><figcaption><b>按规范</b>　登记 GitHub Runner</figcaption><div class="shot"><img src="images/dlg-github.png" alt="新的登记 GitHub Runner 对话框"></div></figure>
+      <figure><figcaption><b>按规范</b>　登记出错</figcaption><div class="shot"><img src="images/dlg-github-error.png" alt="新的登记 GitHub Runner 对话框出错时：一句中文加「详情」"></div></figure>
+      <figure><figcaption><b>按规范</b>　录入注册票据</figcaption><div class="shot"><img src="images/dlg-ticket.png" alt="新的录入注册票据对话框"></div></figure>
+      <figure><figcaption><b>按规范</b>　录入出错</figcaption><div class="shot"><img src="images/dlg-ticket-error.png" alt="新的录入注册票据对话框出错时：一句中文加「详情」"></div></figure>
+      <figure><figcaption><b>按规范</b>　移除 GitHub 登记</figcaption><div class="shot"><img src="images/dlg-remove.png" alt="新的移除 GitHub 登记确认框"></div></figure>
+      <figure><figcaption><b>按规范</b>　放弃未保存的更改</figcaption><div class="shot"><img src="images/dlg-discard.png" alt="离开设置视图前的确认框"></div></figure>
+    </div>
+  </section>
+
+  <section id="menu">
+    <h2>8. 「更多」菜单与操作回执</h2>
+    <p class="lead">对应审视报告 R-07、R-17。</p>
+    <div class="notes">
+      <div>
+        <h3>现在</h3>
+        <ul>
+          <li>点「启动」「停止」「重启」后，回执出现在左下角，离按钮约 1400 像素，并顶掉整行信息；操作进行中按钮只是变暗。</li>
+          <li>「复制诊断」「查看 Runner 日志」「刷新状态」「在 GitHub 查看」各有重复的入口。</li>
+        </ul>
+      </div>
+      <div>
+        <h3>按规范</h3>
+        <ul>
+          <li>回执出现在触发它的按钮旁边，3 秒后消失；操作进行中按钮写「停止中…」。</li>
+          <li>底部信息条固定不动。操作失败用状态条说明，不用回执。</li>
+          <li>菜单只有四项：复制诊断、刷新状态、打开日志目录、查看任务页面。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="pair">
+      <figure><figcaption><b>现在</b>　「更多」菜单</figcaption><div class="shot shot--window"><img src="images/now/runner-idle-more-menu.png" alt="现在的「更多」菜单"></div></figure>
+      <figure><figcaption><b>按规范</b>　「更多」菜单</figcaption><div class="shot shot--window"><img src="images/runner-menu.png" alt="新的「更多」菜单"></div></figure>
+      <figure><figcaption><b>按规范</b>　操作回执在按钮旁边</figcaption><div class="shot shot--window"><img src="images/runner-receipt.png" alt="点「重启」之后，「已重启」出现在按钮旁边"></div></figure>
+    </div>
+  </section>
+
+  <section id="accents">
+    <h2>9. 七套配色</h2>
+    <p class="lead">取值与应用现在的七套配色相同，另加规范第三节写明的调整值。</p>
+    <div class="row row--7">
+      <figure><figcaption>石墨灰</figcaption><div class="shot"><img src="images/accent-graphite.png" alt="石墨灰配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>午夜蓝</figcaption><div class="shot"><img src="images/accent-midnight.png" alt="午夜蓝配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>One Dark</figcaption><div class="shot"><img src="images/accent-onedark.png" alt="One Dark 配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>Dracula</figcaption><div class="shot"><img src="images/accent-dracula.png" alt="Dracula 配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>Nord</figcaption><div class="shot"><img src="images/accent-nord.png" alt="Nord 配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>Solarized</figcaption><div class="shot"><img src="images/accent-solarized.png" alt="Solarized 配色下的 Runner 工作台"></div></figure>
+      <figure><figcaption>浅色</figcaption><div class="shot"><img src="images/accent-light.png" alt="浅色配色下的 Runner 工作台"></div></figure>
+    </div>
+  </section>
+
+  <section id="asks">
+    <h2>看这块设计稿时请定的事</h2>
+    <p class="lead">每条后面是我的建议。后面写「知会」的几条是照规范做的，列出来便于核对。</p>
+    <div class="asks">
+      <ol>
+        <li><b>并发时怎样列出任务</b>（审视报告 R-03 给了两个方案）：作业条列出所有在执行的任务，点哪一个就显示哪一个的输出；或者做成一个可切换的列表。建议前者，第 2 节就是按前者画的。</li>
+        <li><b>回执放在哪里</b>（R-07 也给了两个方案）：按钮旁边的短暂提示，或者顶栏右侧的一行文字。建议前者；停留时间按规范的 3 秒（现在是 4 秒）。</li>
+        <li><b>「启动 Runner」留几处</b>（R-15）：只留输出区空状态里的一处，顶栏不放。建议照此；已停止时顶栏的「停止」「重启」显示为不可点。</li>
+        <li><b>工位与位置放在哪里</b>（R-10 说移到设置视图，R-12 说「位置」要移出表单）：右侧栏只留任务与步骤；工位名、能力、并发、注册票据和两个目录都放在设置视图里，作为只读的一节。建议照此。</li>
+        <li><b>读取状态失败时保留哪些信息</b>（R-01）：保留上一次读到的全部内容，在副标题旁标出「几时读到的」；「停止」「重启」不可点；底部信息条里读不到的项写「—」；直到读到新的状态为止。建议照此。</li>
+        <li><b>等待重启时的「现在重启」</b>（R-04）：点它立即结束倒计时并启动，算一次新的启动；顶栏的「重启」在这段时间里与它相同。建议照此。</li>
+        <li><b>「作业」与「任务」的用法</b>：规范术语表里「作业」指任务里的 GitHub Actions 作业；工作台现在在 GitHub 来源下把整个运行叫「作业」。建议两种来源下运行的单位都叫「任务」，「作业」只指任务里的 GitHub Actions 作业。</li>
+        <li><b>设置视图的内容区</b>（规范第十三节第 3 条）：居中、宽度不超过 720，与设置窗口相同。建议照此；它与设置窗口那一块里的同一个问题一起定。</li>
+        <li><b>对话框的宽度与点遮罩</b>：宽度改为 360、400、480 三档；带输入框的对话框输入过内容后点遮罩不关闭。照规范，知会。</li>
+        <li><b>「GitHub 登记令牌」的写法</b>：工作台和对话框里五处只写「登记令牌」的地方，都改为「GitHub 登记令牌」。照规范，知会。</li>
+      </ol>
+      <p>这一块没有画的状态：Runner 不可用、未启用、多次无响应后停止、内嵌的 Runner 版本太旧、窄窗口、触屏。实现时按规范第五、六节补上。</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>没有画的状态 · PolarisTerm 设计稿</title>
+<style>
+  :root { color-scheme: light; --ink: #18181B; --ink-2: #52525B; --line: #D4D4D8; --paper: #F6F6F7; --card: #FFFFFF; --stage: #0B0B0C; --accent: #2563EB; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px 24px 64px; background: var(--paper); color: var(--ink); font: 14px/1.7 system-ui, sans-serif; }
+  main, header { max-width: 1360px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 24px; line-height: 1.4; text-wrap: balance; }
+  h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.5; text-wrap: balance; }
+  h3 { margin: 0 0 4px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  p { margin: 8px 0; }
+  li { text-wrap: pretty; }
+  a { color: var(--accent); }
+  header p { color: var(--ink-2); max-width: 80ch; }
+  section { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); }
+  section.part { margin-top: 64px; padding-top: 32px; border-top: 3px solid var(--ink); }
+  section.part > h2 { font-size: 22px; }
+  section.part > section:first-of-type { margin-top: 8px; padding-top: 0; border-top: 0; }
+  .lead { margin: 0 0 16px; color: var(--ink-2); }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin-bottom: 16px; }
+  .notes ul { margin: 0; padding-left: 20px; }
+  .notes li { margin: 2px 0; }
+  .notes li::marker { color: var(--ink-2); }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+  .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+  .row--3 { grid-template-columns: repeat(3, 1fr); }
+  figure { margin: 0; min-width: 0; }
+  figcaption { margin-bottom: 6px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+  figcaption b { color: var(--ink); font-weight: 600; }
+  .shot { display: flex; justify-content: center; padding: 16px; border-radius: 8px; background: var(--stage); overflow: hidden; }
+  .shot img { display: block; max-width: 100%; height: auto; zoom: 0.5; }
+  .shot--window img { zoom: 0.3; }
+  .row .shot { padding: 8px; }
+  .row .shot img { zoom: 0.34; }
+  .row--4 .shot img, .row .shot img { zoom: 0.34; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.6; }
+  .tbl th, .tbl td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .tbl th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+  .tbl td:first-child { white-space: nowrap; font: 12px/1.6 ui-monospace, Consolas, monospace; }
+  .tbl td.nth { white-space: nowrap; }
+  .tbl tr.grp td { padding-top: 18px; background: transparent; font-weight: 600; color: var(--ink); border-bottom: 1px solid var(--ink-2); }
+  .tbl tr.dim td { color: var(--ink-2); }
+  .tbl.changes { table-layout: fixed; }
+  .tbl.changes col.c1 { width: 19%; }
+  .tbl.changes col.c4 { width: 23%; }
+  .tbl.changes td:first-child { white-space: normal; font: inherit; font-weight: 600; }
+  .tbl.changes td { text-wrap: pretty; }
+  .asks { padding: 16px 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .asks ol { margin: 0; padding-left: 22px; }
+  .asks li { margin: 6px 0; }
+  .asks p { color: var(--ink-2); }
+  code { padding: 1px 5px; border-radius: 4px; background: #E4E4E7; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+  @media (max-width: 1100px) { .row, .row--3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 900px) { .pair, .notes { grid-template-columns: 1fr; } }
+  .shot.sub-cap { padding: 6px; }
+  .pair .shot { padding: 10px; }
+  figcaption.sub { margin: 4px 0 0; font-size: 12px; }
+  .tbl.rules { margin: 0 0 20px; table-layout: fixed; }
+  .tbl.rules th { white-space: normal; }
+  .tbl.rules td:first-child { white-space: normal; font: inherit; font-weight: 600; }
+  .tbl.rules td { text-wrap: pretty; }
+  .tbl.rules col.c1 { width: 22%; }
+  .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .gallery .shot img { zoom: .5; }
+  @media (max-width: 1100px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) { .gallery { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>没有画的状态（五块设计稿的补充）</h1>
+  <p>界面审视第 (2) 步五块设计稿的补充：三类在五块里都没有画的状态——窗口很窄与很宽时的布局、浅色配色下的出错与进行中、只用键盘操作时的焦点位置。规定见 <a href="../spec.md">设计规范草稿</a> 第十八节。可以逐个操作的版本是 <a href="layout.html">layout.html</a>：最上面一行选画面（主窗口与面板、开发环境面板、Runner 工作台、设置窗口、新建连接、软件中心）、窗口宽度（最窄 720 × 480、常见 1560 × 978、很宽 2560 × 1440）、配色和状态。</p>
+  <p>每一节左边是现在的样子，右边是按规范画的样子。图里的主机、地址、文件名、报错原文都是示例。</p>
+  <p><b>这一份没有待定的事。</b>窄窗口与很宽的窗口里怎么安排，按规范第十八节的规则画；其中 4 件改变了现在的做法，列在本页末尾。</p>
+</header>
+<main>
+
+<section class="part" id="p1">
+  <h2>一、窗口很窄与很宽时的布局</h2>
+  <p class="lead">应用允许的最小窗口是 720 × 480。现在只有 Runner 工作台为窄窗口（宽度不到 1180）做了安排，其余界面在任何宽度下都是同一套尺寸：会话侧栏约 160 像素宽，右侧的面板固定 360 像素宽，设置窗口固定 720 × 480。窗口很窄时面板把终端全部挡住、文字被截断；窗口很宽时面板仍然只有 360 像素，文件名大多看不全。</p>
+  <p class="lead">按规范，界面按窗口的宽度分四档安排；面板里面的内容再按面板自己的宽度调整。下面的表是规则，后面七节是每个画面的样子。</p>
+  <table class="tbl rules rules"><colgroup><col class="c1"><col><col><col></colgroup>
+    <thead><tr><th scope="col">窗口宽度</th><th scope="col">会话侧栏</th><th scope="col">右侧面板（文件传输、开发环境、HUE 容器、网络工具箱等）</th><th scope="col">Runner 工作台</th></tr></thead>
+    <tbody><tr><td>1180 及以上</td><td>固定 240 像素</td><td>在终端右边，宽度随窗口增长：窗口的 30%，最窄 400、最宽 720 像素；终端不小于 480</td><td>右栏在输出区右边，最宽 304 像素</td></tr><tr><td>980 到 1179</td><td>默认收起；页签栏右边的「会话」打开浮层</td><td>在终端右边，固定 400 像素</td><td>右栏改成浮在输出区上面的一层（与现在相同）</td></tr><tr><td>不到 980</td><td>同上</td><td>占满主区，终端暂时让位；面板左上有「收起」，收起后页签栏上留一个按钮再打开</td><td>宽度不到 900：工具栏只留「停止」和「更多」，作业条折成两行，底部只留一行</td></tr><tr><td>1920 及以上</td><td>不变</td><td>到 720 像素为止</td><td>右栏加宽到 400 像素</td></tr></tbody>
+  </table>
+  <table class="tbl rules"><colgroup><col class="c1"><col></colgroup><tbody>
+    <tr><td>窗口不够高（不到 600）</td><td>面板里的内容滚动，传输队列折成一行摘要（「传输中 1 · 排队 1 · 已完成 3」，点「查看队列」展开）。</td></tr>
+    <tr><td>面板自己的宽度不到 480</td><td>文件列表不显示「大小」一列；操作按钮只留下载、上传、新建目录，其余收进「更多」。</td></tr>
+    <tr><td>设置窗口、对话框</td><td>大小不超过窗口减 24 像素；窗口不够高时内容区滚动，导航与底部的按钮始终可见。</td></tr>
+    <tr><td>软件中心（单独的窗口）</td><td>最小尺寸不变（640 × 440）；最大化时列表限宽 1120 像素居中，两侧留白。</td></tr>
+  </tbody></table>
+  <section id="s1">
+    <h2>1. 主窗口与面板</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：面板打开以后终端完全看不到；面板里的两栏各约 170 像素，文件名只看得到开头几个字；底部的按钮被挤成很小的一行，传输队列被挤到看不见。</li><li>窗口 2560 × 1440：面板仍然只有 360 像素，两栏各约 170 像素；多出来的宽度全给了终端。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>窗口不到 980 时面板占满主区（左图）：两栏各约 330 像素，文件名放得下；面板左上有「收起」，收起后终端完整可见。</li><li>窗口很宽时面板随窗口加宽，最宽 720 像素（右图）；多出来的宽度仍然给终端。</li><li>窗口不够高时传输队列折成一行摘要；文件列表在各自的栏里滚动。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480，文件传输面板打开</figcaption><div class="shot"><img src="images/now/files-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480，面板占满主区</figcaption><div class="shot"><img src="images/layout-files-narrow.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　2560 × 1440，文件传输面板打开</figcaption><div class="shot"><img src="images/now/files-wide.png" width="2560" height="1440" style="zoom:0.258" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　2560 × 1440，面板加宽到 720 像素</figcaption><div class="shot"><img src="images/layout-files-wide.png" width="2594" height="1458" style="zoom:0.254" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s2">
+    <h2>2. 会话侧栏在窄窗口里</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：会话侧栏仍然占着约 160 像素，名称和地址都被截断（「FTP build@exampl…」），终端只剩下约 530 像素。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>窗口宽度不到 1180 时会话侧栏默认收起，终端占满宽度（左图）；页签栏右边的「会话」打开浮层（右图），点外面、按 Esc、再点一次「会话」都会收起。</li><li>浮层打开时焦点落在筛选框上；收起以后焦点回到「会话」按钮。</li><li>窗口宽度 1180 及以上时会话侧栏固定 240 像素，与会话侧栏那一块的决定相同。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480，会话侧栏占着约 160 像素</figcaption><div class="shot"><img src="images/now/sidebar-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480，侧栏收起，终端占满</figcaption><div class="shot"><img src="images/layout-files-narrow-closed.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>按规范</b>　720 × 480，点「会话」打开浮层</figcaption><div class="shot"><img src="images/layout-files-narrow-sb.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s3">
+    <h2>3. Runner 工作台</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：底部的「最近运行」一行里，后面的几项被窗口的右边截断；右栏不显示。</li><li>窗口 2560 × 1440：右栏固定 304 像素，不随窗口加宽。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>宽度不到 900：工具栏只留「停止」和「更多」（左图）；作业条折成两行，第一行是名称与已运行时间，第二行是步骤；底部只留「最近运行」一行。</li><li>右栏是浮在输出区上面的一层（右图），打开时焦点落在右栏的标题上，收起后焦点回到开关。</li><li>窗口很宽时右栏加宽到 400 像素。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480，执行任务中</figcaption><div class="shot"><img src="images/now/runner-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480，工具栏精简、作业条两行</figcaption><div class="shot"><img src="images/layout-runner-narrow.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　2560 × 1440，右栏 304 像素</figcaption><div class="shot"><img src="images/now/runner-wide.png" width="2560" height="1440" style="zoom:0.258" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　2560 × 1440，右栏 400 像素</figcaption><div class="shot"><img src="images/layout-runner-wide.png" width="2594" height="1458" style="zoom:0.254" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>按规范</b>　720 × 480，打开右栏（浮层）</figcaption><div class="shot"><img src="images/layout-runner-narrow-side.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s4">
+    <h2>4. 设置窗口</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：设置窗口几乎占满整个窗口；左边导航的最后一项「关闭」被窗口的底边裁掉一半。</li><li>窗口 2560 × 1440：设置窗口 720 × 480 居中，四周是遮罩。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>设置窗口的大小不超过窗口减 24 像素：最窄的窗口里是 696 × 456（左图）；窗口不够高时导航和内容各自滚动，标题栏不动。</li><li>窗口很宽时大小不变，仍然居中（右图）。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480</figcaption><div class="shot"><img src="images/now/settings-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480</figcaption><div class="shot"><img src="images/layout-settings-narrow.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　2560 × 1440</figcaption><div class="shot"><img src="images/now/settings-wide.png" width="2560" height="1440" style="zoom:0.258" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　2560 × 1440</figcaption><div class="shot"><img src="images/layout-settings-wide.png" width="2594" height="1458" style="zoom:0.254" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s5">
+    <h2>5. 新建连接窗口</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：窗口约 560 × 400，几乎占满应用窗口；底部的「取消」「连接」刚好还在窗口里，没有留白。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>对话框的大小同样不超过窗口减 24 像素；内容区滚动，底部的「取消」「连接」始终可见（左图）。</li><li>出错时说明写在窗口顶部（右图），焦点落在「取消」上。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480</figcaption><div class="shot"><img src="images/now/connect-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480</figcaption><div class="shot"><img src="images/layout-connect-narrow.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>按规范</b>　720 × 480，保存失败</figcaption><div class="shot"><img src="images/light-connect-error.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s6">
+    <h2>6. 软件中心</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>软件中心是单独的窗口，最小 640 × 440，默认 1040 × 700；窗口很窄时分类栏与列表都还放得下。</li><li>窗口最大化时列表跟着拉满整个宽度，卡片排成很多列。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>最小尺寸与默认尺寸不变（左图）。</li><li>窗口很宽时列表限宽 1120 像素居中，两侧留白（右图）。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　软件中心 640 × 440（最小尺寸）</figcaption><div class="shot"><img src="images/now/center-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　640 × 440</figcaption><div class="shot"><img src="images/layout-center-narrow.png" width="1348" height="916" style="zoom:0.49" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>按规范</b>　最大化，列表限宽居中</figcaption><div class="shot"><img src="images/layout-center-wide.png" width="2594" height="1458" style="zoom:0.254" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s7">
+    <h2>7. 开发环境面板在最窄与很宽的窗口里</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>窗口 720 × 480：面板占满了会话侧栏右边的区域（约 520 像素），终端看不见；会话侧栏仍然占着约 160 像素；面板上没有「收起」，只能点右上角的「×」关掉。</li><li>窗口 2560 × 1440：面板只有 360 像素，左边的分类占约 100 像素，右边的工具列表只有约 260 像素，名称、版本与按钮挤在一起。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>与文件传输面板同一条规则：最窄的窗口里会话侧栏收起，面板占满主区（左图）；面板左上有「收起」。</li><li>面板自己的宽度不到 480 时（常见窗口宽度下是 468 像素），左边的分类改成顶部的一行（最下面的图），工具列表占满面板的宽度。</li><li>窗口很宽时面板 720 像素，分类在左边，工具列表约 580 像素（右图）。HUE 容器、网络工具箱两个面板按同一条规则。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　720 × 480</figcaption><div class="shot"><img src="images/now/dev-narrow.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　720 × 480，面板占满主区</figcaption><div class="shot"><img src="images/layout-dev-narrow.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　2560 × 1440</figcaption><div class="shot"><img src="images/now/dev-wide.png" width="2560" height="1440" style="zoom:0.258" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　2560 × 1440，面板 720 像素</figcaption><div class="shot"><img src="images/layout-dev-wide.png" width="2594" height="1458" style="zoom:0.254" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>按规范</b>　1560 × 978，面板 468 像素：分类在顶部</figcaption><div class="shot"><img src="images/layout-dev-mid.png" width="1594" height="996" style="zoom:0.414" alt=""></div></figure>
+  </div>
+  </section>
+</section>
+
+<section class="part" id="p2">
+  <h2>二、浅色配色下的出错与进行中</h2>
+  <p class="lead">五块设计稿都画了浅色配色，但只画了正常的状态。现在的应用在浅色配色下，出错与进行中主要靠很小的彩色文字表示，有的与正常结果没有区别。</p>
+  <p class="lead">按规范（第三节的颜色、第九节的提示），出错的说明放在浅红的底色上，带图标、一句说明和可以点的处理按钮；进行中用浅蓝的说明行加进度表示。下面的图都是从各块的交互稿里按「浅色」配色导出的。</p>
+  <section id="s8">
+    <h2>8. 文件传输：读取失败</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>路径栏下面一行很小的红字（「权限不足，无法读取 …」），没有图标和底色，也没有「重试」。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>面板顶部一条出错说明：图标、一句说明、可以展开的详情和「重试」；文件列表照常显示上一次读到的内容。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：远程目录读取失败</figcaption><div class="shot"><img src="images/now/light-sftp-error.png" width="1120" height="1798" style="zoom:0.589" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：读取失败的说明</figcaption><div class="shot"><img src="images/light-block-transfer-error.png" width="1586" height="1392" style="zoom:0.416" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s9">
+    <h2>9. 文件传输：传输进行中与失败</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>队列里的状态是右侧很小的英文小字（queued、paused、running、error）；失败的那一行只有一句灰色小字「Permission denied」。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>进行中的任务有浅蓝的「传输中」、进度条和已传大小；失败的任务整行是浅红底色，写明原因，带「重试」。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：传输中与排队</figcaption><div class="shot"><img src="images/now/light-sftp-active.png" width="1118" height="320" style="zoom:0.59" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：失败的任务</figcaption><div class="shot"><img src="images/light-block-transfer-failed.png" width="1586" height="1392" style="zoom:0.416" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：失败与已取消</figcaption><div class="shot"><img src="images/now/light-sftp-fail.png" width="1118" height="302" style="zoom:0.59" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s10">
+    <h2>10. 开发环境：安装进行中与失败</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>进行中是一条蓝色进度条加「下载中… 45%」；失败是红色进度条加一行红色的英文报错原文（「失败 sha256 mismatch: expected …」）。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>进行中：浅蓝的说明行写当前步骤，下面是进度和「取消」。</li><li>失败：浅红的说明行写「安装失败」和原因，右侧是「重试」「关闭」。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：下载中</figcaption><div class="shot"><img src="images/now/light-install-running.png" width="734" height="152" style="zoom:0.899" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：安装进行中</figcaption><div class="shot"><img src="images/light-block-node-run.png" width="1746" height="1392" style="zoom:0.378" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：安装失败</figcaption><div class="shot"><img src="images/now/light-install-failed.png" width="734" height="152" style="zoom:0.899" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：安装失败</figcaption><div class="shot"><img src="images/light-block-node-fail.png" width="1746" height="1392" style="zoom:0.378" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s11">
+    <h2>11. Runner 工作台：任务没有通过</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>顶部一条浅红的窄提示条，文字很小；输出区里失败的那几行是红色的，与正常输出混在一起。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>顶部一条出错说明：图标、「上一次任务没有通过」与原因、可以点的「定位到失败步骤」；状态标签换成浅红的「没有通过」；右栏里失败的步骤用红色的叉标出。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：上一次任务没有通过</figcaption><div class="shot"><img src="images/now/light-runner-failed.png" width="3120" height="1956" style="zoom:0.212" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：任务没有通过</figcaption><div class="shot"><img src="images/light-block-runner-failed.png" width="2564" height="1604" style="zoom:0.257" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s12">
+    <h2>12. 设置与网络工具箱：读取失败</h2>
+  <div class="notes">
+    <div><h3>现在</h3><ul><li>设置里 Runner 的状态一行写着「正在读取状态… 状态不可用」，用的是与正常状态相同的灰字。</li><li>网络工具箱的出错与正常结果都是黑色的小字，只多了一个「✕」。</li></ul></div>
+    <div><h3>按规范</h3><ul><li>设置窗口顶部一条出错说明，带「重试」；下面照常显示上一次读到的设置。</li><li>网络工具箱的出错说明在浅红底色上，写原因与「重试」「详情」。</li></ul></div>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：设置里的 Runner 状态读取失败</figcaption><div class="shot"><img src="images/now/light-settings-error.png" width="1440" height="960" style="zoom:0.458" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：读取设置失败</figcaption><div class="shot"><img src="images/light-settings-error.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　浅色：网络工具箱出错</figcaption><div class="shot"><img src="images/now/light-net-error-panel.png" width="756" height="640" style="zoom:0.873" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　浅色：出错的说明</figcaption><div class="shot"><img src="images/light-block-net-error.png" width="1266" height="1392" style="zoom:0.521" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s13">
+    <h2>13. 其余画面在浅色配色下的出错与进行中</h2>
+    <div class="gallery">
+    <figure><figcaption>连接失败（输入密码的窗口）</figcaption><div class="shot"><img src="images/light-block-ssh-failed.png" width="992" height="930" style="zoom:0.433" alt=""></div></figure>
+    <figure><figcaption>正在连接</figcaption><div class="shot"><img src="images/light-block-ssh-connecting.png" width="992" height="800" style="zoom:0.433" alt=""></div></figure>
+    <figure><figcaption>会话侧栏：档案读取失败</figcaption><div class="shot"><img src="images/light-block-sidebar-error.png" width="882" height="1408" style="zoom:0.488" alt=""></div></figure>
+    <figure><figcaption>Telnet 地址出错</figcaption><div class="shot"><img src="images/light-block-sidebar-telnet.png" width="992" height="572" style="zoom:0.433" alt=""></div></figure>
+    <figure><figcaption>Runner：无法连接控制面</figcaption><div class="shot"><img src="images/light-block-runner-unreachable.png" width="2564" height="1604" style="zoom:0.168" alt=""></div></figure>
+    <figure><figcaption>Runner：重启中</figcaption><div class="shot"><img src="images/light-block-runner-restart.png" width="2564" height="1604" style="zoom:0.168" alt=""></div></figure>
+    <figure><figcaption>HUE 容器引擎：正在拉取</figcaption><div class="shot"><img src="images/light-block-hue-pull.png" width="1586" height="1392" style="zoom:0.271" alt=""></div></figure>
+    <figure><figcaption>HUE 容器引擎：拉取失败</figcaption><div class="shot"><img src="images/light-block-hue-pullfail.png" width="1586" height="1392" style="zoom:0.271" alt=""></div></figure>
+    <figure><figcaption>软件中心：安装失败</figcaption><div class="shot"><img src="images/light-block-sc-fail.png" width="2548" height="1588" style="zoom:0.169" alt=""></div></figure>
+    </div>
+    <p>浅色配色下说明文字与底色的对比度：出错 <b>5.9 : 1</b>，进行中 <b>6.2 : 1</b>，成功 <b>4.8 : 1</b>，提醒 <b>4.8 : 1</b>（都按规范第三节的取值计算，要求不低于 4.5 : 1）。</p>
+  </section>
+</section>
+
+<section class="part" id="p3">
+  <h2>三、只用键盘操作时的焦点位置</h2>
+  <p class="lead">现在的应用里，打开设置窗口或面板以后焦点还留在原来的地方，按 Tab 走的是窗口后面的界面；关闭窗口以后焦点丢失。只用键盘的人看不到自己在哪一步，也没有办法直接在刚打开的窗口里操作。</p>
+  <p class="lead">按规范第九节：窗口、面板、浮层打开时焦点落在里面最常用的位置，关闭后回到打开它的地方；Tab 只在打开的窗口里走；焦点环是 2 像素的主色环，只在用键盘操作时出现。</p>
+  <table class="tbl rules rules"><colgroup><col class="c1"><col><col><col></colgroup>
+    <thead><tr><th scope="col">画面</th><th scope="col">现在：打开以后</th><th scope="col">现在：按 Tab</th><th scope="col">按规范</th></tr></thead>
+    <tbody><tr><td>设置窗口</td><td>没有元素获得焦点</td><td>走的是窗口后面的页签栏和会话侧栏，设置窗口里看不到焦点</td><td>焦点落在当前的分区（「通用」）；Tab 在窗口里走，不走到后面的界面；关闭后回到打开它的地方</td></tr><tr><td>新建连接窗口</td><td>焦点在「主机」</td><td>主机 → 端口 → 用户名 → 密码 → 「连接后保存为档案」；按 Esc 关闭后焦点丢失</td><td>打开时焦点在「主机」（与现在相同）；出错时焦点落到「取消」；关闭后回到打开它的地方（快速连接输入框或侧栏的「新建连接」）</td></tr><tr><td>文件传输等面板</td><td>没有元素获得焦点</td><td>从页签栏开始走，经过会话侧栏，第 8 次才到终端，面板本身走不到</td><td>焦点落在面板上（窄窗口时是「收起」按钮）；Esc 收起面板，焦点回到页签栏上的按钮</td></tr><tr><td>会话侧栏的浮层、Runner 的右栏（窄窗口）</td><td>没有浮层（窄窗口里侧栏一直在）</td><td>—</td><td>打开时焦点落在浮层的第一个控件；关闭后回到「会话」按钮或右栏的开关</td></tr><tr><td>确认框</td><td>—</td><td>—</td><td>焦点先落在「取消」（对话框那一块已经画了）</td></tr></tbody>
+  </table>
+  <section id="s14">
+    <h2>14. 焦点环的样子</h2>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　打开设置窗口以后：窗口里没有焦点</figcaption><div class="shot"><img src="images/now/focus-settings-crop.png" width="1510" height="1020" style="zoom:0.437" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　焦点落在「通用」上</figcaption><div class="shot"><img src="images/focus-set-nav.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　新建连接：焦点在「主机」</figcaption><div class="shot"><img src="images/now/focus-connect-crop.png" width="1340" height="910" style="zoom:0.493" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　焦点在「主机」上（与现在相同）</figcaption><div class="shot"><img src="images/focus-nc-host.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  <div class="pair">
+    <figure><figcaption><b>现在</b>　打开面板以后按两次 Tab：焦点在页签栏的「＋」上</figcaption><div class="shot"><img src="images/now/focus-panel-crop.png" width="1420" height="1220" style="zoom:0.465" alt=""></div></figure>
+    <figure><figcaption><b>按规范</b>　焦点在面板左上的「收起」上</figcaption><div class="shot"><img src="images/focus-panel.png" width="1508" height="996" style="zoom:0.438" alt=""></div></figure>
+  </div>
+  </section>
+  <section id="s15">
+    <h2>15. 其余画面的焦点位置</h2>
+    <div class="gallery">
+    <figure><figcaption>会话侧栏的浮层打开：焦点在筛选框上</figcaption><div class="shot"><img src="images/focus-sess.png" width="1508" height="996" style="zoom:0.285" alt=""></div></figure>
+    <figure><figcaption>面板收起以后：焦点回到「文件传输」按钮</figcaption><div class="shot"><img src="images/focus-panel-btn.png" width="1508" height="996" style="zoom:0.285" alt=""></div></figure>
+    <figure><figcaption>新建连接出错时：焦点在「取消」上</figcaption><div class="shot"><img src="images/focus-nc-cancel.png" width="1508" height="996" style="zoom:0.285" alt=""></div></figure>
+    <figure><figcaption>Runner 的右栏打开：焦点在右栏的标题上</figcaption><div class="shot"><img src="images/focus-rw-side.png" width="1508" height="996" style="zoom:0.285" alt=""></div></figure>
+    <figure><figcaption>很宽的窗口：快速连接输入框上的焦点环</figcaption><div class="shot"><img src="images/focus-quick.png" width="636" height="108" style="zoom:0.676" alt=""></div></figure>
+    </div>
+  </section>
+
+  <section id="notices">
+    <h2>改变了现在的做法的 4 件知会</h2>
+    <p class="lead">这一份没有待定的事。下面 4 件照规范做了以后，窄窗口或很宽的窗口里的做法与现在不同；不同意的话提意见即可。</p>
+    <table class="tbl changes">
+      <colgroup><col class="c1"><col><col><col class="c4"></colgroup>
+      <thead><tr><th scope="col">事项</th><th scope="col">现在怎么做</th><th scope="col">改后怎么做</th><th scope="col">不同意时改回去</th></tr></thead>
+      <tbody>
+        <tr><td>1. 窗口宽度不到 1180 时，会话侧栏默认收起</td><td>任何宽度下会话侧栏都显示，窄的时候约 160 像素宽。</td><td>默认收起，用页签栏右边的「会话」打开浮层。</td><td>小。窄窗口里照旧显示侧栏，不加浮层。</td></tr>
+        <tr><td>2. 窗口宽度不到 980 时，打开的面板占满主区</td><td>面板固定 360 像素，打开后终端只剩右边一条。</td><td>面板占满主区，终端暂时让位；面板上有「收起」。</td><td>小。面板照旧固定宽度。</td></tr>
+        <tr><td>3. 窗口很宽时面板随窗口加宽（最宽 720 像素）</td><td>面板固定 360 像素。</td><td>面板宽度是窗口的 30%，最窄 400、最宽 720 像素。</td><td>小。面板宽度保持 360 像素。</td></tr>
+        <tr><td>4. Runner 工作台在宽度不到 900 时精简工具栏</td><td>工具栏的按钮全部显示，作业条一行；窄的时候底部「最近运行」一行后面的几项被截断。</td><td>工具栏只留「停止」和「更多」；作业条折成两行。</td><td>小。恢复成全部显示。</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

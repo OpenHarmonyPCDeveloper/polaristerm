@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>会话侧栏设计稿 · PolarisTerm</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="dialog.css">
+<link rel="stylesheet" href="sidebar.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- 设计稿页面：左上是入口，右上是配色切换，中间是应用的窗口。
+     打开 sidebar.html 可以逐个操作；compare.html 是「现在 / 按规范」的对照表；导出图片用 node export.mjs。
+     图里的档案、地址、文件内容都是示例。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <symbol id="i-save" viewBox="0 0 16 16"><path d="M3.5 3.5h7.5l2.5 2.5v6.5a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5z"/><path d="M5.5 3.5v3h4v-3M5.5 12.5v-3.5h5v3.5"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.2 8.2l2 2 3.6-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.8v4.2M8 11.2h.01"/></symbol>
+  <symbol id="i-term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4.5 6l2.5 2-2.5 2M8.5 10.5h3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.5a.5.5 0 0 1 .5-.5h3.5l1.5 1.5h6a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-desktop" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8.5" rx="1.5"/><path d="M6 13.5h4M8 11.5v2"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 16 16"><path d="M5 2.5v3.5M11 2.5v3.5M3.5 6h9v2a4.5 4.5 0 0 1-9 0zM8 12.5v1.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2.5h5l3.5 3.5v7.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5z"/><path d="M9 2.5v3.5h3.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 16 16"><path d="M8 2.2l1.8 3.7 4.1.6-3 2.9.7 4.1L8 11.6l-3.6 1.9.7-4.1-3-2.9 4.1-.6z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <!-- 设置窗口的分区图标与密钥图标：路径取自 Lucide（ISC 许可），与设置设计稿用的是同一套 -->
+  <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-container" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+</svg>
+
+<div class="stage" id="stage" data-accent="graphite">
+  <div class="bar">
+    <div class="picker" role="group" aria-label="配色">
+      <button type="button" data-accent-pick="graphite" aria-pressed="true">石墨灰</button>
+      <button type="button" data-accent-pick="midnight" aria-pressed="false">午夜蓝</button>
+      <button type="button" data-accent-pick="onedark" aria-pressed="false">One Dark</button>
+      <button type="button" data-accent-pick="dracula" aria-pressed="false">Dracula</button>
+      <button type="button" data-accent-pick="nord" aria-pressed="false">Nord</button>
+      <button type="button" data-accent-pick="solarized" aria-pressed="false">Solarized</button>
+      <button type="button" data-accent-pick="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+
+  <aside class="launcher" aria-label="设计稿入口">
+    <h1>会话侧栏设计稿</h1>
+    <p>左边选一种状态或打开一个窗口。侧栏里：点档案是连接，点「⋯」或右键打开菜单；菜单里可以用上下键、回车和 Esc。</p>
+
+    <h2>侧栏</h2>
+    <ul>
+      <li><button type="button" data-view="normal">有档案</button><span>常态</span></li>
+      <li><button type="button" data-view="loading">加载中</button><span>骨架</span></li>
+      <li><button type="button" data-view="error">读取失败</button><span>状态条</span></li>
+      <li><button type="button" data-view="empty">没有档案</button><span>空状态</span></li>
+      <li><button type="button" data-view="filter">筛选没有结果</button><span>一行字</span></li>
+      <li><button type="button" data-view="saved">保存为档案之后</button><span>回执</span></li>
+      <li><button type="button" data-menu-demo="bottom">菜单：靠近底部时向上展开</button><span>右键菜单</span></li>
+      <li><button type="button" data-menu-demo="ftp">菜单：FTP 档案只列能做到的操作</button><span>右键菜单</span></li>
+      <li><button type="button" data-menu-demo="move">菜单：移动到分组</button><span>子菜单</span></li>
+      <li><button type="button" data-menu-demo="groups">菜单：管理分组</button><span>侧栏顶部</span></li>
+    </ul>
+
+    <h2>新建连接与档案</h2>
+    <ul>
+      <li><button type="button" data-open="new">新建连接（空）</button><span>窗口</span></li>
+      <li><button type="button" data-open="new-filled">新建连接（填好，高级设置展开）</button><span>窗口</span></li>
+      <li><button type="button" data-open="new-error">新建连接：保存失败</button><span>状态条</span></li>
+      <li><button type="button" data-open="edit">编辑档案</button><span>窗口</span></li>
+      <li><button type="button" data-open="save-profile">保存为档案</button><span>带输入框</span></li>
+      <li><button type="button" data-open="cannot-save">当前页签不是 SSH 连接</button><span>纯提示</span></li>
+      <li><button type="button" data-open="close-tab">关闭 SSH 页签</button><span>确认</span></li>
+      <li><button type="button" data-open="telnet-error">Telnet 连接失败</button><span>出错提示</span></li>
+      <li><button type="button" data-view="quick">快速连接：无法识别的地址</button><span>页签栏</span></li>
+    </ul>
+
+    <h2>文件编辑器</h2>
+    <ul>
+      <li><button type="button" data-open="editor">编辑远程文件</button><span>对话框</span></li>
+      <li><button type="button" data-open="editor-close">关闭时有未保存的更改</button><span>确认</span></li>
+      <li><button type="button" data-open="editor-error">编辑器：保存失败</button><span>状态条</span></li>
+      <li><button type="button" data-open="editor-large">文件过大</button><span>纯提示</span></li>
+      <li><button type="button" data-view="editor-opening">打开远程文件：加载中</button><span>文件传输面板</span></li>
+    </ul>
+
+    <h2>密钥管理</h2>
+    <ul>
+      <li><button type="button" data-open="vault">设置：凭据与密钥</button><span>窗口</span></li>
+      <li><button type="button" data-view="keys">密钥管理：有三把密钥</button><span>面板</span></li>
+      <li><button type="button" data-view="keys-empty">密钥管理：没有密钥</button><span>面板</span></li>
+      <li><button type="button" data-open="keygen">生成密钥</button><span>带输入框</span></li>
+    </ul>
+  </aside>
+
+  <p class="logchip" id="log" hidden><b>上次关闭</b> <span id="log-text"></span></p>
+
+  <div class="app" id="app">
+    <div class="app-title">
+      <span class="app-logo" aria-hidden="true">P</span><span class="app-name">PolarisTerm</span>
+      <span class="app-menu" aria-hidden="true"><span>文件</span><span>编辑</span><span>视图</span><span>会话</span><span>传输</span><span>远程</span><span>工具</span><span>帮助</span></span>
+      <span class="spacer"></span>
+      <span class="app-win" aria-hidden="true"><span>—</span><span>□</span><span>×</span></span>
+    </div>
+
+    <div class="app-tabs">
+      <span class="app-tab" aria-hidden="true">＋⌄</span>
+      <span class="app-tab" aria-selected="true"><span class="sb-dot" data-state="online" aria-hidden="true"></span>example.com</span>
+      <span class="spacer"></span>
+      <div class="qc">
+        <input class="qc-input" id="qc" type="text" aria-label="快速连接" placeholder="输入地址，如 user@host" autocomplete="off" spellcheck="false">
+        <div class="qc-help" id="qc-help" hidden>
+          <p>无法识别这个地址</p>
+          <ul>
+            <li><span>SSH</span><code>user@host:22</code></li>
+            <li><span>VNC</span><code>vnc://host:5900</code></li>
+            <li><span>Telnet</span><code>telnet://host:23</code></li>
+            <li><span>串口</span><code>serial://host:port</code></li>
+            <li><span>远程桌面</span><code>rdp://user@host</code></li>
+          </ul>
+        </div>
+      </div>
+      <span class="app-tab" aria-hidden="true">会话</span>
+    </div>
+
+    <aside class="sb" id="sb" aria-label="会话">
+      <div class="sb-head">
+        <h2>会话 <span class="sb-count" id="sb-count">9</span></h2>
+        <button class="sb-groups-btn" type="button" id="sb-groups" aria-haspopup="menu" aria-expanded="false">分组
+          <svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      </div>
+      <div class="sb-search">
+        <input type="search" id="sb-filter" aria-label="筛选档案" placeholder="筛选名称、地址或用户名" autocomplete="off">
+      </div>
+      <div class="sb-status sb-status--danger" id="sb-error" role="alert" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+        <div>
+          <p>档案读取失败</p>
+          <p>数据库被锁定，暂时读不到已保存的档案。</p>
+          <details class="dlg-more"><summary>详情</summary><pre>SQLITE_BUSY: database is locked</pre></details>
+        </div>
+        <button class="btn btn--secondary" type="button" data-retry>重试</button>
+      </div>
+      <div class="sb-list" id="sb-list"></div>
+      <div class="sb-foot">
+        <button class="btn btn--secondary" type="button" data-open="new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>新建连接</button>
+        <button class="btn btn--secondary" type="button" data-open="save-profile"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>保存为档案</button>
+      </div>
+    </aside>
+
+    <div class="app-term" id="app-term" aria-hidden="true">Last login: Sat Dec 20 16:20:41 2026
+<b>deploy@example.com</b> ~ $ ls -la projects
+total 0
+drwxr-xr-x  2 deploy deploy  4096 Dec 20 16:21 .
+<b>deploy@example.com</b> ~ $ █</div>
+
+    <!-- 打开远程文件时的文件传输面板：这里只画顶部那一行进行中提示，「编辑」是触发它的按钮；
+         面板其余部分是背景，完整的样子在「其余面板」设计稿里 -->
+    <section class="ft" id="ft" aria-label="文件传输" hidden>
+      <div class="ft-status" id="ft-status" role="status">
+        <span class="spin" aria-hidden="true"></span>
+        <span id="ft-status-text">正在打开 app.conf…</span>
+        <button class="btn btn--secondary" type="button" id="ft-cancel">取消</button>
+      </div>
+      <div class="ft-tabs" aria-hidden="true"><span class="ft-tab is-on">example.com</span><span class="ft-tab">＋ 新连接</span></div>
+      <div class="ft-cols" aria-hidden="true">
+        <div class="ft-pane">
+          <div class="ft-path">~/projects</div>
+          <div class="ft-row"><span>app</span><span>—</span></div>
+          <div class="ft-row"><span>notes.md</span><span>2 KB</span></div>
+          <div class="ft-row"><span>deploy.sh</span><span>1 KB</span></div>
+        </div>
+        <div class="ft-pane">
+          <div class="ft-path">/srv/www/conf</div>
+          <div class="ft-row"><span>nginx.conf</span><span>3 KB</span></div>
+          <div class="ft-row is-sel"><span>app.conf</span><span>2 KB</span></div>
+          <div class="ft-row"><span>mime.types</span><span>4 KB</span></div>
+        </div>
+      </div>
+      <div class="ft-ops">
+        <span aria-hidden="true">下载</span><span aria-hidden="true">上传</span><span aria-hidden="true">新建目录</span><span aria-hidden="true">重命名</span><span aria-hidden="true">删除</span>
+        <button class="btn btn--secondary" type="button" id="ft-edit">编辑</button>
+        <span class="receipt" id="ft-receipt" role="status" hidden>已取消</span>
+      </div>
+    </section>
+    <div class="app-act" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <!-- 密钥管理面板：从设置「凭证与密钥」分区的「打开」进入，在主窗口的右侧 -->
+    <aside class="kp" id="kp" aria-labelledby="kp-title" hidden>
+      <div class="kp-head">
+        <svg class="icon" aria-hidden="true"><use href="#i-key-round"/></svg>
+        <h2 class="kp-title" id="kp-title">密钥管理</h2>
+        <button class="iconbtn" type="button" id="kp-close" aria-label="关闭密钥管理"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="kp-body">
+        <div class="kp-tools">
+          <button class="btn btn--primary" type="button" id="kp-gen" aria-describedby="kp-desc"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>生成密钥</button>
+          <span class="receipt" id="kp-receipt" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="kp-receipt-text"></span></span>
+        </div>
+        <p class="kp-desc" id="kp-desc">用密钥连接时，在「密钥名称」里填写这里的名称。</p>
+        <ul class="kp-list" id="kp-list"></ul>
+        <div class="kp-empty" id="kp-empty" hidden>
+          <p>还没有密钥</p>
+          <p>生成密钥后，把公钥放到服务器的 <code>authorized_keys</code> 里。</p>
+          <button class="btn btn--secondary" type="button" id="kp-gen-empty">生成密钥</button>
+        </div>
+      </div>
+    </aside>
+    <div class="app-status"><span class="sb-dot" data-state="online" aria-hidden="true"></span>本地 · 1 页签<span class="spacer"></span>SSH example.com · 1 页签</div>
+
+    <div class="toast" id="toast" role="status" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+      <span id="toast-text"></span>
+      <button class="btn btn--secondary" type="button" id="toast-undo" hidden>撤销</button>
+      <button class="iconbtn" type="button" id="toast-close" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 菜单与提示：内容与位置由脚本填写。菜单是手动关闭的弹出层（Chromium 132 没有内置的菜单方向键），
+       关闭的时机都由脚本处理：点别处、按 Esc、滚动页面、切到别的窗口。 -->
+  <div class="menu" id="menu" popover="manual" role="menu" aria-label="档案操作"></div>
+  <div class="menu" id="menu-move" popover="manual" role="menu" aria-label="移动到分组"></div>
+  <div class="menu" id="menu-groups" popover="manual" role="menu" aria-label="管理分组"></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <!-- 新建连接。必填项带星号；按钮不能点时，下面一行写原因；有没保存的输入时点遮罩不关闭。 -->
+  <dialog class="dlg nc" id="dlg-new" data-dismiss="keep" aria-labelledby="dlg-new-title">
+    <form method="dialog">
+      <div class="nc-grid">
+        <div class="nc-side">
+          <button class="nc-proto" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>SSH</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>SFTP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>FTP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>VNC</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>RDP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>串口</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>Telnet</button>
+          <div class="nc-recent">
+            <h3>最近连接</h3>
+            <button type="button"><span>跳板机</span><time>2 分钟前</time></button>
+            <button type="button"><span>构建服务器</span><time>3 小时前</time></button>
+            <button type="button"><span>数据库主库</span><time>2 天前</time></button>
+          </div>
+        </div>
+        <div class="nc-main">
+          <div class="nc-head">
+            <h2 class="dlg-title" id="dlg-new-title">新建连接</h2>
+            <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <div class="dlg-status dlg-status--danger" data-role="status" role="alert" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+            <div>保存失败，档案还没有写入。<details class="dlg-more"><summary>详情</summary><pre>写入档案失败：磁盘已满</pre></details></div>
+          </div>
+          <p class="nc-legend"><span class="nc-req" aria-hidden="true">*</span>必填</p>
+          <div class="nc-form">
+            <div class="nc-fields">
+              <label class="nc-field nc-field--wide">
+                <span class="nc-label">名称</span>
+                <input class="nc-input" name="name" placeholder="连接名称（可选）" autocomplete="off" data-track>
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">主机<span class="nc-req" aria-hidden="true">*</span></span>
+                <input class="nc-input nc-input--mono" name="host" placeholder="example.com" autocomplete="off" spellcheck="false" aria-required="true" autofocus data-track data-req="请填写主机地址">
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">端口</span>
+                <input class="nc-input nc-input--mono" name="port" value="22" inputmode="numeric" autocomplete="off" data-track>
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">用户名<span class="nc-req" aria-hidden="true">*</span></span>
+                <input class="nc-input nc-input--mono" name="user" placeholder="root" autocomplete="off" spellcheck="false" aria-required="true" data-track data-req="请填写用户名">
+              </label>
+              <div class="nc-field">
+                <span class="nc-label" id="nc-auth-label">认证</span>
+                <div class="nc-seg" role="group" aria-labelledby="nc-auth-label">
+                  <button type="button" aria-pressed="true" data-auth="password">密码</button>
+                  <button type="button" aria-pressed="false" data-auth="key">密钥</button>
+                </div>
+              </div>
+              <label class="nc-field" data-auth-field="password">
+                <span class="nc-label">密码</span>
+                <input class="nc-input" name="password" type="password" autocomplete="new-password" data-track>
+              </label>
+              <label class="nc-field" data-auth-field="key" hidden>
+                <span class="nc-label">密钥名称</span>
+                <input class="nc-input nc-input--mono" name="key" placeholder="id_ed25519" autocomplete="off" spellcheck="false" data-track>
+              </label>
+              <p class="nc-help nc-field--wide" data-auth-help="password">密码存入凭据保管库，下次连接不再询问</p>
+              <p class="nc-help nc-field--wide" data-auth-help="key" hidden>填写密钥管理里的名称。<button class="dlg-link" type="button">管理密钥…</button></p>
+            </div>
+            <details class="nc-adv" data-role="adv">
+              <summary><svg class="chev icon" aria-hidden="true"><use href="#i-chev"/></svg>高级设置</summary>
+              <div class="nc-fields">
+                <label class="nc-field">
+                  <span class="nc-label">保活间隔（秒）</span>
+                  <input class="nc-input nc-input--mono" name="keepalive" value="30" inputmode="numeric" data-track>
+                </label>
+                <label class="nc-field">
+                  <span class="nc-label">跳板机</span>
+                  <select class="nc-select" name="jump" data-track>
+                    <option value="">（无）</option>
+                    <option>跳板机</option>
+                    <option>备份机</option>
+                  </select>
+                </label>
+                <label class="nc-field">
+                  <span class="nc-label">编码</span>
+                  <select class="nc-select" name="encoding" data-track>
+                    <option>UTF-8</option>
+                    <option>GBK</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
+          <div class="nc-foot">
+            <label class="nc-check"><input type="checkbox" name="alsosave">同时保存为档案</label>
+            <button class="btn btn--secondary" type="button" data-close>取消</button>
+            <button class="btn btn--secondary" type="button" data-act="save" data-role="save">保存</button>
+            <button class="btn btn--primary" type="submit" value="connect" data-role="primary">连接</button>
+          </div>
+          <p class="dlg-hint" data-role="hint" data-keep="填写的内容还没有保存，窗口保持打开。要放弃请点「取消」。">请填写主机地址</p>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 编辑档案：与新建连接同一个窗口，标题写明档案，按钮只有「取消」和「保存」。 -->
+  <dialog class="dlg nc" id="dlg-edit" data-dismiss="keep" aria-labelledby="dlg-edit-title">
+    <form method="dialog">
+      <div class="nc-grid">
+        <div class="nc-side">
+          <button class="nc-proto" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>SSH</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>SFTP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg>FTP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>VNC</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-desktop"/></svg>RDP</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-plug"/></svg>串口</button>
+          <button class="nc-proto" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-term"/></svg>Telnet</button>
+        </div>
+        <div class="nc-main">
+          <div class="nc-head">
+            <h2 class="dlg-title" id="dlg-edit-title">编辑档案「跳板机」</h2>
+            <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+          </div>
+          <p class="nc-legend"><span class="nc-req" aria-hidden="true">*</span>必填</p>
+          <div class="nc-form">
+            <div class="nc-fields">
+              <label class="nc-field nc-field--wide">
+                <span class="nc-label">名称</span>
+                <input class="nc-input" name="name" value="跳板机" autocomplete="off" autofocus data-track>
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">主机<span class="nc-req" aria-hidden="true">*</span></span>
+                <input class="nc-input nc-input--mono" name="host" value="jump.example.com" autocomplete="off" spellcheck="false" aria-required="true" data-track>
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">端口</span>
+                <input class="nc-input nc-input--mono" name="port" value="22" inputmode="numeric" data-track>
+              </label>
+              <label class="nc-field">
+                <span class="nc-label">用户名<span class="nc-req" aria-hidden="true">*</span></span>
+                <input class="nc-input nc-input--mono" name="user" value="deploy" autocomplete="off" spellcheck="false" aria-required="true" data-track>
+              </label>
+              <div class="nc-field">
+                <span class="nc-label" id="nc-edit-auth-label">认证</span>
+                <div class="nc-seg" role="group" aria-labelledby="nc-edit-auth-label">
+                  <button type="button" aria-pressed="true">密码</button>
+                  <button type="button" aria-pressed="false">密钥</button>
+                </div>
+              </div>
+              <label class="nc-field">
+                <span class="nc-label">密码</span>
+                <input class="dlg-input" type="password" name="password" placeholder="已保存密码" autocomplete="new-password" aria-describedby="nc-edit-pw-help" data-track>
+                <span class="nc-help" id="nc-edit-pw-help">输入新密码可以替换已保存的密码</span>
+              </label>
+            </div>
+            <details class="nc-adv" open>
+              <summary><svg class="chev icon" aria-hidden="true"><use href="#i-chev"/></svg>高级设置</summary>
+              <div class="nc-fields">
+                <label class="nc-field">
+                  <span class="nc-label">保活间隔（秒）</span>
+                  <input class="nc-input nc-input--mono" name="keepalive" value="30" inputmode="numeric" data-track>
+                </label>
+                <label class="nc-field">
+                  <span class="nc-label">跳板机</span>
+                  <select class="nc-select" name="jump" data-track>
+                    <option value="">（无）</option>
+                    <option>备份机</option>
+                  </select>
+                </label>
+                <label class="nc-field">
+                  <span class="nc-label">编码</span>
+                  <select class="nc-select" name="encoding" data-track>
+                    <option>UTF-8</option>
+                    <option>GBK</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+            <label class="nc-check"><input type="checkbox" name="clearpw">清除已保存的密码</label>
+          </div>
+          <div class="nc-foot">
+            <button class="btn btn--secondary" type="button" data-close>取消</button>
+            <button class="btn btn--primary" type="submit" value="save">保存</button>
+          </div>
+          <p class="dlg-hint" data-role="hint" data-keep="更改尚未保存，要放弃请点「取消」"></p>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 保存为档案：说明会一起保存密码，可以取消勾选。 -->
+  <dialog class="dlg" id="dlg-save" data-dismiss="keep" aria-labelledby="dlg-save-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-save-title">保存为档案</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-target">deploy@example.com:22</p>
+        <p class="dlg-text--secondary">保存这次连接的参数，之后可以从侧栏重新连接。</p>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-save-name">档案名称</label>
+          <input class="dlg-input" id="dlg-save-name" name="name" value="example.com" autocomplete="off" spellcheck="false" autofocus data-track>
+        </div>
+        <label class="dlg-check"><input type="checkbox" name="withpw" checked>同时保存密码，下次连接不再询问</label>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="save">保存</button>
+      </div>
+      <p class="dlg-hint" data-role="hint" data-keep="档案名称还没有保存，对话框保持打开。要放弃请点「取消」。"></p>
+    </form>
+  </dialog>
+
+  <!-- 当前页签不是 SSH 连接 -->
+  <dialog class="dlg dlg--narrow" id="dlg-cannot" data-dismiss="close" aria-labelledby="dlg-cannot-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-cannot-title">当前页签不是 SSH 连接</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">请切换到已连接的 SSH 页签，再点「保存为档案」。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--primary" type="submit" value="ok" autofocus>知道了</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 关闭已连接的 SSH 页签：正文写后果，焦点先落在「取消」 -->
+  <dialog class="dlg" id="dlg-closetab" data-dismiss="close" aria-labelledby="dlg-closetab-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-closetab-title">关闭 SSH 页签「example.com」？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">连接会断开，页签里正在运行的命令会中断。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--danger" type="submit" value="close">关闭</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Telnet 连接失败 -->
+  <dialog class="dlg" id="dlg-telnet" data-dismiss="close" aria-labelledby="dlg-telnet-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-telnet-title">Telnet 连接失败</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text">无法连接 <span class="dlg-mono">example.com:23</span>，请检查地址和网络。</p>
+        <details class="dlg-more">
+          <summary>详情</summary>
+          <pre>connect ETIMEDOUT 203.0.113.10:23</pre>
+        </details>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>关闭</button>
+        <button class="btn btn--primary" type="submit" value="retry" autofocus>重试</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 编辑远程文件：原生的模态对话框。标题是文件名和主机，正文有行号；保存进行中不能关闭。 -->
+  <dialog class="dlg ed" id="dlg-editor" data-dismiss="none" aria-labelledby="dlg-editor-title">
+    <form method="dialog">
+      <div class="ed-head">
+        <h2 class="dlg-title" id="dlg-editor-title"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>app.conf<span> · example.com</span></h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="ed-body">
+        <div class="dlg-status dlg-status--danger" data-role="status" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+          <div>保存失败，更改仍保留在编辑器里。需要保留的内容请先复制到编辑器以外。<details class="dlg-more"><summary>详情</summary><pre>sftp: write /etc/nginx/conf.d/app.conf: permission denied</pre></details></div>
+        </div>
+        <pre class="ed-code" id="ed-code" tabindex="0" aria-label="文件内容" autofocus><div>server {</div><div>    listen 80;</div><div>    server_name example.com;</div><div>}</div><div></div><div># edited by user</div><div>client_max_body_size 16m;</div></pre>
+        <div class="ed-foot">
+          <span class="ed-state" data-role="state" data-state="dirty">已更改</span>
+          <span class="nc-help"><kbd>Ctrl</kbd>+<kbd>S</kbd> 保存</span>
+          <button class="btn btn--secondary" type="button" data-close>关闭</button>
+          <button class="btn btn--primary" type="submit" value="save" data-role="primary">保存</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 关闭编辑器时有未保存的修改 -->
+  <dialog class="dlg" id="dlg-editor-close" data-dismiss="close" aria-labelledby="dlg-editor-close-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-editor-close-title">保存对「app.conf」的更改？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">不保存的话，这次的更改会丢失。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--danger dlg-leading" type="submit" value="discard">放弃更改</button>
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--primary" type="submit" value="save">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 文件过大 -->
+  <dialog class="dlg dlg--narrow" id="dlg-editor-large" data-dismiss="close" aria-labelledby="dlg-editor-large-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-editor-large-title">文件过大</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary"><span class="dlg-mono">app.conf</span> 超过 1 MB，无法在应用内编辑。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--primary" type="submit" value="ok" autofocus>知道了</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 设置窗口的「凭证与密钥」分区：一项「密钥管理」，「打开」关闭设置并在主窗口打开面板。
+       外框、导航和设置项的写法与设置设计稿相同；这里只画这一个分区，其余分区不能切换，点遮罩不关闭。 -->
+  <dialog class="sw" id="dlg-vault" aria-labelledby="sw-title">
+    <div class="sw-frame">
+      <nav class="sw-nav" role="tablist" aria-label="设置分区" aria-orientation="vertical">
+        <h2 class="sw-nav-title" id="sw-title">设置</h2>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg><span>通用</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg><span>外观</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg><span>终端</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg><span>快捷键</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-server"/></svg><span>SSH 默认</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg><span>Agent</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span>网络</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-container"/></svg><span>HUE 容器</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg><span>OHPCD Runner</span></button>
+        <button type="button" class="sw-tab" role="tab" id="sw-tab-vault" aria-selected="true" tabindex="0" autofocus><svg class="icon" aria-hidden="true"><use href="#i-key-round"/></svg><span>凭据与密钥</span></button>
+        <button type="button" class="sw-tab" role="tab" aria-selected="false" aria-disabled="true" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span>关于</span></button>
+      </nav>
+      <div class="sw-main">
+        <header class="sw-head">
+          <h3 id="sw-pane-title">凭据与密钥</h3>
+          <button type="button" class="iconbtn" id="sw-close" aria-label="关闭设置" title="关闭（Esc）"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </header>
+        <div class="sw-body" role="tabpanel" aria-labelledby="sw-tab-vault">
+          <div class="sw-row">
+            <div class="sw-row-text">
+              <span class="sw-row-name" id="sw-keys-name">密钥管理</span>
+              <p class="sw-row-desc" id="sw-keys-desc">生成 SSH 密钥，复制公钥到服务器。用密钥连接时，在「密钥名称」里填写这里的名称。</p>
+            </div>
+            <div class="sw-row-ctrl"><button class="btn btn--secondary" type="button" id="sw-open-keys" aria-describedby="sw-keys-desc">打开</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 生成密钥：只填名称。名称为空时「生成」不能点，下面一行写原因；重名时在输入框下面说明怎么改 -->
+  <dialog class="dlg" id="dlg-keygen" data-dismiss="keep" aria-labelledby="dlg-keygen-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-keygen-title">生成密钥</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">生成一把 Ed25519 密钥，保存在此设备上；公钥可以复制到服务器。</p>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-keygen-name">密钥名称</label>
+          <input class="dlg-input" id="dlg-keygen-name" name="name" autocomplete="off" spellcheck="false" required aria-describedby="dlg-keygen-help" autofocus data-track>
+          <p class="nc-help" id="dlg-keygen-help">连接时在「密钥名称」里填写这个名称。</p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="generate" data-role="primary">生成</button>
+      </div>
+      <p class="dlg-hint" data-role="hint" data-keep="密钥还没有生成，对话框保持打开。要放弃请点「取消」。"></p>
+    </form>
+  </dialog>
+</div>
+
+<script src="sidebar.js"></script>
+</body>
+</html>

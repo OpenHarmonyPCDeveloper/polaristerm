@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>连接状态设计稿 · PolarisTerm</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="dialog.css">
+<link rel="stylesheet" href="connstate.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- 设计稿页面：左上是入口，右上是配色切换，中间是应用的窗口。
+     打开 connstate.html 可以逐个操作；compare.html 是「现在 / 按规范」的对照表；导出图片用 node export.mjs。
+     图里的主机、指纹、终端内容都是示例。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.2 8.2l2 2 3.6-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.8v4.2M8 11.2h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.8 8s2.4-4.3 6.2-4.3S14.2 8 14.2 8s-2.4 4.3-6.2 4.3S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></symbol>
+  <!-- 分区图标与主机图标：路径取自 Lucide（ISC 许可），与设置设计稿用的是同一套 -->
+  <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></symbol>
+  <symbol id="i-container" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+</svg>
+
+<div class="stage" id="stage" data-accent="graphite">
+  <div class="bar">
+    <div class="picker" role="group" aria-label="配色">
+      <button type="button" data-accent-pick="graphite" aria-pressed="true">石墨灰</button>
+      <button type="button" data-accent-pick="midnight" aria-pressed="false">午夜蓝</button>
+      <button type="button" data-accent-pick="onedark" aria-pressed="false">One Dark</button>
+      <button type="button" data-accent-pick="dracula" aria-pressed="false">Dracula</button>
+      <button type="button" data-accent-pick="nord" aria-pressed="false">Nord</button>
+      <button type="button" data-accent-pick="solarized" aria-pressed="false">Solarized</button>
+      <button type="button" data-accent-pick="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+
+  <aside class="launcher" aria-label="设计稿入口">
+    <h1>连接状态设计稿</h1>
+    <p>左边选一种状态。页签可以点；状态条里的按钮都能操作，点「重新连接」会演示连上的过程；对话框关闭后左下角显示结果。</p>
+
+    <h2>页签与连接状态条</h2>
+    <ul>
+      <li><button type="button" data-view="connected">已连接</button><span>常态</span></li>
+      <li><button type="button" data-view="reconnecting">重连中</button><span>注意色状态条</span></li>
+      <li><button type="button" data-view="reconnected">重连成功</button><span>回执</span></li>
+      <li><button type="button" data-view="ended-retry">连接已断开：重试 5 次都没有连上</button><span>故障色状态条</span></li>
+      <li><button type="button" data-view="ended-stop">连接已断开：已停止重连</button><span>故障色状态条</span></li>
+      <li><button type="button" data-view="ended-key">连接已断开：主机密钥不一致</button><span>故障色状态条</span></li>
+      <li><button type="button" data-view="ended-auth">连接已断开：登录没有通过</button><span>故障色状态条</span></li>
+      <li><button type="button" data-view="restored">恢复出来的远程页签</button><span>空状态</span></li>
+      <li><button type="button" data-view="dots">页签圆点的四种状态</button><span>页签栏</span></li>
+    </ul>
+
+    <h2>主机密钥已更改</h2>
+    <ul>
+      <li><button type="button" data-view="key-first">连接时：在密码框上方</button><span>对话框</span></li>
+      <li><button type="button" data-view="key-reconnect">重连后：从状态条进入</button><span>对话框</span></li>
+    </ul>
+
+    <h2>已信任的主机</h2>
+    <ul>
+      <li><button type="button" data-view="settings">设置「SSH 默认」里的入口</button><span>设置窗口</span></li>
+      <li><button type="button" data-view="hosts">面板：有三台</button><span>右侧面板</span></li>
+      <li><button type="button" data-view="hosts-empty">面板：没有</button><span>空状态</span></li>
+      <li><button type="button" data-view="host-removed">移除以后</button><span>回执带「撤销」</span></li>
+    </ul>
+  </aside>
+
+  <div class="app" id="app">
+    <div class="app-title">
+      <span class="app-logo" aria-hidden="true">P</span><span class="app-name">PolarisTerm</span>
+      <div class="app-menu" aria-hidden="true"><span>文件</span><span>编辑</span><span>视图</span><span>会话</span><span>传输</span><span>远程</span><span>工具</span><span>帮助</span></div>
+      <span class="spacer"></span>
+      <div class="app-win" aria-hidden="true"><span>⚙</span><span>─</span><span>□</span><span>✕</span></div>
+    </div>
+
+    <div class="app-tabs" id="tabs" role="tablist" aria-label="页签"></div>
+
+    <!-- 终端区域：最上面是连接状态条（只在重连和断开期间出现），下面是终端内容或空状态 -->
+    <section class="pane" id="pane" aria-label="终端">
+      <div class="conn-bar" id="conn-bar" hidden>
+        <span id="conn-icon"></span>
+        <div class="conn-text" id="conn-text"></div>
+        <div class="conn-actions" id="conn-actions"></div>
+      </div>
+      <div class="term" id="term" tabindex="0" aria-label="终端"></div>
+      <div class="pane-empty" id="pane-empty" hidden>
+        <p id="pane-empty-title"></p>
+        <p id="pane-empty-text"></p>
+        <div class="pane-actions" id="pane-actions"></div>
+      </div>
+    </section>
+
+    <!-- 已信任的主机面板：从设置「SSH 默认」分区的「管理…」进入，在主窗口的右侧 -->
+    <aside class="hosts" id="hosts" aria-labelledby="hosts-title" hidden>
+      <div class="hosts-head">
+        <svg class="icon" aria-hidden="true"><use href="#i-server"/></svg>
+        <h2 class="hosts-title" id="hosts-title">已信任的主机</h2>
+        <button class="iconbtn" type="button" id="hosts-close" aria-label="关闭已信任的主机"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="hosts-body">
+        <p class="hosts-desc" id="hosts-desc">连接到这些主机时不再询问密钥指纹。移除以后，下一次连接会重新询问。</p>
+        <ul class="hosts-list" id="hosts-list" aria-labelledby="hosts-title"></ul>
+        <div class="hosts-empty" id="hosts-empty" hidden>
+          <p>还没有信任的主机</p>
+          <p>第一次连接时核对指纹并选择「信任并连接」，主机会出现在这里。</p>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-act" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="app-status" id="status">
+      <span class="tab-dot" id="status-dot" data-state="online" aria-hidden="true"></span><span id="status-left">SSH example.com · 1 页签</span>
+      <span class="spacer"></span>
+      <span>Runner 等待任务</span>
+      <span class="sb-badge" id="status-sftp">SFTP 就绪</span>
+      <span class="sb-badge">UTF-8</span>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden>
+      <svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg>
+      <span class="toast-text" id="toast-text"></span>
+      <button class="btn btn--secondary" type="button" id="toast-undo" hidden>撤销</button>
+      <button class="iconbtn" type="button" id="toast-close" aria-label="关闭提示"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 输入 SSH 密码。等待用户核对主机密钥时，密码框里显示一行进行中的提示。
+       这张稿里它是「主机密钥已更改」对话框的背景，只画与上下层关系有关的部分。 -->
+  <dialog class="dlg" id="dlg-ssh" data-dismiss="keep" aria-labelledby="dlg-ssh-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-ssh-title">输入 SSH 密码</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <div>
+          <p class="dlg-text">生产服务器</p>
+          <p class="dlg-target">deploy@example.com:22</p>
+        </div>
+        <div class="dlg-status dlg-status--info" id="dlg-ssh-wait" hidden>
+          <span class="spin" aria-hidden="true"></span>
+          <div>等待确认主机密钥</div>
+        </div>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-ssh-pw">密码</label>
+          <div class="dlg-input-wrap">
+            <input class="dlg-input" id="dlg-ssh-pw" name="password" type="password" autocomplete="off" spellcheck="false">
+            <button class="iconbtn" type="button" aria-label="显示密码" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button>
+          </div>
+        </div>
+        <button class="dlg-link" type="button" data-close="keyauth">使用密钥</button>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="connect" id="dlg-ssh-ok">连接</button>
+      </div>
+      <p class="dlg-hint">密码尚未提交，要放弃请点「取消」</p>
+    </form>
+  </dialog>
+
+  <!-- 主机密钥已更改。危险的操作：打开后焦点先落在「取消」，「信任新的密钥」是红色的主按钮；
+       点遮罩不作应答（授权类），Esc 与关闭按钮等同于「取消」。 -->
+  <dialog class="dlg dlg--wide" id="dlg-key" data-dismiss="none" aria-labelledby="dlg-key-title" aria-describedby="dlg-key-text">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-key-title">主机密钥已更改</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text" id="dlg-key-text"><span class="dlg-mono">example.com:22</span> 的主机密钥与之前信任的不一致。可能是主机重装了系统，也可能是有人冒充这台主机。请向主机管理员核对新指纹，核对无误后再信任。</p>
+        <div class="key-field">
+          <div class="key-label"><span id="dlg-key-old-label">之前信任的</span><b>ssh-ed25519 · 2026-12-20</b></div>
+          <code class="dlg-code" aria-labelledby="dlg-key-old-label">SHA256:tQd0L3nR8wYxK1vC5mJ9hB2sE7pU4iA6oD1fG8kM2e</code>
+        </div>
+        <div class="key-field">
+          <div class="key-label"><span id="dlg-key-new-label">现在的</span><b>ssh-ed25519</b></div>
+          <code class="dlg-code is-new" aria-labelledby="dlg-key-new-label">SHA256:9kXwP4mT7qLb2VcZ6yHf0RjN3dGa8sEu1oKp5wIiM</code>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--danger" type="submit" value="trust">信任新的密钥</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 设置窗口的「SSH 默认」分区。最后一行是「已信任的主机」的入口。 -->
+  <dialog class="sw" id="sw" aria-labelledby="sw-nav-title">
+    <div class="sw-frame">
+      <nav class="sw-nav" aria-label="设置分区">
+        <h2 class="sw-nav-title" id="sw-nav-title">设置</h2>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>通用</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>外观</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>终端</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"/></svg>快捷键</span>
+        <span class="sw-tab" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>SSH 默认</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-bot"/></svg>Agent</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>网络</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-container"/></svg>HUE 容器引擎</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg>OHPCD Runner</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-key-round"/></svg>凭证与密钥</span>
+        <span class="sw-tab" aria-disabled="true"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>关于</span>
+      </nav>
+      <div class="sw-main">
+        <div class="sw-head">
+          <h3>SSH 默认</h3>
+          <button class="iconbtn" type="button" id="sw-close" aria-label="关闭设置"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="sw-body">
+          <div class="sw-row">
+            <div class="sw-row-text"><span class="sw-row-name">默认端口</span><p class="sw-row-desc">快速连接未带端口时使用</p></div>
+            <div class="sw-row-ctrl"><div class="sw-seg" aria-hidden="true"><span class="is-on">22</span><span>2222</span><span>36000</span></div></div>
+          </div>
+          <div class="sw-row">
+            <div class="sw-row-text"><span class="sw-row-name">Keepalive 秒</span><p class="sw-row-desc">空闲保持间隔（新连接生效，0 = 关）</p></div>
+            <div class="sw-row-ctrl"><div class="sw-seg" aria-hidden="true"><span>关</span><span>15</span><span class="is-on">30</span><span>60</span></div></div>
+          </div>
+          <div class="sw-row">
+            <div class="sw-row-text"><span class="sw-row-name">主机密钥策略</span><p class="sw-row-desc">首次遇到未知指纹时询问</p></div>
+            <div class="sw-row-ctrl"><span class="sw-value">询问</span></div>
+          </div>
+          <div class="sw-row">
+            <div class="sw-row-text"><span class="sw-row-name">已信任的主机</span><p class="sw-row-desc">查看和移除已经信任的主机密钥</p></div>
+            <div class="sw-row-ctrl"><span class="sw-value" id="sw-host-count">3 台</span><button class="btn btn--secondary" type="button" id="sw-manage">管理…</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="logchip" id="log" role="status" hidden><span id="log-text"></span></div>
+</div>
+
+<script src="connstate.js"></script>
+</body>
+</html>

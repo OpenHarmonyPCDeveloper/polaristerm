@@ -1,0 +1,104 @@
+/* 设计稿页面自己的部分（操作区、配色切换、结果提示）。不属于应用的组件。 */
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font-ui); }
+
+.stage {
+  position: relative;
+  min-height: 100vh;
+  color-scheme: dark;
+  color: var(--text-primary);
+  background: var(--bg-base);
+}
+[data-accent='light'] .stage { color-scheme: light; }
+
+.bar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.picker {
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+}
+.picker button {
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: 12px/1.5 var(--font-ui);
+  cursor: pointer;
+}
+.picker button:hover { color: var(--text-primary); }
+.picker button[aria-pressed='true'] { background: var(--primary-default); color: var(--primary-foreground); }
+.picker button:focus-visible { outline: 2px solid var(--primary-default); outline-offset: 2px; }
+
+.launcher {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 328px;
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+  overflow-y: auto;
+}
+.launcher h1 { margin: 0; font-size: 16px; line-height: 1.5; }
+.launcher p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+.field {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.field legend { padding: 0; margin-bottom: 4px; }
+.field select {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-ui);
+}
+.field select:focus-visible { outline: 2px solid var(--primary-default); outline-offset: 2px; }
+.field label { display: flex; align-items: center; gap: 6px; min-height: 24px; color: var(--text-primary); }
+.field input { margin: 0; accent-color: var(--primary-default); }
+.field input:focus-visible { outline: 2px solid var(--primary-default); outline-offset: 2px; }
+.launcher .btn--lg { margin-top: 16px; min-height: 32px; padding: 4px 16px; font-size: 13px; }
+.launcher .btn:focus-visible { outline: 2px solid var(--primary-default); outline-offset: 2px; }
+
+.logchip {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  max-width: 520px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  box-shadow: var(--dlg-shadow);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.logchip b { font-weight: 600; }
+.logchip span { color: var(--text-secondary); }
+
+.exporting .launcher, .exporting .bar, .exporting .logchip { display: none; }

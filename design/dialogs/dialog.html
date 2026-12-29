@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对话框设计稿 · PolarisTerm</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="dialog.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- 设计稿页面：左上是入口，右上是配色切换，背景是应用的界面截图。
+     打开 dialog.html 可以逐个操作；compare.html 是「现在 / 按规范」的对照表；导出图片用 node export.mjs。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 16 16"><path d="M6.2 3.8A7 7 0 0 1 8 3.5c4 0 6.5 4.5 6.5 4.5a11 11 0 0 1-2 2.7M9.5 9.9a2 2 0 0 1-2.8-2.8M4.1 5.6A11 11 0 0 0 1.5 8s2.5 4.5 6.5 4.5a7 7 0 0 0 2.5-.5"/><path d="M3 3l10 10"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.8v4.2M8 11.2h.01"/></symbol>
+</svg>
+
+<div class="stage" id="stage" data-accent="graphite"
+     data-backdrop-dark="../../ui-review/shots/sessions-04/sessions-sidebar-more-main.png"
+     data-backdrop-light="../../ui-review/shots/sessions-04/sessions-light-sidebar.png">
+  <div class="stage-app" id="stage-app" aria-hidden="true"></div>
+
+  <div class="bar">
+    <div class="picker" role="group" aria-label="配色">
+      <button type="button" data-accent-pick="graphite" aria-pressed="true">石墨灰</button>
+      <button type="button" data-accent-pick="midnight" aria-pressed="false">午夜蓝</button>
+      <button type="button" data-accent-pick="onedark" aria-pressed="false">One Dark</button>
+      <button type="button" data-accent-pick="dracula" aria-pressed="false">Dracula</button>
+      <button type="button" data-accent-pick="nord" aria-pressed="false">Nord</button>
+      <button type="button" data-accent-pick="solarized" aria-pressed="false">Solarized</button>
+      <button type="button" data-accent-pick="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+
+  <aside class="launcher" aria-label="打开对话框">
+    <h1>对话框设计稿</h1>
+    <p>点一项打开对话框。Esc 等于「取消」；关闭后，左下角显示这次关闭返回的结果。</p>
+
+    <h2>连接</h2>
+    <ul>
+      <li><button type="button" data-open="ssh">输入 SSH 密码</button><span>带输入框</span></li>
+      <li><button type="button" data-open="flow">连接过程：密码 → 确认主机密钥</button><span>两个对话框叠放</span></li>
+      <li><button type="button" data-open="ssh-failed">SSH 登录失败</button><span>出错</span></li>
+      <li><button type="button" data-open="ssh-connecting">SSH 正在连接</button><span>进行中</span></li>
+      <li><button type="button" data-open="hostkey">确认主机密钥</button><span>确认</span></li>
+      <li><button type="button" data-open="jump">跳板机没有保存密码</button><span>三个选择</span></li>
+    </ul>
+
+    <h2>档案与会话</h2>
+    <ul>
+      <li><button type="button" data-open="delete">删除档案</button><span>确认</span></li>
+      <li><button type="button" data-open="rename">重命名会话</button><span>带输入框</span></li>
+      <li><button type="button" data-open="save">保存为档案</button><span>带输入框</span></li>
+    </ul>
+
+    <h2>提示与授权</h2>
+    <ul>
+      <li><button type="button" data-open="notice">远程桌面暂不可用</button><span>纯提示</span></li>
+      <li><button type="button" data-open="error">串口连接失败</button><span>出错提示</span></li>
+      <li><button type="button" data-open="perm">Agent 请求执行命令</button><span>授权</span></li>
+    </ul>
+  </aside>
+
+  <p class="logchip" id="log" hidden><b>上次关闭</b> <span id="log-text"></span></p>
+
+  <!-- 1. 输入 SSH 密码。有未保存的输入时点遮罩不关闭。 -->
+  <dialog class="dlg" id="dlg-ssh" data-dismiss="keep" aria-labelledby="dlg-ssh-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-ssh-title">输入 SSH 密码</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <div>
+          <p class="dlg-text">生产服务器</p>
+          <p class="dlg-target">deploy@example.com:22</p>
+        </div>
+        <div class="dlg-status dlg-status--danger" data-role="danger" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+          <div>
+            登录失败，请检查用户名和密码
+            <details class="dlg-more"><summary>详情</summary><pre>Permission denied (publickey,password).</pre></details>
+          </div>
+        </div>
+        <div class="dlg-status dlg-status--info" data-role="info" hidden>
+          <span class="spin" aria-hidden="true"></span>
+          <div>等待确认主机密钥</div>
+        </div>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-ssh-pw">密码</label>
+          <div class="dlg-input-wrap">
+            <input class="dlg-input" id="dlg-ssh-pw" name="password" type="password" autocomplete="off" spellcheck="false" autofocus data-track>
+            <button class="iconbtn" type="button" aria-label="显示密码" aria-pressed="false" data-toggle-eye>
+              <svg class="icon" aria-hidden="true" data-icon="show"><use href="#i-eye"/></svg>
+              <svg class="icon" aria-hidden="true" data-icon="hide" hidden><use href="#i-eye-off"/></svg>
+            </button>
+          </div>
+        </div>
+        <button class="dlg-link" type="button" data-close="keyauth">使用密钥</button>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="connect" data-role="primary">
+          <span class="spin" data-role="spin" aria-hidden="true" hidden></span><span data-role="label">连接</span>
+        </button>
+      </div>
+      <p class="dlg-hint" data-role="hint">密码尚未提交，要放弃请点「取消」</p>
+    </form>
+  </dialog>
+
+  <!-- 2. 确认主机密钥。授权类的对话框点遮罩不作应答。 -->
+  <dialog class="dlg dlg--wide" id="dlg-hostkey" data-dismiss="none" aria-labelledby="dlg-hostkey-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-hostkey-title">确认主机密钥</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text">首次连接 <span class="dlg-mono">example.com:22</span>。请核对下面的密钥指纹，与主机管理员提供的不一致时不要继续。</p>
+        <div class="dlg-field">
+          <span class="dlg-label" id="dlg-hostkey-label">SHA256 指纹</span>
+          <code class="dlg-code" aria-labelledby="dlg-hostkey-label">SHA256:tQd0L3nR8wYxK1vC5mJ9hB2sE7pU4iA6oD1fG8kM2e</code>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="trust" autofocus>信任并连接</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 3. 跳板机没有保存密码。三个选择：输入密码后经跳板机连接、不经跳板机直接连接、取消。 -->
+  <dialog class="dlg" id="dlg-jump" data-dismiss="keep" aria-labelledby="dlg-jump-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-jump-title">输入跳板机密码</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <div>
+          <p class="dlg-text">数据库主库</p>
+          <p class="dlg-target">经跳板机 <span class="dlg-mono">jump.example.com:22</span> 连接</p>
+        </div>
+        <p class="dlg-text--secondary" data-words="跳板机 保存密码 也可以 不经 直接连接 目标主机 只能 访问 连接失败">跳板机没有保存密码。也可以不经跳板机直接连接，但目标主机只能从跳板机访问时会连接失败。</p>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-jump-pw">密码</label>
+          <div class="dlg-input-wrap">
+            <input class="dlg-input" id="dlg-jump-pw" name="password" type="password" autocomplete="off" spellcheck="false" autofocus data-track>
+            <button class="iconbtn" type="button" aria-label="显示密码" aria-pressed="false" data-toggle-eye>
+              <svg class="icon" aria-hidden="true" data-icon="show"><use href="#i-eye"/></svg>
+              <svg class="icon" aria-hidden="true" data-icon="hide" hidden><use href="#i-eye-off"/></svg>
+            </button>
+          </div>
+          <p class="dlg-error" id="dlg-jump-error" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>请输入密码</span>
+          </p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary dlg-leading" type="button" data-close="direct">直接连接</button>
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="connect" data-role="primary">
+          <span class="spin" data-role="spin" aria-hidden="true" hidden></span><span data-role="label">连接</span>
+        </button>
+      </div>
+      <p class="dlg-hint" data-role="hint">密码尚未提交，要放弃请点「取消」</p>
+    </form>
+  </dialog>
+
+  <!-- 4. 删除确认。标题写明动作和对象，正文写后果；焦点先落在「取消」。 -->
+  <dialog class="dlg dlg--narrow" id="dlg-delete" data-dismiss="close" aria-labelledby="dlg-delete-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-delete-title">删除档案「生产服务器」？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">档案里保存的密码和密钥（2 项）会一起删除，删除后无法恢复。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--danger" type="submit" value="delete">删除</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 5. 纯提示。只有「知道了」，不带输入框。 -->
+  <dialog class="dlg dlg--narrow" id="dlg-notice" data-dismiss="close" aria-labelledby="dlg-notice-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-notice-title">远程桌面暂不可用</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">当前版本还不能打开远程桌面连接。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--primary" type="submit" value="ok" autofocus>知道了</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 6. 出错的提示。标题写明出了什么事，带「重试」，原始错误收在「详情」里。 -->
+  <dialog class="dlg" id="dlg-error" data-dismiss="close" aria-labelledby="dlg-error-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-error-title">串口连接失败</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text">打不开串口 <span class="dlg-mono">/dev/ttyUSB0</span>，设备不存在，或者正被别的程序使用。</p>
+        <details class="dlg-more">
+          <summary>详情</summary>
+          <pre>open /dev/ttyUSB0: No such file or directory</pre>
+        </details>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>关闭</button>
+        <button class="btn btn--primary" type="submit" value="retry" autofocus>重试</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 7. 带输入框：重命名会话。名称为空时提交，错误显示在输入框下面。 -->
+  <dialog class="dlg" id="dlg-rename" data-dismiss="keep" aria-labelledby="dlg-rename-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-rename-title">重命名会话</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-rename-name">名称</label>
+          <input class="dlg-input" id="dlg-rename-name" name="name" value="zsh 1" autocomplete="off" spellcheck="false" autofocus data-track>
+          <p class="dlg-error" id="dlg-rename-error" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>请输入名称</span>
+          </p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="save">保存</button>
+      </div>
+      <p class="dlg-hint" data-role="hint">名称尚未保存，要放弃请点「取消」</p>
+    </form>
+  </dialog>
+
+  <!-- 8. 带输入框：保存为档案。 -->
+  <dialog class="dlg" id="dlg-save" data-dismiss="keep" aria-labelledby="dlg-save-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-save-title">保存为档案</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">保存这次连接的参数，之后可以从侧栏重新连接。</p>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-save-name">档案名称</label>
+          <input class="dlg-input" id="dlg-save-name" name="name" value="数据库 db1" autocomplete="off" spellcheck="false" autofocus data-track>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="save">保存</button>
+      </div>
+      <p class="dlg-hint" data-role="hint">档案名称还没有保存，对话框保持打开。要放弃请点「取消」。</p>
+    </form>
+  </dialog>
+
+  <!-- 9. 授权。请求内容来自 Agent；点遮罩不作应答；焦点先落在「拒绝」。 -->
+  <dialog class="dlg dlg--wide" id="dlg-perm" data-dismiss="none" aria-labelledby="dlg-perm-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-perm-title">允许 Agent 执行命令？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭（不允许）"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text">Agent 请求在此设备上执行：</p>
+        <code class="dlg-code">git push origin main</code>
+        <p class="dlg-target">工作目录 ~/projects/demo</p>
+      </div>
+      <div class="dlg-actions">
+        <label class="dlg-check"><input type="checkbox" name="remember">本次会话不再询问</label>
+        <button class="btn btn--secondary" type="button" data-close="reject" autofocus>拒绝</button>
+        <button class="btn btn--primary" type="submit" value="allow">允许</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script src="dialog.js"></script>
+</body>
+</html>

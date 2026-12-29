@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runner 工作台设计稿 · PolarisTerm</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="dialog.css">
+<link rel="stylesheet" href="runner.css">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<!-- 设计稿页面：左上是入口，右上是配色切换，中间是应用的窗口。
+     打开 runner.html 可以逐个操作；compare.html 是「现在 / 按规范」的对照表；导出图片用 node export.mjs。
+     图里的任务、地址、输出都是示例。 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><circle cx="3" cy="8" r="1"/><circle cx="8" cy="8" r="1"/><circle cx="13" cy="8" r="1"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></symbol>
+  <symbol id="i-x-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.2 8.2l2 2 3.6-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 4.8v4.2M8 11.2h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.2v4M8 4.9h.01"/></symbol>
+  <symbol id="i-term" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4.5 6l2.5 2-2.5 2M8.5 10.5h3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 16 16"><path d="M3 4h10M6.5 4V2.5h3V4M4.5 4l.7 9a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.7-9"/></symbol>
+  <symbol id="i-save" viewBox="0 0 16 16"><path d="M3.5 3.5h7.5l2.5 2.5v6.5a.5.5 0 0 1-.5.5h-9.5a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5z"/><path d="M5.5 3.5v3h4v-3M5.5 12.5v-3.5h5v3.5"/></symbol>
+  <symbol id="i-side" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M10 3v10"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 16 16"><rect x="4" y="4" width="8" height="8" rx="1"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.5v9l7.5-4.5z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 16 16"><path d="M9 3.5h3.5V7M12.5 3.5L7.5 8.5M11 9.5v3a.5.5 0 0 1-.5.5h-6a.5.5 0 0 1-.5-.5v-6a.5.5 0 0 1 .5-.5h3"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.5a.5.5 0 0 1 .5-.5h3.5l1.5 1.5h6a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></symbol>
+  <symbol id="i-follow" viewBox="0 0 16 16"><path d="M8 3v7M4.5 6.5L8 10l3.5-3.5M3.5 13h9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.8 8s2.4-4.3 6.2-4.3S14.2 8 14.2 8s-2.4 4.3-6.2 4.3S1.8 8 1.8 8z"/><circle cx="8" cy="8" r="1.9"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 16 16"><path d="M2.5 2.5l11 11M6.4 6.5a1.9 1.9 0 0 0 2.6 2.6M4.3 4.6C2.8 5.7 1.8 8 1.8 8s2.4 4.3 6.2 4.3c1.1 0 2.1-.3 3-.8M10.2 10.3c.7-.4 1.3-1 1.8-1.6"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/></symbol>
+  <symbol id="i-dot" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3"/></symbol>
+</svg>
+
+<div class="stage" id="stage" data-accent="graphite">
+  <div class="bar">
+    <div class="picker" role="group" aria-label="配色">
+      <button type="button" data-accent-pick="graphite" aria-pressed="true">石墨灰</button>
+      <button type="button" data-accent-pick="midnight" aria-pressed="false">午夜蓝</button>
+      <button type="button" data-accent-pick="onedark" aria-pressed="false">One Dark</button>
+      <button type="button" data-accent-pick="dracula" aria-pressed="false">Dracula</button>
+      <button type="button" data-accent-pick="nord" aria-pressed="false">Nord</button>
+      <button type="button" data-accent-pick="solarized" aria-pressed="false">Solarized</button>
+      <button type="button" data-accent-pick="light" aria-pressed="false">浅色</button>
+    </div>
+  </div>
+
+  <aside class="launcher" aria-label="设计稿入口">
+    <h1>Runner 工作台设计稿</h1>
+    <p>左边选一种状态。顶栏的「停止」「重启」可以点，回执出现在按钮旁边；右上角的「⋯」是菜单。</p>
+
+    <h2>工作台</h2>
+    <ul>
+      <li><button type="button" data-view="idle">等待任务</button><span>常态</span></li>
+      <li><button type="button" data-view="running">执行一个任务</button><span>输出</span></li>
+      <li><button type="button" data-view="multi">同时执行两个任务</button><span>并发</span></li>
+      <li><button type="button" data-view="failed">上一次运行失败</button><span>状态条</span></li>
+      <li><button type="button" data-view="restart">等待重启</button><span>倒计时</span></li>
+      <li><button type="button" data-view="unreachable">无法连接控制面</button><span>状态条</span></li>
+      <li><button type="button" data-view="state-error">读取状态失败</button><span>旧信息</span></li>
+      <li><button type="button" data-view="stopped">已停止</button><span>空状态</span></li>
+      <li><button type="button" data-view="no-output">这次运行的输出没有留下来</button><span>空状态</span></li>
+      <li><button type="button" data-view="output-error">输出读取失败</button><span>状态条</span></li>
+      <li><button type="button" data-tab-demo="events">视图：事件</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="log">视图：日志</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="log-error">视图：日志读取失败</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="settings">视图：设置</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="settings-dirty">设置：有未保存的更改</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="settings-error">设置：保存失败</button><span>页签</span></li>
+      <li><button type="button" data-tab-demo="settings-github">设置：GitHub 仓库来源</button><span>页签</span></li>
+      <li><button type="button" data-menu-demo="more">菜单：更多操作</button><span>顶栏</span></li>
+    </ul>
+
+    <h2>对话框</h2>
+    <ul>
+      <li><button type="button" data-open="ticket">录入注册票据</button><span>带输入框</span></li>
+      <li><button type="button" data-open="ticket-error">录入注册票据：失败</button><span>出错</span></li>
+      <li><button type="button" data-open="github">登记 GitHub Runner</button><span>带输入框</span></li>
+      <li><button type="button" data-open="github-error">登记 GitHub Runner：失败</button><span>出错</span></li>
+      <li><button type="button" data-open="change">更换控制面</button><span>确认</span></li>
+      <li><button type="button" data-open="remove">移除 GitHub 登记</button><span>确认</span></li>
+      <li><button type="button" data-open="discard">放弃未保存的更改</button><span>确认</span></li>
+    </ul>
+  </aside>
+
+  <p class="logchip" id="log" hidden><b>上次关闭</b> <span id="log-text"></span></p>
+
+  <div class="app" id="app">
+    <div class="app-title">
+      <span class="app-logo" aria-hidden="true">P</span><span class="app-name">PolarisTerm</span>
+      <span class="app-menu" aria-hidden="true"><span>文件</span><span>编辑</span><span>视图</span><span>会话</span><span>传输</span><span>远程</span><span>工具</span><span>帮助</span></span>
+      <span class="spacer"></span>
+      <span class="app-win" aria-hidden="true"><span>—</span><span>□</span><span>×</span></span>
+    </div>
+
+    <div class="app-tabs">
+      <span class="app-tab" aria-hidden="true">＋⌄</span>
+      <span class="app-tab">example.com</span>
+      <span class="app-tab" aria-selected="true"><span class="dot" id="tab-dot" data-tone="ok" aria-hidden="true"></span>Runner</span>
+      <span class="spacer"></span>
+      <input class="qc-input" type="text" aria-label="快速连接" placeholder="输入地址，如 user@host" autocomplete="off" spellcheck="false">
+      <span class="app-tab" aria-hidden="true">会话</span>
+    </div>
+
+    <section class="rw" id="rw" aria-label="Runner 工作台">
+      <!-- 顶栏：标题、状态、工位与控制面；停止后这里没有「启动」，启动在输出区的空状态里 -->
+      <header class="rw-head">
+        <span class="rw-icon" aria-hidden="true"><svg class="icon"><use href="#i-term"/></svg></span>
+        <div class="rw-titlewrap">
+          <div class="rw-titlerow">
+            <h1 class="rw-title">Runner</h1>
+            <span class="rw-chip" id="rw-chip" data-tone="ok" role="status"><span class="dot" id="rw-chip-dot" data-tone="ok" aria-hidden="true"></span><span id="rw-chip-text">等待任务</span></span>
+            <span class="rw-receipt" id="rw-receipt" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="rw-receipt-text"></span></span>
+          </div>
+          <p class="rw-sub" id="rw-sub"><span id="rw-sub-text">polaris-1897 · 控制面 · <span class="dlg-mono">ci.example.com</span></span><span class="rw-stale" id="rw-stale" hidden>17:34 读到的信息</span></p>
+        </div>
+        <div class="rw-actions">
+          <button class="btn btn--secondary" type="button" id="rw-stop" data-tip="停止 Runner（需要时可以手动启动）"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span data-role="label">停止</span></button>
+          <button class="btn btn--secondary" type="button" id="rw-restart" data-tip="先停止，再启动"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span data-role="label">重启</span></button>
+          <button class="iconbtn" type="button" id="rw-more" aria-haspopup="menu" aria-expanded="false" aria-label="更多操作"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
+        </div>
+      </header>
+
+      <!-- 状态条：同一时间只有一条；第一句现状，第二句原因或下一步，原始错误收在「详情」里 -->
+      <div class="rw-banner" id="rw-banner" role="status" data-tone="danger" hidden>
+        <svg class="icon" aria-hidden="true"><use id="rw-banner-icon" href="#i-x-circle"/></svg>
+        <div class="rw-banner-text">
+          <p id="rw-banner-1"></p>
+          <p id="rw-banner-2"></p>
+          <details class="dlg-more" id="rw-banner-more" hidden><summary>详情</summary><pre id="rw-banner-raw"></pre></details>
+        </div>
+        <div class="rw-banner-acts" id="rw-banner-acts"></div>
+      </div>
+
+      <!-- 作业区：在跑的任务各占一个按钮，点哪一个，输出和右侧栏就显示哪一个 -->
+      <div class="rw-jobs" id="rw-jobs" aria-label="在执行的任务"></div>
+
+      <div class="rw-main" id="rw-main" data-side="on">
+        <div class="rw-left">
+          <div class="rw-tabs" role="tablist" aria-label="Runner 的视图">
+            <button class="rw-tab" type="button" role="tab" id="tab-output" data-tab="output" aria-selected="true" aria-controls="panel-output">输出</button>
+            <button class="rw-tab" type="button" role="tab" id="tab-events" data-tab="events" aria-selected="false" aria-controls="panel-events" tabindex="-1">事件<span class="rw-tab-count" id="ev-count">6</span></button>
+            <button class="rw-tab" type="button" role="tab" id="tab-log" data-tab="log" aria-selected="false" aria-controls="panel-log" tabindex="-1">日志</button>
+            <button class="rw-tab" type="button" role="tab" id="tab-settings" data-tab="settings" aria-selected="false" aria-controls="panel-settings" tabindex="-1">设置<span class="rw-tab-mark" id="set-mark" aria-hidden="true" hidden></span><span class="sr-only" id="set-mark-text">，有未保存的更改</span></button>
+          </div>
+
+          <div class="rw-tools" id="tools-output">
+            <div class="rw-search">
+              <input type="search" id="out-search" aria-label="在输出里查找" placeholder="查找" autocomplete="off">
+              <kbd>Ctrl+F</kbd>
+            </div>
+            <span class="rw-search-count" id="out-search-count" role="status" hidden></span>
+            <span class="spacer"></span>
+            <button class="rw-tool" type="button" id="out-follow" aria-pressed="true" data-tip="有新输出时自动滚动到底部"><svg class="icon" aria-hidden="true"><use href="#i-follow"/></svg>跟随</button>
+            <button class="rw-tool" type="button" id="out-copy" data-copy data-tip="复制输出" aria-label="复制输出"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button class="rw-tool" type="button" id="out-clear" data-tip="清屏（只清除显示）" aria-label="清屏"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
+            <button class="rw-tool" type="button" id="out-save" data-tip="保存到文件（包含全部输出）" aria-label="保存到文件"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg></button>
+            <span class="spacer"></span>
+            <button class="rw-tool" type="button" id="side-toggle" aria-pressed="true" data-tip="显示或隐藏右侧的任务信息" aria-label="任务信息"><svg class="icon" aria-hidden="true"><use href="#i-side"/></svg></button>
+          </div>
+          <div class="rw-tools" id="tools-log" hidden>
+            <div class="rw-search">
+              <input type="search" id="log-search" aria-label="在日志里查找" placeholder="查找" autocomplete="off">
+              <kbd>Ctrl+F</kbd>
+            </div>
+            <span class="rw-search-count" id="log-search-count" role="status" hidden></span>
+            <span class="spacer"></span>
+            <div class="rw-seg" role="group" aria-label="显示哪些级别">
+              <button type="button" data-level="all" aria-pressed="true">全部</button>
+              <button type="button" data-level="warn" aria-pressed="false">警告</button>
+              <button type="button" data-level="err" aria-pressed="false">错误</button>
+            </div>
+            <button class="rw-tool" type="button" id="log-copy" data-copy data-tip="复制日志" aria-label="复制日志"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button>
+            <button class="rw-tool" type="button" id="log-clear" data-tip="清屏（只清除显示）" aria-label="清屏"><svg class="icon" aria-hidden="true"><use href="#i-clear"/></svg></button>
+            <span class="spacer"></span>
+            <button class="rw-tool" type="button" id="side-toggle-2" aria-pressed="true" data-tip="显示或隐藏右侧的任务信息" aria-label="任务信息"><svg class="icon" aria-hidden="true"><use href="#i-side"/></svg></button>
+          </div>
+
+          <!-- 输出视图 -->
+          <div class="rw-panel" id="panel-output" role="tabpanel" aria-labelledby="tab-output" tabindex="0">
+            <pre class="rw-out" id="out-run" hidden><span class="is-step"><time>17:39:15</time>  步骤 1/5 · 检出</span>
+<span><time>17:39:16</time>  已检出 9a1f2c3</span>
+<span class="is-step"><time>17:39:16</time>  步骤 2/5 · 安装依赖</span>
+<span><time>17:39:21</time>  依赖已是最新，用时 4.2 秒</span>
+<span class="is-step"><time>17:39:21</time>  步骤 3/5 · 编译</span>
+<span class="is-ok"><time>17:42:03</time>  编译完成，用时 2 分 42 秒</span>
+<span class="is-step"><time>17:42:03</time>  步骤 4/5 · 测试</span>
+<span class="is-ok"><time>17:42:04</time>  ✓ src/api/user.test.ts (8 tests) 7ms</span>
+<span class="is-ok"><time>17:42:04</time>  ✓ src/api/group.test.ts (9 tests) 12ms</span>
+<span class="is-ok"><time>17:42:04</time>  ✓ src/api/role.test.ts (10 tests) 15ms</span>
+<span class="is-ok"><time>17:42:04</time>  ✓ src/api/token.test.ts (11 tests) 18ms</span>
+<span class="is-ok"><time>17:42:05</time>  ✓ src/api/session.test.ts (12 tests) 11ms</span>
+<span class="is-ok"><time>17:42:05</time>  ✓ src/api/webhook.test.ts (14 tests) 7ms</span>
+<span class="is-ok"><time>17:42:05</time>  ✓ src/cli/build.test.ts (15 tests) 10ms</span>
+<span class="is-ok"><time>17:42:05</time>  ✓ src/cli/check.test.ts (16 tests) 13ms</span>
+<span class="is-ok"><time>17:42:06</time>  ✓ src/cli/run.test.ts (17 tests) 16ms</span>
+<span class="is-ok"><time>17:42:06</time>  ✓ src/cli/sign.test.ts (18 tests) 19ms</span>
+<span class="is-ok"><time>17:42:07</time>  ✓ src/pack/sign.test.ts (19 tests) 5ms</span>
+<span class="is-ok"><time>17:42:07</time>  ✓ src/pack/pack.test.ts (20 tests) 5ms</span></pre>
+            <pre class="rw-out" id="out-fail" hidden><span class="is-step"><time>17:31:02</time>  步骤 1/5 · 检出</span>
+<span><time>17:31:03</time>  已检出 9a1f2c3</span>
+<span class="is-step"><time>17:31:03</time>  步骤 2/5 · 安装依赖</span>
+<span><time>17:31:08</time>  依赖已是最新，用时 4.1 秒</span>
+<span class="is-step"><time>17:31:08</time>  步骤 3/5 · 编译</span>
+<span><time>17:32:30</time>  编译完成，用时 1 分 22 秒</span>
+<span class="is-step"><time>17:32:31</time>  步骤 4/5 · 测试</span>
+<span class="is-ok"><time>17:32:33</time>  ✓ src/api/user.test.ts (8 tests) 7ms</span>
+<span class="is-ok"><time>17:32:34</time>  ✓ src/api/group.test.ts (9 tests) 12ms</span>
+<span class="is-err"><time>17:32:35</time>  ✗ src/api/token.test.ts (11 tests) 21ms</span>
+<span class="is-err"><time>17:32:35</time>    ● 令牌过期后应拒绝续期</span>
+<span class="is-err"><time>17:32:35</time>      expected 401, received 200</span>
+<span class="is-err"><time>17:32:36</time>  Process completed with exit code 1</span>
+<span class="is-step"><time>17:32:36</time>  步骤 5/5 · 打包</span>
+<span><time>17:32:36</time>  没有执行</span></pre>
+            <div class="rw-empty" id="out-waiting" hidden>
+              <p id="out-waiting-title">Runner 已就绪，正在等待任务</p>
+              <p id="out-waiting-note">收到任务后在这里显示输出</p>
+            </div>
+            <div class="rw-empty" id="out-missing" hidden>
+              <p>这次运行的输出没有留下来</p>
+              <p>只保留最近 20 个任务、7 天内的输出</p>
+            </div>
+            <div class="rw-empty" id="out-stopped" hidden>
+              <p>Runner 已停止</p>
+              <p id="out-stopped-note">重启应用后仍保持停止</p>
+              <button class="btn btn--primary" type="button" id="out-start"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>启动 Runner</button>
+            </div>
+            <div class="rw-status rw-status--danger" id="out-error" role="alert" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+              <div><p>输出读取失败</p><p>记录文件被占用，暂时读不到这次运行的输出。</p><details class="dlg-more"><summary>详情</summary><pre>read task_output: resource temporarily unavailable</pre></details></div>
+              <button class="btn btn--secondary" type="button" data-note="重试读取输出">重试</button>
+            </div>
+            <div class="rw-new" id="out-new" hidden><span>12 行新内容</span><button class="btn btn--secondary" type="button" data-note="回到最新输出">回到最新</button></div>
+          </div>
+
+          <!-- 事件视图 -->
+          <div class="rw-panel" id="panel-events" role="tabpanel" aria-labelledby="tab-events" tabindex="0" hidden>
+            <div class="rw-events" id="events"></div>
+          </div>
+
+          <!-- 日志视图 -->
+          <div class="rw-panel" id="panel-log" role="tabpanel" aria-labelledby="tab-log" tabindex="0" hidden>
+            <pre class="rw-log" id="log-lines"><div><time>17:34:51</time> <span class="lv">INF</span> Runner 启动，版本 0.0.4</div>
+<div><time>17:34:51</time> <span class="lv">INF</span> 已登记到控制面 ci.example.com</div>
+<div class="is-warn"><time>17:34:52</time> <span class="lv">WRN</span> 隔离后端：系统调用过滤的自评有 2 项没有通过，作业仍可在该工作目录后端下运行</div>
+<div><time>17:34:55</time> <span class="lv">INF</span> 收到任务 build (#a1b2c3d4)</div>
+<div><time>17:34:56</time> <span class="lv">INF</span> 步骤「检出」开始</div>
+<div><time>17:34:57</time> <span class="lv">INF</span> 步骤「检出」成功，用时 1 秒</div>
+<div><time>17:36:56</time> <span class="lv">INF</span> 任务 build 成功，用时 2 分 40 秒</div>
+<div><time>17:39:15</time> <span class="lv">INF</span> 收到任务 build (#7f3a9c21)</div>
+<div class="is-err"><time>17:39:40</time> <span class="lv">ERR</span> 上报任务进度失败：连接被控制面重置，5 秒后重试</div>
+<div><time>17:39:45</time> <span class="lv">INF</span> 已重新上报任务进度</div></pre>
+            <div class="rw-status rw-status--danger" id="log-error" role="alert" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+              <div><p>日志读取失败</p><p>日志文件暂时读不到。</p><details class="dlg-more"><summary>详情</summary><pre>open runner.log: permission denied</pre></details></div>
+              <button class="btn btn--secondary" type="button" data-note="重试读取日志">重试</button>
+            </div>
+            <div class="rw-log-foot" id="log-foot"><span>只显示最后 400 行</span><button class="row-link" type="button" data-note="打开完整的日志文件">打开完整日志</button></div>
+          </div>
+
+          <!-- 设置视图：内容区居中 -->
+          <div class="rw-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+            <div class="rw-set">
+              <form class="rw-set-inner" id="set-form" novalidate>
+                <h3>Runner 设置</h3>
+                <p>保存后重启 Runner。同一时间只使用一种任务来源。</p>
+
+                <section class="rs-sec" aria-labelledby="rs-source">
+                  <h4 id="rs-source">任务来源</h4>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <div class="rs-name">来源</div>
+                      <div class="rs-ctrl">
+                        <div class="seg" role="radiogroup" aria-label="任务来源">
+                          <label class="seg-opt"><input type="radio" name="source" value="control" checked data-track><span>控制面</span></label>
+                          <label class="seg-opt"><input type="radio" name="source" value="github" data-track><span>GitHub 仓库</span></label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="rs-sec" id="rs-control" aria-labelledby="rs-control-h">
+                  <h4 id="rs-control-h">控制面</h4>
+                  <p>登记到 OHPCD 控制面，认领控制面派发的任务。</p>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <label class="rs-name" for="set-url">控制面地址</label>
+                      <div class="rs-ctrl">
+                        <input class="input" type="url" id="set-url" name="url" value="https://ci.example.com" autocomplete="off" spellcheck="false" required aria-required="true" data-req="请填写控制面地址" data-track>
+                        <p class="dlg-error" id="set-url-error" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>请填写控制面地址</span></p>
+                      </div>
+                    </div>
+                    <div class="rs-row">
+                      <div class="rs-name">允许明文连接<small id="set-plain-desc">控制面地址是 http 且不在本机时，必须打开才能启动 Runner</small></div>
+                      <div class="rs-ctrl">
+                        <input type="checkbox" class="switch" id="set-plain" role="switch" aria-describedby="set-plain-desc" data-track>
+                        <p class="rs-status rs-status--note" id="set-plain-note" data-tone="warn" role="status" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>打开后，控制面地址、注册票据与工位令牌以明文传输</p>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="rs-sec" aria-labelledby="rs-worker-h">
+                  <h4 id="rs-worker-h">工位</h4>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <label class="rs-name" for="set-name">名称<small>登记时的主机名</small></label>
+                      <div class="rs-ctrl"><input class="input" type="text" id="set-name" name="name" value="polaris-1897" autocomplete="off" required data-req="请填写主机名" data-track></div>
+                    </div>
+                    <div class="rs-row">
+                      <div class="rs-name">能力<small>只认领需要这些能力的任务</small></div>
+                      <div class="rs-ctrl" role="group" aria-label="能力">
+                        <button class="rs-chip" type="button" aria-pressed="true" data-default="on" data-track>harmonyos</button>
+                        <button class="rs-chip" type="button" aria-pressed="true" data-default="on" data-track>shell</button>
+                        <button class="rs-chip" type="button" aria-pressed="false" data-track>frontend-build</button>
+                        <button class="rs-chip" type="button" aria-pressed="false" data-track>docs-tooling</button>
+                        <button class="rs-chip" type="button" aria-pressed="false" data-track>python</button>
+                        <button class="rs-chip rs-chip--add" type="button" data-note="在这里输入自定义的能力">自定义</button>
+                      </div>
+                    </div>
+                    <div class="rs-row">
+                      <label class="rs-name" for="set-concurrency">并发<small>同时执行的任务数，1 至 16</small></label>
+                      <div class="rs-ctrl"><input class="input input--short" type="number" id="set-concurrency" name="concurrency" value="1" min="1" max="16" step="1" required inputmode="numeric" data-track></div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="rs-sec" id="rs-ticket" aria-labelledby="rs-ticket-h">
+                  <h4 id="rs-ticket-h">注册票据</h4>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <div class="rs-name">登记状态</div>
+                      <div class="rs-ctrl">
+                        <p class="rs-status" id="ticket-status" role="status"><svg class="icon" aria-hidden="true"><use href="#i-check-circle"/></svg><span>已登记，工位令牌自动续期</span></p>
+                        <button class="btn btn--secondary" type="button" data-open="ticket">录入票据</button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="rs-sec" id="rs-github" aria-labelledby="rs-github-h" hidden>
+                  <h4 id="rs-github-h">GitHub 仓库</h4>
+                  <p>直接在仓库登记此设备，不经过控制面。</p>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <label class="rs-name" for="set-repo">仓库地址</label>
+                      <div class="rs-ctrl"><input class="input" type="text" id="set-repo" name="repo" value="octocat/example" autocomplete="off" spellcheck="false" placeholder="owner/repo" required data-req="请填写仓库地址" data-track></div>
+                    </div>
+                    <div class="rs-row">
+                      <div class="rs-name">登记状态</div>
+                      <div class="rs-ctrl">
+                        <p class="rs-status" id="gh-status" role="status" data-tone="warn"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>尚未登记，登记后启动</span></p>
+                        <button class="btn btn--secondary" type="button" id="gh-register" data-open="github">登记 GitHub Runner</button>
+                        <button class="btn btn--secondary" type="button" id="gh-remove" data-open="remove" hidden>移除登记</button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="rs-sec" aria-labelledby="rs-paths-h">
+                  <h4 id="rs-paths-h">位置</h4>
+                  <div class="rs-rows">
+                    <div class="rs-row">
+                      <div class="rs-name">任务目录<small>任务在这里运行</small></div>
+                      <div class="rs-ctrl"><span class="dlg-mono">~/ohpcd-runner</span><button class="row-link" type="button" data-note="打开作业工作目录">打开</button></div>
+                    </div>
+                    <div class="rs-row">
+                      <div class="rs-name">配置、登记记录、凭据与日志</div>
+                      <div class="rs-ctrl"><span class="dlg-mono">~/.local/share/polaristerm/runner</span><button class="row-link" type="button" data-note="打开配置与日志目录">打开</button></div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- 保存栏：出错时是一句中文加「详情」；原因的原文不直接显示 -->
+                <div class="rs-save" id="rs-save">
+                  <span class="rs-save-text" id="save-text" role="status">没有未保存的更改</span>
+                  <details class="dlg-more" id="save-more" hidden><summary>详情</summary><pre id="save-raw"></pre></details>
+                  <button class="btn btn--secondary" type="button" id="save-retry" hidden>重试</button>
+                  <button class="btn btn--secondary" type="button" id="save-discard" data-note="放弃更改" disabled>放弃更改</button>
+                  <button class="btn btn--primary" type="submit" id="save-button" disabled><span class="spin" aria-hidden="true" id="save-spin" hidden></span><span data-role="label">保存</span></button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- 最近运行：默认收起，展开后在表内滚动 -->
+          <div class="rw-recent" id="rw-recent">
+            <button class="rw-recent-toggle" type="button" id="recent-toggle" aria-expanded="false" aria-controls="recent-body">
+              <svg class="chev icon" aria-hidden="true"><use href="#i-chev"/></svg>最近运行<span class="dlg-mono">6</span><span class="spacer" style="flex:1"></span><span id="recent-last" data-result="ok"></span>
+            </button>
+            <div class="rw-recent-body" id="recent-body" hidden>
+              <table class="rw-table">
+                <thead><tr><th scope="col">结论</th><th scope="col">运行</th><th scope="col">工作流</th><th scope="col">开始</th><th scope="col">用时</th></tr></thead>
+                <tbody id="recent-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <aside class="rw-side" id="rw-side" aria-label="任务信息">
+          <h3 id="side-title">上一次作业</h3>
+          <div id="side-body"></div>
+        </aside>
+      </div>
+
+      <!-- 底部信息条：固定不动；读不到的项写「—」 -->
+      <div class="rw-info" id="rw-info">
+        <span>版本 <span class="dlg-mono" id="info-version">0.0.4</span></span>
+        <span>上次事件 <span id="info-event">任务开始 17:39:15</span></span>
+        <span>重启 <span id="info-restarts">0 次</span></span>
+        <span>最近退出 <span id="info-exit">—</span></span>
+        <span>自评 <span id="info-selfcheck" data-tone="ok">通过</span></span>
+      </div>
+    </section>
+
+    <div class="app-act" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="app-status">
+      <span>本地 · 1 页签</span>
+      <span class="spacer"></span>
+      <button class="rw-statusbtn" type="button" id="status-runner" data-tip="打开 Runner 页签"><span class="dot" id="status-dot" data-tone="ok" aria-hidden="true"></span><span id="status-runner-text">Runner 等待任务</span></button>
+    </div>
+  </div>
+
+  <!-- 菜单：内容与位置由脚本填写。菜单是手动关闭的弹出层（Chromium 132 没有内置的菜单方向键），
+       关闭的时机都由脚本处理：点别处、按 Esc、滚动页面、切到别的窗口。 -->
+  <div class="menu" id="menu" popover="manual" role="menu" aria-label="更多操作"></div>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <!-- 录入注册票据：带输入框的对话框。输入过内容后点遮罩不关闭。 -->
+  <dialog class="dlg" id="dlg-ticket" data-dismiss="keep" aria-labelledby="dlg-ticket-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-ticket-title">录入注册票据</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">粘贴控制面签发的注册票据。录入后只显示「已录入」和时间，不显示内容；登记成功后由 Runner 删除。</p>
+        <div class="dlg-status dlg-status--danger" id="dlg-ticket-status" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+          <div>票据没有写入，请重新录入。<details class="dlg-more"><summary>详情</summary><pre>write ticket: key asset store: write failed</pre></details></div>
+        </div>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-ticket-input">注册票据</label>
+          <div class="dlg-input-wrap">
+            <input class="dlg-input dlg-input--mono" id="dlg-ticket-input" type="password" autocomplete="off" spellcheck="false" autofocus aria-describedby="dlg-ticket-error" data-track>
+            <button class="iconbtn" type="button" aria-label="显示票据" aria-pressed="false" data-toggle-eye><svg class="icon" aria-hidden="true" data-icon="show"><use href="#i-eye"/></svg><svg class="icon" aria-hidden="true" data-icon="hide" hidden><use href="#i-eye-off"/></svg></button>
+          </div>
+          <p class="dlg-error" id="dlg-ticket-error" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>票据无效或已过期</span></p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="ok" data-role="primary"><span class="spin" aria-hidden="true" data-role="spin" hidden></span><span data-role="label">录入</span></button>
+      </div>
+      <p class="dlg-hint" data-role="hint" data-keep="票据还没有录入，对话框保持打开。要放弃请点「取消」。"></p>
+    </form>
+  </dialog>
+
+  <!-- 登记 GitHub Runner：带输入框和一段要注意的说明，宽 480 -->
+  <dialog class="dlg dlg--wide" id="dlg-github" data-dismiss="keep" aria-labelledby="dlg-github-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-github-title">登记 GitHub Runner</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <dl class="dlg-field-row">
+          <dt>仓库</dt><dd><span class="dlg-mono">octocat/example</span></dd>
+          <dt>Runner 名称</dt><dd><span class="dlg-mono">polaris-1897</span></dd>
+        </dl>
+        <p class="dlg-text--secondary">GitHub 登记令牌在仓库的 Settings → Actions → Runners → New self-hosted runner 页面生成，一小时后失效，应用不生成。粘贴后只用于这一次登记，不保存、不显示、不写进运行记录。</p>
+        <p class="dlg-warn">工作目录后端下，作业脚本能读到这条登记信息。请只登记到可信的仓库。</p>
+        <div class="dlg-status dlg-status--danger" id="dlg-github-status" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-x-circle"/></svg>
+          <div>登记失败，请用新的 GitHub 登记令牌重试。<details class="dlg-more"><summary>详情</summary><pre>POST /actions/runner-registration: 403 The runner registration token is invalid.</pre></details></div>
+        </div>
+        <div class="dlg-field">
+          <label class="dlg-label" for="dlg-github-input">GitHub 登记令牌</label>
+          <div class="dlg-input-wrap">
+            <input class="dlg-input dlg-input--mono" id="dlg-github-input" type="password" autocomplete="off" spellcheck="false" autofocus aria-describedby="dlg-github-error" data-track>
+            <button class="iconbtn" type="button" aria-label="显示登记令牌" aria-pressed="false" data-toggle-eye><svg class="icon" aria-hidden="true" data-icon="show"><use href="#i-eye"/></svg><svg class="icon" aria-hidden="true" data-icon="hide" hidden><use href="#i-eye-off"/></svg></button>
+          </div>
+          <p class="dlg-error" id="dlg-github-error" hidden><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg><span>请粘贴 GitHub 登记令牌</span></p>
+        </div>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close>取消</button>
+        <button class="btn btn--primary" type="submit" value="ok" data-role="primary"><span class="spin" aria-hidden="true" data-role="spin" hidden></span><span data-role="label">登记</span></button>
+      </div>
+      <p class="dlg-hint" data-role="hint" data-keep="登记令牌还没有提交，对话框保持打开。要放弃请点「取消」。"></p>
+    </form>
+  </dialog>
+
+  <!-- 更换控制面：确认框。标题写明动作和对象，正文写后果，焦点先落在「取消」 -->
+  <dialog class="dlg" id="dlg-change" data-dismiss="close" aria-labelledby="dlg-change-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-change-title">把控制面更换为 ci2.example.com？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">此设备上已经有 Runner 的登记。更换后，原来的登记和还没有用掉的票据都会被清除，工位令牌不会发往新的控制面。之后需要用新控制面签发的票据重新登记。</p>
+        <dl class="dlg-field-row">
+          <dt>当前地址</dt><dd><span class="dlg-mono">https://ci.example.com</span></dd>
+          <dt>新地址</dt><dd><span class="dlg-mono">https://ci2.example.com</span></dd>
+        </dl>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--danger" type="submit" value="change">确认更换</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 移除 GitHub 登记：用确认框，不再用「再点一次确认」 -->
+  <dialog class="dlg dlg--narrow" id="dlg-remove" data-dismiss="close" aria-labelledby="dlg-remove-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-remove-title">移除 GitHub 登记？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">会删除此设备上的登记，并取消正在执行的任务。之后还需要在仓库的 Settings → Actions → Runners 里删除这个 Runner。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>取消</button>
+        <button class="btn btn--danger" type="submit" value="remove">移除登记</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 放弃未保存的更改：切换视图或关闭 Runner 页签时先确认 -->
+  <dialog class="dlg dlg--narrow" id="dlg-discard" data-dismiss="close" aria-labelledby="dlg-discard-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <h2 class="dlg-title" id="dlg-discard-title">放弃对 Runner 设置的更改？</h2>
+        <button class="iconbtn" type="button" data-close aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="dlg-body">
+        <p class="dlg-text--secondary">更改还没有保存，放弃后无法恢复。</p>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn btn--secondary" type="button" data-close autofocus>继续编辑</button>
+        <button class="btn btn--danger" type="submit" value="discard">放弃更改</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+
+<script src="runner.js"></script>
+</body>
+</html>
