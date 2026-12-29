@@ -1,6 +1,6 @@
 # 文件传输、端口转发与远程访问：界面审视
 
-- 审视时间：2026-12-20 16:14 起截图，19:14 报告落盘，19:19 最后修订（均为读时钟）
+- 审视时间：2026-12-20 16:14 起截图，19:14 报告落盘，19:19 最后修订
 - 截图目录（没有带进仓库）：主批 `transfer-173435/`（201 张），补批 `transfer-174230/`（75 张）。下文文件名默认指主批，补批的标「补批」。
 - 涉及的组件：`polaristerm/src/renderer/src/` 下的 `SftpPanel.tsx`、`FtpPanel.tsx`、`FwdPanel.tsx`、`RemoteAccessPanel.tsx`（应用里没有任何地方打开它）、`Settings.tsx`（设置 → 通用 → SSH 服务）、`app.css`、`styles/tokens.css`
 

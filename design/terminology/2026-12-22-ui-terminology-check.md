@@ -7,7 +7,7 @@
 1. **数量**。终端操作区以外的界面文字分布在 72 个源文件里，共抽出 1726 条：不用改的 1419 条（约八成），建议改写的 308 条，另有 4 条不涉及文字怎么写，写在第九节第 6 点。原先待定的 55 条已按 2026-12-22 的评审意见全部定下：51 条并入建议改写（第五节各组最后一张表），4 条移到说明。每条建议改写都写了位置、现在的文字、问题、依据、改写稿和理由。2026-12-23 按评审意见补了 5 条：网站 Python 包目录改了判定条件以后，软件中心 Python 页跟着改的文字（第五节第 5 组最后一张表）。
 2. **与 Runner 文档叫法不一致的，集中在 Runner 工作台与 Runner 设置，已按文档定下改法**。控制面来源的任务，界面写「领取」，Runner 文档写「认领」（「领取」只用于 GitHub 来源的作业），共 10 条；「工位名」改为「登记用主机名」4 条；Runner 启动时的「自检」改为「自评」3 条（网络的自检仍叫「自检」）；另有「平台」改为「控制面」3 条，「工作目录隔离级别」改为「工作目录后端」，「工位编号」改为「工位 id」，「入网票据」改为「注册票据」，以及「租约失效」「运行环境问题」「作业工作目录」「系统关键资产存储」各按文档改成「租约丢失」「基础设施错误」「任务目录」「系统密钥库」。控制面来源下通用的「作业」改成「任务」，GitHub 来源的仍叫「作业」。
 3. **应用内部叫法不统一的**。标签栏里的一项有 14 处写「标签」，改为「页签」（Runner 文档里的「标签」只指 GitHub 的 runner 标签）；「载入中」8 处改为「加载中」；没有保存的内容统一叫「更改」（原先「修改」「更改」混用）；文件传输队列里的一项叫「传输」，容器引擎里后台运行的每一项叫「后台操作」，「任务」只用于控制面来源的工作单元；传输队列与容器后台的状态不再显示英文；「凭证」与「凭据」混用 4 处，统一写「凭据」。
-4. **标点与空格**。文件传输、网络工具、容器与远程桌面一组最多：破折号和句号当分隔符、半角冒号、数字与单位之间没有空格。按第 35 条，数字与英文单位之间留一个空格（界面代码里用不换行的空格），度数与百分号前面不留；按钮上只写动作，快捷键写在悬停提示里、括号用全角。
+4. **标点与空格**。文件传输、网络工具、容器与远程桌面一组最多：破折号和句号当分隔符、半角冒号、数字与单位之间没有空格。按评审意见（2026-12-22），数字与英文单位之间留一个空格（界面代码里用不换行的空格），度数与百分号前面不留；按钮上只写动作，快捷键写在悬停提示里、括号用全角。
 5. **口语与指代**。口语最多的是 Runner 页里由主进程交给界面显示的文字，36 条里有 18 条（「写不进去」「分不清」「留着没用的票据」「日志目录建不出来」）；主窗口有「存当前」「广播关」「关闭后会丢掉」「重来」等；指代设备的「这台设备」「这台电脑」「你的电脑」共 5 处，改为「此设备」。
 6. **冗长**。按钮上带了说明的字（「在 GitHub 查看」「使用密钥认证」「添加远程转发」「一键安装」）；提示把原因和处理办法写成长句（「密码还没有提交，对话框保持打开。要放弃请点「取消」。」）。
 7. **Runner 文档自身有几处不一致**，界面无法与之完全对齐：同一样东西「注册票据」与「登记票据」并用，「连不上控制面」与「控制面不可达」并用，叙述里写「这台机器」「这台工位」。界面上的文字按 2026-12-22 评审定下的写法改，不等文档；文档这一侧另行修订（第九节第 3 点）。
@@ -938,35 +938,35 @@ Dialog.tsx、CommandPalette.tsx、acpPermission.ts、copyButton.ts、profileDele
 | dialogs/dialog.html:111 | 密码还没有提交，对话框保持打开。要放弃请点「取消」。 | 密码尚未提交，要放弃请点「取消」 | 第 2 组 SshConnect.tsx:65、:132 |
 | dialogs/dialog.html:248 | 名称还没有保存，对话框保持打开。要放弃修改请点「取消」。 | 名称尚未保存，要放弃请点「取消」 | 第 2 组 Ask.tsx:74 |
 | dialogs/dialog.html:282 | Agent 请求在你的电脑上执行： | Agent 请求在此设备上执行： | 第 2 组 AcpPermissionDialog.tsx:35 |
-| panels/devenv.html:78 | data-state="dirty">有未保存的修改</button><span>已修改； | data-state="dirty">有未保存的更改</button><span>已更改； | 第 35 条第二节（一）第 5 点 |
-| panels/devenv.html:93 | >有未保存的修改</button> | >有未保存的更改</button> | 第 35 条第二节（一）第 5 点 |
-| panels/devenv.html:226 | data-keep="有未保存的修改。点「保存」保留修改，或点「取消」不保存并关闭。" | data-keep="有未保存的更改。点「保存」保留更改，或点「取消」不保存并关闭。" | 第 35 条第二节（一）第 5 点 |
+| panels/devenv.html:78 | data-state="dirty">有未保存的修改</button><span>已修改； | data-state="dirty">有未保存的更改</button><span>已更改； | 评审意见（2026-12-22） |
+| panels/devenv.html:93 | >有未保存的修改</button> | >有未保存的更改</button> | 评审意见（2026-12-22） |
+| panels/devenv.html:226 | data-keep="有未保存的修改。点「保存」保留修改，或点「取消」不保存并关闭。" | data-keep="有未保存的更改。点「保存」保留更改，或点「取消」不保存并关闭。" | 评审意见（2026-12-22） |
 | panels/devenv.html:83 | data-state="tasks">后台任务</button> | data-state="tasks">后台操作</button> | 第 4 组 HuePanel.tsx:279 |
 | panels/devenv.html:83 | 引擎不可用：后台任务</button> | 引擎不可用：后台操作</button> | 第 4 组 HuePanel.tsx:279 |
 | panels/devenv.html:182 | data-goto="tasks" data-state="tasks off-tasks">后台任务</button> | data-goto="tasks" data-state="tasks off-tasks">后台操作</button> | 第 4 组 HuePanel.tsx:279 |
 | panels/devenv.html:183 | >任务（3）</h4> | >后台操作（3）</h4> | 第 4 组 HuePanel.tsx:270 |
-| panels/devenv.html:147 | 有任务没有结束，结束后才能卸载别的版本。 | 有后台操作没有结束，结束后才能卸载别的版本。 | 第 35 条第二节（一）第 4 点 |
+| panels/devenv.html:147 | 有任务没有结束，结束后才能卸载别的版本。 | 有后台操作没有结束，结束后才能卸载别的版本。 | 评审意见（2026-12-22） |
 | panels/devenv.html:134 | 一键安装</button> | 安装</button> | 第 5 组 DevEnvPanel.tsx:1495、:1225；DevEnvEco.tsx:628 |
 | panels/devenv.html:161 | >从其他文件迁移…</button> | >迁移…</button> | 第 5 组 DevEnvPanel.tsx:1586 |
 | panels/devenv.html:250 | >从其他文件迁移 · 第 1 步（共 2 步）</h2> | >迁移 · 第 1 步（共 2 步）</h2> | 第 5 组 DevEnvPanel.tsx:1586 |
 | panels/devenv.html:259 | >从其他文件迁移 · 第 2 步（共 2 步）</h2> | >迁移 · 第 2 步（共 2 步）</h2> | 第 5 组 DevEnvPanel.tsx:1586 |
 | panels/devenv.html:182 | 连不上仓库 example.com。 | 无法连接仓库 example.com。 | 第 4 组 HuePanel.tsx:228；术语表「无法连接」 |
 | panels/devenv.html:160 | 带锁形图标的是自动管理的变量，不能在这里修改。 | 带锁形图标的是自动管理的变量：可以修改，不能删除。 | 第 5 组 DevEnvPanel.tsx:1623（已核实） |
-| panels/devenv.html:161 | >撤销修改</button> | >撤销更改</button> | 第 35 条第二节（一）第 5 点 |
-| panels/devenv.html:200 | data-name="保存修改" | data-name="保存更改" | 第 35 条第二节（一）第 5 点 |
-| panels/devenv.html:202 | 保存对「.zshrc」的修改？ | 保存对「.zshrc」的更改？ | 第 35 条第二节（一）第 5 点 |
-| panels/devenv.html:203 | 不保存会丢失 1 处修改。 | 不保存会丢失 1 处更改。 | 第 35 条第二节（一）第 5 点 |
+| panels/devenv.html:161 | >撤销修改</button> | >撤销更改</button> | 评审意见（2026-12-22） |
+| panels/devenv.html:200 | data-name="保存修改" | data-name="保存更改" | 评审意见（2026-12-22） |
+| panels/devenv.html:202 | 保存对「.zshrc」的修改？ | 保存对「.zshrc」的更改？ | 评审意见（2026-12-22） |
+| panels/devenv.html:203 | 不保存会丢失 1 处修改。 | 不保存会丢失 1 处更改。 | 评审意见（2026-12-22） |
 | panels/panels.css:525 | content: ' · 已修改' | content: ' · 已更改' | 第 4 组 SftpPanel.tsx:140 |
-| panels/panels.html:86 | 任务列表：已完成</button><span>任务列表</span> | 传输列表：已完成</button><span>传输列表</span> | 第 35 条第二节（一）第 4 点 |
-| panels/panels.html:87 | 任务列表：失败</button><span>任务列表</span> | 传输列表：失败</button><span>传输列表</span> | 第 35 条第二节（一）第 4 点 |
-| panels/panels.html:273 | role="tablist" aria-label="任务"> | role="tablist" aria-label="传输"> | 第 35 条第二节（一）第 4 点 |
-| panels/panels.html:279 | 清空已结束的任务</button> | 清空已结束的传输</button> | 第 35 条第二节（一）第 4 点 |
+| panels/panels.html:86 | 任务列表：已完成</button><span>任务列表</span> | 传输列表：已完成</button><span>传输列表</span> | 评审意见（2026-12-22） |
+| panels/panels.html:87 | 任务列表：失败</button><span>任务列表</span> | 传输列表：失败</button><span>传输列表</span> | 评审意见（2026-12-22） |
+| panels/panels.html:273 | role="tablist" aria-label="任务"> | role="tablist" aria-label="传输"> | 评审意见（2026-12-22） |
+| panels/panels.html:279 | 清空已结束的任务</button> | 清空已结束的传输</button> | 评审意见（2026-12-22） |
 | panels/panels.html:140 | >连接断开</button> | >连接已断开</button> | 第 4 组 FtpPanel.tsx:238 |
 | panels/panels.html:569 | >DNS</button> | >DNS 解析</button> | 第 4 组 Panels.tsx:427 |
 | panels/panels.html:828 | 重来</button> | 重新播放</button> | 第 4 组 SessLogPanel.tsx:167 |
 | panels/panels.html:521 | 127.0.0.1:80 连不上。 | 127.0.0.1:80 无法连接。 | 术语表「无法连接」 |
 | panels/panels.html:524 | 自检没有通过：目标地址连不上 | 自检没有通过：目标地址无法连接 | 术语表「无法连接」 |
-| panels/panels.html:782 | 修改还没有保存，对话框保持打开。要放弃请点「取消」。 | 更改尚未保存，要放弃请点「取消」 | 第 4 组 SftpPanel.tsx:176；第 35 条第二节（一）第 5 点 |
+| panels/panels.html:782 | 修改还没有保存，对话框保持打开。要放弃请点「取消」。 | 更改尚未保存，要放弃请点「取消」 | 第 4 组 SftpPanel.tsx:176；评审意见（2026-12-22） |
 | runner/runner.html:253 | 隔离后端：系统调用过滤的自检有 2 项没有通过，作业仍可在工作目录隔离级别下运行 | 隔离后端：系统调用过滤的自评有 2 项没有通过，作业仍可在该工作目录后端下运行 | 第 1 组 RunnerWorkspace.tsx:833、RunnerSettingsPanel.tsx:532 |
 | runner/runner.html:293 | 登记到 OHPCD 控制面，领取平台派发的任务。 | 登记到 OHPCD 控制面，认领控制面派发的任务。 | 第 1 组 RunnerSettingsPanel.tsx:197 |
 | runner/runner.html:317 | data-req="请填写工位名称" | data-req="请填写主机名" | 第 1 组 RunnerSettingsPanel.tsx:45 |
@@ -982,7 +982,7 @@ Dialog.tsx、CommandPalette.tsx、acpPermission.ts、copyButton.ts、profileDele
 | runner/runner.js:800 | setWaiting('连不上控制面，暂时收不到任务', | setWaiting('无法连接控制面，暂时收不到任务', | 第 1 组 runnerUi.ts:260 |
 | settings/settings.html:106 | title="关闭 (Esc)" | title="关闭（Esc）" | 第 2 组 Settings.tsx:292 |
 | sidebar/sidebar.html:68 | >读取中</button> | >加载中</button> | 第 4 组 FtpPanel.tsx:253 |
-| sidebar/sidebar.html:95 | 关闭时有未保存的修改</button> | 关闭时有未保存的更改</button> | 第 35 条第二节（一）第 5 点 |
+| sidebar/sidebar.html:95 | 关闭时有未保存的修改</button> | 关闭时有未保存的更改</button> | 评审意见（2026-12-22） |
 | sidebar/sidebar.html:98 | 打开远程文件：读取中</button> | 打开远程文件：加载中</button> | 第 4 组 FtpPanel.tsx:253 |
 | sidebar/sidebar.html:103 | 设置：凭证与密钥</button> | 设置：凭据与密钥</button> | 第 2 组 Settings.tsx:76 |
 | sidebar/sidebar.html:302 | 密码存入凭证保管库，下次连接不再询问 | 密码存入凭据保管库，下次连接不再询问 | 第 2 组 SessionManager.tsx:194 |
@@ -991,15 +991,15 @@ Dialog.tsx、CommandPalette.tsx、acpPermission.ts、copyButton.ts、profileDele
 | sidebar/sidebar.html:577 | <span>凭证与密钥</span> | <span>凭据与密钥</span> | 第 2 组 Settings.tsx:76 |
 | sidebar/sidebar.html:582 | <h3 id="sw-pane-title">凭证与密钥</h3> | <h3 id="sw-pane-title">凭据与密钥</h3> | 第 2 组 Settings.tsx:76 |
 | sidebar/sidebar.html:583 | title="关闭 (Esc)" | title="关闭（Esc）" | 第 2 组 SessionManager.tsx:129 |
-| sidebar/sidebar.html:606 | 保存在这台设备上； | 保存在此设备上； | 第 35 条第二节（一）：指代用「此设备」 |
+| sidebar/sidebar.html:606 | 保存在这台设备上； | 保存在此设备上； | 评审意见（2026-12-22）第二节（一）：指代用「此设备」 |
 | sidebar/sidebar.html:515 | 保存失败，修改还留在编辑器里。需要保留的内容请先复制出去。 | 保存失败，更改仍保留在编辑器里。需要保留的内容请先复制到编辑器以外。 | 第 4 组 SftpPanel.tsx:123、:770 |
-| sidebar/sidebar.html:532 | 保存对「app.conf」的修改？ | 保存对「app.conf」的更改？ | 第 35 条第二节（一）第 5 点 |
+| sidebar/sidebar.html:532 | 保存对「app.conf」的修改？ | 保存对「app.conf」的更改？ | 评审意见（2026-12-22） |
 | sidebar/sidebar.html:536 | 不保存的话，这次的修改会丢失。 | 不保存的话，这次的更改会丢失。 | 第 4 组 SftpPanel.tsx:176 |
-| sidebar/sidebar.js:318 | '已保存对「跳板机」的修改' | '已保存对「跳板机」的更改' | 第 35 条第二节（一）第 5 点 |
-| states/layout.html:202 | role="tablist" aria-label="任务"> | role="tablist" aria-label="传输"> | 第 35 条第二节（一）第 4 点 |
+| sidebar/sidebar.js:318 | '已保存对「跳板机」的修改' | '已保存对「跳板机」的更改' | 评审意见（2026-12-22） |
+| states/layout.html:202 | role="tablist" aria-label="任务"> | role="tablist" aria-label="传输"> | 评审意见（2026-12-22） |
 | states/layout.html:342 | 凭证与密钥</li> | 凭据与密钥</li> | 第 2 组 Settings.tsx:76 |
 | states/layout.html:355 | 关闭后其他电脑连不上这台机器。 | 关闭后其他电脑无法连接此设备。 | 术语表「无法连接」「此设备」 |
-| states/layout.html:356 | （需要管理员凭证） | （需要管理员凭据） | 第 35 条第二节（一）第 1 点 |
+| states/layout.html:356 | （需要管理员凭证） | （需要管理员凭据） | 评审意见（2026-12-22） |
 | states/layout.html:410 | <span>安装包</span> | <span>安装 npm 包</span> | 第 5 组 DevEnvEco.tsx:458 |
 | sidebar/sidebar.js:346 | '已修改' | '已更改' | 第 4 组 SftpPanel.tsx:140；第 5 组 DevEnvPanel.tsx:1622 |
 
@@ -1190,7 +1190,7 @@ Dialog.tsx、CommandPalette.tsx、acpPermission.ts、copyButton.ts、profileDele
    - 只含代码注释的小文件（`dialogKeyGuard.ts`、`sshEnd.ts`、`ipc-guard.ts`、`diag-scrub.ts`、`tokens.css`）。
    - 源码里有、但目前不会显示的文字，各组的说明里列了出来（见附录；例如 Go 页被功能开关关掉，软件目录加载失败的四句说明没有显示的位置）。
 3. **合并时更正与发现的事**。
-   - 第 2 组的依据里写「Runner 文档一律写「凭据」」，不准确：Runner 中文文档里「凭据」84 处、「凭证」19 处（多在决策记录里，指长期有效的平台或租户凭证）。第 35 条定下统一写「凭据」，建议改写里原先写「凭据」的条目不变。
+   - 第 2 组的依据里写「Runner 文档一律写「凭据」」，不准确：Runner 中文文档里「凭据」84 处、「凭证」19 处（多在决策记录里，指长期有效的平台或租户凭证）。评审意见（2026-12-22）定下统一写「凭据」，建议改写里原先写「凭据」的条目不变。
    - Runner 文档自身的不一致（按本地副本统计）：「注册票据」16 处、「登记票据」7 处；「连不上控制面」4 处（排错文档的标题）、「控制面不可达」8 处；叙述里「这台机器」10 处、「这台工位」9 处；「鸿蒙」与「HarmonyOS」并用。界面上的文字按 2026-12-22 评审定下的写法改，不等文档。文档这一侧另行修订。
    - 第 5 组的界面文字与 Runner 文档几乎没有共用的概念；两边都用到的「镜像」「沙箱」「工具链」叫法一致。
    - 按「数字与英文单位之间留一个空格」补查不用改的清单，新发现 1 条（`src/renderer/src/Panels.tsx:391` 的「30-60s」），列在第 4 组「原先待定」表的最后一行（编号「补查」）。
@@ -1218,7 +1218,7 @@ Dialog.tsx、CommandPalette.tsx、acpPermission.ts、copyButton.ts、profileDele
    - 第 266 行的三个筛选按钮：「鸿蒙适配」「无需适配」「适配中」改成「已适配」「验证通过」「适配中」。
    - 第 274 行第二种状态的提示改成「验证通过：纯 Python 库，无需适配，直接安装」；同一行搜索时的「鸿蒙适配优先」改成「已适配优先」。第 4 条里说这一句不用改，以本条为准；「已适配：制品仓有鸿蒙 wheel，直接安装」与新条件的含义相同，不改。
    - 第 280 行查询结果的标签与第 327 到 329 行每行的标签：「鸿蒙适配」改成「已适配」；「纯 Python」改成「验证通过」。只有一处例外：直连社区源查到的结果仍写「纯 Python」，因为那是直接看到的文件情况，不是平台判定的状态。
-   - 改写稿附录里原先待定的第 10 条（`src/renderer/src/DevEnvPanel.tsx` 第 1141 行，开发环境面板 Python 页「安装三方库」引导框里的一行）的三个名称跟着改成「已适配 · 验证通过 · 适配中 · 当前 {版本}」；数字按第 35 条的决定去掉，不另外提议从接口读取。
+   - 改写稿附录里原先待定的第 10 条（`src/renderer/src/DevEnvPanel.tsx` 第 1141 行，开发环境面板 Python 页「安装三方库」引导框里的一行）的三个名称跟着改成「已适配 · 验证通过 · 适配中 · 当前 {版本}」；数字按评审意见（2026-12-22）的决定去掉，不另外提议从接口读取。
    这 5 条并进术语改写那一次一起改，不单独出一版；实现时代码注释一并改成现行的判定条件（`DevEnvEco.tsx` 第 17 到 19、139、140、213 行，`src/main/devenv.ts` 第 1342 行）。Node.js 页的筛选按钮不属于这次改动（npm 包清单的状态没有变），对照表里第 486 行那一条的理由已改。设计稿的开发环境面板页（`dev/ui-design/panels/devenv.html`）里「检查能否安装」结果行的两个标签（「鸿蒙适配」「纯 Python」）已改成「已适配」「验证通过」；简报（`briefs/panels-devenv-brief.md`）第 67、154 行跟着改，第 187 行后面加了一行。
    过渡期的说明（2026-12-23）：面板「查询适配」先查的本地适配清单不随门户的下一批改，等流水线发布新清单时才换成新的判定条件，时间另行通知；术语改写不用等清单。在那以前「查询适配」的结果里不会出现「适配中」：网站上列为「适配中」的包（生产库上 332 个包名）在「查询适配」里仍显示「已适配」并带安装按钮。列表里的筛选与计数读的是网站接口（`DevEnvEco.tsx` 第 163、166、171 行），不读本地清单，不受影响。界面上不为这件事另加说明文字；清单换新以后两处一致。清单换新时按新清单核对一遍读取清单的代码（`src/main/devenv.ts` 里读取清单的部分，`DevEnvEco.tsx` 第 214 到 229 行）。
    点「安装」以后的情况（按代码核实）：应用只运行 `python3 -m pip install <包名>`（「查询适配」的结果里选了版本时是 `<包名>==<版本>`；`DevEnvEco.tsx` 第 295 行，列表行是第 334 行），不会自己改走别的源；用哪些源由「pip 镜像源」保存的 pip.conf 决定：OHPCD 社区源必选、排在第一，勾选的其他源是附加源（`DevEnvPanel.tsx` 第 782 到 784 行）。能不能装上取决于这些源里有没有能直接安装的文件：没有可用的文件时 pip 报找不到可用的版本；只有源码包时 pip 下载源码在本机编译，需要编译器而本机没有时安装失败。任务输出里显示的是 pip 自己的报错。这一段按代码和 pip 的行为推断，没有在真机上试；清单换新时一并看。
