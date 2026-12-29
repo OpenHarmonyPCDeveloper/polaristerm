@@ -980,7 +980,7 @@ body {
 }
 
 /* ===== 提问类的对话框（.dlg）：确认、带输入框、纯提示、输入密码、确认主机密钥、Agent 权限 =====
-   外框是原生 <dialog>（Dialog.tsx），版式照设计稿 docs/design/dialogs/dialog.css。
+   外框是原生 <dialog>（Dialog.tsx），版式照设计稿 design/dialogs/dialog.css。
    下面的尺寸只作用于带 .dlg 的对话框；其余对话框沿用的 .dlg-btn、.dlg-input 规则在上面，没有变。
    宽度分三档：360 纯提示与删除确认，400 带输入框，480 带指纹或请求内容 */
 .dlg {

@@ -8,7 +8,7 @@
    none —— 授权类对话框不作应答。
    按 Esc 和右上角的关闭按钮，在所有对话框里都等同「取消」。
    对话框是在回车或空格还按着的时候打开的，这一次按键触发的点击与提交不算（见 dialogKeyGuard.ts）。
-   版式照设计稿 docs/design/dialogs。 */
+   版式照设计稿 design/dialogs。 */
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { Eye, EyeOff, X } from 'lucide-react'
